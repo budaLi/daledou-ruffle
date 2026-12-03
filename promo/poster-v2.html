@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>大乐斗 Ruffle 启动器 · 宣传封面</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      width: 1200px;
+      height: 630px;
+      margin: 0;
+      overflow: hidden;
+      background: #06090f;
+      font-family: "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+    }
+    .poster {
+      position: relative;
+      width: 1200px;
+      height: 630px;
+      overflow: hidden;
+      color: #f7eedc;
+      background:
+        radial-gradient(circle at 78% 40%, rgba(235, 153, 55, .18), transparent 31%),
+        linear-gradient(118deg, #05070b 0 44%, #0c1118 70%, #160b08 100%);
+    }
+    .sun {
+      position: absolute;
+      right: 157px;
+      top: 77px;
+      width: 370px;
+      height: 370px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #d96132 0 38%, rgba(179, 49, 29, .6) 53%, transparent 72%);
+      box-shadow: 0 0 130px rgba(224, 83, 35, .24);
+      opacity: .78;
+    }
+    .mountain {
+      position: absolute;
+      right: -40px;
+      bottom: -1px;
+      width: 760px;
+      height: 260px;
+      opacity: .48;
+      background: linear-gradient(180deg, #141820, #050608);
+      clip-path: polygon(0 78%, 12% 58%, 21% 68%, 37% 31%, 48% 57%, 61% 18%, 70% 44%, 79% 28%, 92% 68%, 100% 51%, 100% 100%, 0 100%);
+    }
+    .mountain-back {
+      right: 195px;
+      bottom: 31px;
+      width: 730px;
+      height: 220px;
+      opacity: .18;
+      transform: scaleX(-1);
+    }
+    .grid {
+      position: absolute;
+      inset: 0;
+      opacity: .075;
+      background-image:
+        linear-gradient(rgba(255,255,255,.35) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.35) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: linear-gradient(90deg, #000, transparent 62%);
+    }
+    .slash {
+      position: absolute;
+      left: 38%;
+      top: -15%;
+      width: 2px;
+      height: 140%;
+      background: linear-gradient(transparent, #f3b84b, transparent);
+      box-shadow: 0 0 22px rgba(243, 184, 75, .68);
+      transform: rotate(26deg);
+      opacity: .45;
+    }
+    .slash.two {
+      left: 40%;
+      top: -5%;
+      opacity: .18;
+      transform: rotate(26deg) translateX(27px);
+    }
+    .vignette {
+      position: absolute;
+      inset: 0;
+      box-shadow: inset 0 0 130px rgba(0,0,0,.72);
+      pointer-events: none;
+    }
+    .grain {
+      position: absolute;
+      inset: 0;
+      opacity: .055;
+      pointer-events: none;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.62'/%3E%3C/svg%3E");
+    }
+    .brand {
+      position: absolute;
+      left: 64px;
+      top: 48px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: #e9dec7;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 3.4px;
+    }
+    .brand-mark {
+      display: grid;
+      width: 40px;
+      height: 40px;
+      place-items: center;
+      border: 1px solid rgba(243, 184, 75, .55);
+      border-radius: 12px;
+      color: #f3b84b;
+      background: rgba(6, 9, 15, .78);
+      font-family: "Noto Serif CJK SC", "SimSun", serif;
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 0;
+    }
+    .copy {
+      position: absolute;
+      z-index: 4;
+      left: 64px;
+      top: 149px;
+      width: 520px;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      margin-bottom: 22px;
+      color: #73ddb8;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 2.8px;
+    }
+    .eyebrow::before {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      content: "";
+      background: #73ddb8;
+      box-shadow: 0 0 14px rgba(115, 221, 184, .78);
+    }
+    h1 {
+      margin: 0;
+      font-family: "Noto Serif CJK SC", "SimSun", serif;
+      font-size: 70px;
+      font-weight: 900;
+      line-height: 1.04;
+      letter-spacing: -4px;
+      text-shadow: 0 8px 28px rgba(0,0,0,.32);
+    }
+    h1 span {
+      color: #f4b74a;
+      text-shadow: 0 0 34px rgba(243, 184, 75, .18);
+    }
+    .subline {
+      margin: 24px 0 28px;
+      color: #c4b9a7;
+      font-size: 19px;
+      line-height: 1.75;
+      letter-spacing: .3px;
+    }
+    .tags {
+      display: flex;
+      gap: 10px;
+    }
+    .tag {
+      padding: 9px 14px;
+      border: 1px solid rgba(255,255,255,.13);
+      border-radius: 999px;
+      color: #ded4c3;
+      background: rgba(255,255,255,.035);
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .tag.accent {
+      color: #1b1d1e;
+      border-color: #f3b84b;
+      background: linear-gradient(90deg, #f0ad38, #ffd776);
+    }
+    .game-wrap {
+      position: absolute;
+      z-index: 3;
+      right: 33px;
+      top: 162px;
+      width: 675px;
+      height: 328px;
+      padding: 10px;
+      border: 1px solid rgba(255, 221, 147, .46);
+      border-radius: 28px;
+      background: linear-gradient(145deg, #17191b, #030406);
+      box-shadow:
+        0 28px 70px rgba(0,0,0,.65),
+        0 0 0 7px rgba(255,255,255,.025),
+        0 0 55px rgba(235, 128, 48, .15);
+      transform: perspective(1200px) rotateY(-8deg) rotateZ(1.6deg);
+    }
+    .game-wrap::before {
+      position: absolute;
+      left: 50%;
+      top: 5px;
+      width: 86px;
+      height: 5px;
+      border-radius: 99px;
+      content: "";
+      background: #1a1c20;
+      transform: translateX(-50%);
+    }
+    .game-screen {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      border-radius: 19px;
+      background: #0a0f18;
+    }
+    .game-screen img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      filter: saturate(1.08) contrast(1.03) brightness(.94);
+    }
+    .hud-strip {
+      position: absolute;
+      z-index: 3;
+      top: 0;
+      right: 0;
+      left: 0;
+      display: flex;
+      height: 51px;
+      align-items: center;
+      gap: 12px;
+      padding: 0 18px;
+      border-bottom: 1px solid rgba(255, 221, 147, .16);
+      background: linear-gradient(180deg, rgba(4, 8, 14, .96), rgba(4, 8, 14, .82));
+      box-shadow: 0 8px 22px rgba(0,0,0,.28);
+    }
+    .hud-strip strong {
+      color: #f5e9ce;
+      font-family: "Noto Serif CJK SC", "SimSun", serif;
+      font-size: 17px;
+    }
+    .hud-strip span {
+      color: rgba(255,255,255,.55);
+      font-size: 10px;
+      letter-spacing: .7px;
+    }
+    .hud-strip i {
+      margin-left: auto;
+      color: #d3f7e8;
+      font-size: 10px;
+      font-style: normal;
+      font-weight: 800;
+      letter-spacing: 1px;
+    }
+    .game-screen::after {
+      position: absolute;
+      inset: 0;
+      content: "";
+      background: linear-gradient(180deg, transparent 60%, rgba(0,0,0,.54));
+      box-shadow: inset 0 0 25px rgba(0,0,0,.4);
+    }
+    .live-pill {
+      position: absolute;
+      z-index: 4;
+      left: 28px;
+      top: 28px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 11px;
+      border: 1px solid rgba(255,255,255,.2);
+      border-radius: 999px;
+      color: #f3ead9;
+      background: rgba(4, 7, 12, .72);
+      font-size: 11px;
+      letter-spacing: .8px;
+      backdrop-filter: blur(8px);
+    }
+    .live-pill::before {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      content: "";
+      background: #71dfb7;
+      box-shadow: 0 0 10px #71dfb7;
+    }
+    .game-caption {
+      position: absolute;
+      z-index: 3;
+      right: 18px;
+      bottom: 14px;
+      left: 18px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+    }
+    .game-caption strong {
+      display: block;
+      color: #fff3dd;
+      font-family: "Noto Serif CJK SC", serif;
+      font-size: 20px;
+    }
+    .game-caption span {
+      color: rgba(255,255,255,.68);
+      font-size: 11px;
+    }
+    .android-pill {
+      padding: 7px 11px;
+      border-radius: 8px;
+      color: #d7f7e9;
+      background: rgba(53, 142, 104, .36);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1px;
+    }
+    .footer {
+      position: absolute;
+      left: 64px;
+      bottom: 43px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      color: #8e806d;
+      font-size: 12px;
+      letter-spacing: 2px;
+    }
+    .footer::before {
+      width: 90px;
+      height: 2px;
+      content: "";
+      background: linear-gradient(90deg, #f3b84b, transparent);
+    }
+    .floating-code {
+      position: absolute;
+      right: 665px;
+      top: 83px;
+      color: rgba(236, 225, 205, .28);
+      font-family: monospace;
+      font-size: 11px;
+      line-height: 1.8;
+      transform: rotate(-90deg);
+      transform-origin: right top;
+    }
+  </style>
+</head>
+<body>
+  <main class="poster">
+    <div class="sun"></div>
+    <div class="grid"></div>
+    <div class="mountain mountain-back"></div>
+    <div class="mountain"></div>
+    <div class="slash"></div>
+    <div class="slash two"></div>
+
+    <div class="brand"><span class="brand-mark">斗</span>大乐斗 · RUFFLE EDITION</div>
+
+    <section class="copy">
+      <div class="eyebrow">ANDROID · 非官方开源启动器</div>
+      <h1>手机上<br><span>再战一场</span></h1>
+      <p class="subline">QQ 网页自动登录 · 原生 Flash 渲染<br>保留真实游戏界面，不提供批量自动化。</p>
+      <div class="tags">
+        <span class="tag accent">ARM64 测试版</span>
+        <span class="tag">自动登录</span>
+        <span class="tag">原生 Ruffle</span>
+      </div>
+    </section>
+
+    <section class="game-wrap">
+      <div class="game-screen">
+        <img src="game-scene.png" alt="大乐斗原生 Ruffle 游戏画面">
+        <div class="hud-strip">
+          <strong>大乐斗</strong>
+          <span>原生 Ruffle · 实际游戏画面</span>
+          <i>ARM64</i>
+        </div>
+        <div class="game-caption">
+          <div>
+            <strong>江湖，从未走远</strong>
+            <span>Godot 启动页 · Android 原生渲染</span>
+          </div>
+          <div class="android-pill">ANDROID</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="floating-code">NO WINDOWS REQUIRED / NO FLASH PLUGIN / PLAY ON ANDROID</div>
+    <div class="footer">老玩家 · 新入口 · 无自动任务</div>
+    <div class="vignette"></div>
+    <div class="grain"></div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#050810"/>
+      <stop offset=".55" stop-color="#0b1425"/>
+      <stop offset="1" stop-color="#111a29"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".6" cy=".35" r=".6">
+      <stop offset="0" stop-color="#f2b84b" stop-opacity=".26"/>
+      <stop offset="1" stop-color="#f2b84b" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffd875"/>
+      <stop offset="1" stop-color="#d8942f"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="18" stdDeviation="20" flood-color="#000" flood-opacity=".5"/>
+    </filter>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect width="1200" height="630" fill="url(#glow)"/>
+  <g opacity=".07" stroke="#f4efe3">
+    <path d="M0 90h1200M0 180h1200M0 270h1200M0 360h1200M0 450h1200M0 540h1200"/>
+    <path d="M100 0v630M200 0v630M300 0v630M400 0v630M500 0v630M600 0v630M700 0v630M800 0v630M900 0v630M1000 0v630M1100 0v630"/>
+  </g>
+  <rect x="64" y="65" width="338" height="42" rx="21" fill="#f2b84b" fill-opacity=".09" stroke="#f2b84b" stroke-opacity=".38"/>
+  <circle cx="91" cy="86" r="5" fill="#68d6b0"/>
+  <text x="110" y="93" fill="#ffd875" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="700" letter-spacing="2">非官方 · 无自动化</text>
+  <text x="64" y="225" fill="#f4efe3" font-family="Noto Serif CJK SC, SimSun, serif" font-size="68" font-weight="700">大乐斗，重回</text>
+  <text x="64" y="305" fill="url(#gold)" font-family="Georgia, serif" font-size="78" font-weight="700" letter-spacing="-2">Android</text>
+  <text x="67" y="366" fill="#a8b5ca" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="25">自动登录 · 原生 Ruffle · 手机直接进入游戏</text>
+  <rect x="64" y="420" width="220" height="56" rx="28" fill="url(#gold)"/>
+  <text x="174" y="456" text-anchor="middle" fill="#151b27" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="19" font-weight="800">打开应用，开始游戏</text>
+  <text x="64" y="558" fill="#6f8098" font-family="Arial, sans-serif" font-size="15" letter-spacing="3">DALEDOU · RUFFLE EDITION</text>
+
+  <g transform="translate(790 84) rotate(6)" filter="url(#shadow)">
+    <rect x="0" y="0" width="286" height="470" rx="42" fill="#0a0f1a" stroke="#324158" stroke-width="2"/>
+    <rect x="13" y="14" width="260" height="442" rx="32" fill="#101c30"/>
+    <circle cx="143" cy="31" r="5" fill="#05070c"/>
+    <text x="42" y="120" fill="#f4efe3" font-family="Noto Serif CJK SC, SimSun, serif" font-size="31" font-weight="700">大乐斗</text>
+    <text x="42" y="155" fill="#a8b5ca" font-family="Microsoft YaHei, sans-serif" font-size="14">Ruffle Android</text>
+    <rect x="36" y="204" width="214" height="64" rx="17" fill="url(#gold)"/>
+    <text x="143" y="243" text-anchor="middle" fill="#18202f" font-family="Microsoft YaHei, sans-serif" font-size="18" font-weight="800">进入游戏</text>
+    <rect x="36" y="294" width="214" height="126" rx="17" fill="#ffffff" fill-opacity=".045" stroke="#ffffff" stroke-opacity=".09"/>
+    <circle cx="61" cy="327" r="11" fill="#68d6b0" fill-opacity=".25"/>
+    <rect x="83" y="320" width="90" height="7" rx="4" fill="#ffffff" fill-opacity=".24"/>
+    <rect x="83" y="338" width="135" height="6" rx="3" fill="#ffffff" fill-opacity=".12"/>
+    <rect x="58" y="380" width="104" height="7" rx="4" fill="#f2b84b" fill-opacity=".5"/>
+  </g>
+  <circle cx="1042" cy="536" r="10" fill="#68d6b0"/>
+  <circle cx="1073" cy="536" r="10" fill="#f2b84b" fill-opacity=".75"/>
+  <circle cx="1104" cy="536" r="10" fill="#b83b2d" fill-opacity=".8"/>
+</svg>

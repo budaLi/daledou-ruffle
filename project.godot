@@ -1,0 +1,29 @@
+config_version=5
+
+[application]
+
+config/name="大乐斗 Ruffle 启动器"
+config/description="非官方 Android 原生 Ruffle 启动器，不含批量自动化任务。"
+run/main_scene="res://app.tscn"
+config/features=PackedStringArray("4.5", "GL Compatibility")
+config/icon="res://icon.svg"
+
+[display]
+
+window/size/viewport_width=720
+window/size/viewport_height=1600
+window/size/window_width_override=420
+window/size/window_height_override=900
+window/stretch/mode="canvas_items"
+window/handheld/orientation=1
+
+[gui]
+
+theme/custom="res://ui/theme.tres"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/default_filters/use_nearest_mipmap_filter=false
+textures/vram_compression/import_etc2_astc=true

@@ -1,0 +1,4059 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <style>
+    @font-face {
+      font-family: "Dld Sans";
+      src: url("file:///android_asset/fonts/NotoSansCJKsc-Regular.otf") format("opentype");
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Dld Serif";
+      src: url("file:///android_asset/fonts/NotoSerifCJKsc-Regular.otf") format("opentype");
+      font-display: swap;
+    }
+    :root {
+      color-scheme: dark;
+      --cream: #fff2d3;
+      --muted: #d8b98f;
+      --gold: #ffd166;
+      --gold-deep: #c97920;
+      --red: #a22a1e;
+      --red-dark: #4d0908;
+      --red-black: #210303;
+      --paper: rgba(61, 8, 7, .94);
+      --line: rgba(255, 199, 89, .36);
+      --green: #9be15d;
+      --blue: #7bd7ff;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      color: var(--cream);
+      background: #170202;
+      font: 14px/1.45 "Dld Sans", "Noto Sans CJK SC", sans-serif;
+      user-select: none;
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .app {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      border: 1px solid rgba(255, 210, 117, .65);
+      background:
+        radial-gradient(circle at 20% 0%, rgba(187, 55, 32, .2), transparent 34%),
+        radial-gradient(circle at 100% 100%, rgba(255, 178, 55, .11), transparent 30%),
+        linear-gradient(145deg, #400807, #2b0505 55%, #170202);
+    }
+    .app::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: .15;
+      background-image:
+        linear-gradient(45deg, transparent 45%, rgba(255, 221, 143, .25) 46%, transparent 47%),
+        linear-gradient(-45deg, transparent 45%, rgba(255, 221, 143, .14) 46%, transparent 47%);
+      background-size: 34px 34px;
+      mask-image: linear-gradient(to bottom, #000, transparent 34%);
+    }
+    .top {
+      position: relative;
+      z-index: 2;
+      flex: none;
+      background: linear-gradient(180deg, #9f2b20 0%, #74150f 46%, #520b0a 100%);
+      border-bottom: 2px solid #d88b2b;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, .48);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      min-height: 38px;
+      padding: 4px 10px 3px;
+      gap: 9px;
+      border-bottom: 1px solid rgba(255, 224, 157, .17);
+    }
+    .crest {
+      width: 29px;
+      height: 29px;
+      flex: none;
+      display: grid;
+      place-items: center;
+      border: 1px solid #fff0b2;
+      border-radius: 7px 2px 7px 2px;
+      color: #612100;
+      background: linear-gradient(145deg, #fff0ae, #d18b2d);
+      font: 700 17px/1 serif;
+      box-shadow: 0 0 12px rgba(255, 199, 83, .25);
+      transform: rotate(-2deg);
+    }
+    .brand-copy { min-width: 0; flex: 1; }
+    .brand-copy h1 {
+      margin: 0;
+      overflow: hidden;
+      color: #ffe287;
+      font-size: 17px;
+      line-height: 1.15;
+      letter-spacing: .12em;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-shadow: 0 2px 0 #64160c, 0 0 8px rgba(255, 205, 83, .22);
+    }
+    .brand-copy p {
+      margin: 1px 0 0;
+      color: #e3bd8d;
+      font-size: 10px;
+      letter-spacing: .06em;
+    }
+    .close-button {
+      min-width: 76px;
+      min-height: 32px;
+      padding: 5px 12px;
+      border: 1px solid #e4ac4b;
+      border-radius: 5px;
+      color: #fff0c7;
+      background: linear-gradient(180deg, #8b2c20, #4d0807);
+      box-shadow: inset 0 1px rgba(255, 255, 255, .12), 0 2px 4px rgba(0, 0, 0, .25);
+      font-size: 12px;
+    }
+    .close-button:active { transform: translateY(1px); }
+    .main-nav, .sub-tabs {
+      display: flex;
+      gap: 3px;
+      min-width: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .main-nav::-webkit-scrollbar, .sub-tabs::-webkit-scrollbar { display: none; }
+    .main-nav {
+      min-height: 38px;
+      padding: 3px 8px 4px;
+      align-items: stretch;
+    }
+    .nav-item {
+      position: relative;
+      flex: none;
+      min-width: 53px;
+      min-height: 30px;
+      padding: 4px 10px;
+      border: 1px solid transparent;
+      border-radius: 4px 4px 2px 2px;
+      color: #efd2a3;
+      background: transparent;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .nav-item.active {
+      color: #fff1a7;
+      border-color: #e8b44e;
+      background: linear-gradient(180deg, #b83826, #7f170f);
+      box-shadow: inset 0 1px rgba(255, 255, 255, .16), 0 0 8px rgba(255, 189, 67, .18);
+    }
+    .nav-item.active::after {
+      content: "";
+      position: absolute;
+      right: 7px;
+      bottom: -4px;
+      left: 7px;
+      height: 2px;
+      background: #ffe17c;
+      box-shadow: 0 0 5px #f4ad30;
+    }
+    .toolbar {
+      flex: none;
+      min-height: 40px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 9px;
+      background: rgba(44, 4, 4, .72);
+      border-bottom: 1px solid rgba(255, 206, 103, .2);
+    }
+    .sub-tabs { flex: 1; align-items: center; }
+    .sub-tab {
+      flex: none;
+      min-height: 28px;
+      padding: 3px 10px;
+      border: 1px solid rgba(255, 207, 111, .24);
+      border-radius: 3px;
+      color: #dcb98b;
+      background: rgba(61, 10, 8, .76);
+      font-size: 11px;
+    }
+    .sub-tab.active {
+      color: #fff1b4;
+      border-color: #f2b64c;
+      background: linear-gradient(180deg, #a72c20, #63100b);
+      box-shadow: inset 0 1px rgba(255, 255, 255, .12);
+    }
+    .search-wrap {
+      position: relative;
+      flex: 0 1 185px;
+      min-width: 90px;
+    }
+    #search {
+      width: 100%;
+      min-height: 29px;
+      padding: 4px 9px 4px 29px;
+      border: 1px solid rgba(239, 183, 85, .4);
+      border-radius: 5px;
+      outline: none;
+      color: var(--cream);
+      background: rgba(25, 2, 2, .78);
+      font-size: 11px;
+    }
+    #search:focus { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(255, 207, 93, .1); }
+    .search-wrap::before {
+      content: "⌕";
+      position: absolute;
+      top: 3px;
+      left: 9px;
+      z-index: 1;
+      color: #d7a75f;
+      font-size: 17px;
+      pointer-events: none;
+    }
+    .counter {
+      flex: none;
+      padding: 3px 8px;
+      border: 1px solid rgba(255, 207, 103, .3);
+      border-radius: 999px;
+      color: #ffda7c;
+      background: rgba(104, 17, 12, .72);
+      font-size: 10px;
+      white-space: nowrap;
+    }
+    main {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      padding: 9px;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+    .loading {
+      min-height: 150px;
+      display: grid;
+      place-items: center;
+      color: #d8b279;
+      text-align: center;
+    }
+    .loading-ring {
+      width: 30px;
+      height: 30px;
+      margin: 0 auto 9px;
+      border: 3px solid rgba(255, 204, 79, .16);
+      border-top-color: #ffd15e;
+      border-radius: 50%;
+      animation: spin .75s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .empty, .error {
+      min-height: 140px;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      color: #d9b487;
+      text-align: center;
+    }
+    .empty-box, .error-box {
+      width: min(440px, 100%);
+      padding: 22px 18px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(59, 8, 7, .78);
+    }
+    .error-box { color: #ffd1c2; border-color: rgba(255, 126, 88, .46); }
+    .error-title { margin-bottom: 5px; color: #ffb68e; font-size: 16px; font-weight: 700; }
+    .retry {
+      min-height: 34px;
+      margin-top: 12px;
+      padding: 5px 18px;
+      border: 1px solid #f3c264;
+      border-radius: 4px;
+      color: #3a1305;
+      background: linear-gradient(#ffe8a6, #e9a23c);
+      font-weight: 700;
+    }
+    .character-layout {
+      display: grid;
+      grid-template-columns: minmax(250px, .8fr) minmax(320px, 1.25fr);
+      gap: 9px;
+    }
+    .frame {
+      border: 2px solid #b66b22;
+      border-radius: 7px;
+      background:
+        linear-gradient(135deg, rgba(255, 203, 102, .07), transparent 42%),
+        rgba(54, 6, 6, .9);
+      box-shadow: inset 0 0 0 1px rgba(255, 225, 158, .12), 0 4px 12px rgba(0, 0, 0, .26);
+    }
+    .profile {
+      display: grid;
+      grid-template-columns: 132px minmax(0, 1fr);
+      gap: 12px;
+      min-height: 174px;
+      padding: 10px;
+    }
+    .portrait {
+      position: relative;
+      align-self: center;
+      width: 126px;
+      height: 150px;
+      overflow: hidden;
+      border: 2px solid #e5a943;
+      border-radius: 7px;
+      background:
+        radial-gradient(circle at 50% 34%, rgba(255, 221, 128, .27), transparent 35%),
+        linear-gradient(145deg, #733022, #210304);
+      box-shadow: inset 0 0 28px rgba(0, 0, 0, .55), 0 0 12px rgba(255, 190, 69, .16);
+    }
+    .portrait img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: center bottom;
+      filter: drop-shadow(0 5px 4px rgba(0, 0, 0, .45));
+    }
+    .portrait .level {
+      position: absolute;
+      top: 5px;
+      left: 5px;
+      min-width: 28px;
+      padding: 1px 6px;
+      border: 1px solid #f4d67a;
+      border-radius: 999px;
+      color: #4a1600;
+      background: linear-gradient(#fff1b0, #d88b29);
+      font-weight: 700;
+      text-align: center;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, .35);
+    }
+    .profile-copy { min-width: 0; }
+    .identity {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+    .identity h2 {
+      margin: 0;
+      overflow: hidden;
+      color: #fff0c1;
+      font-size: clamp(18px, 2.2vw, 25px);
+      line-height: 1.15;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-shadow: 0 2px 0 #4e0a08;
+    }
+    .vip {
+      flex: none;
+      padding: 1px 5px;
+      border: 1px solid #f2c05a;
+      border-radius: 3px;
+      color: #ffdc77;
+      background: #8a1d13;
+      font-size: 9px;
+    }
+    .identity-meta {
+      margin: 4px 0 8px;
+      color: #cda579;
+      font-size: 10px;
+    }
+    .stat-strip {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 5px;
+    }
+    .tiny-stat {
+      min-width: 0;
+      padding: 4px 7px;
+      border: 1px solid rgba(255, 198, 82, .2);
+      border-radius: 4px;
+      background: rgba(18, 2, 2, .35);
+    }
+    .tiny-stat b { display: block; color: #ba936b; font-size: 9px; font-weight: 400; }
+    .tiny-stat span {
+      display: block;
+      overflow: hidden;
+      color: #ffe0a0;
+      font-size: 13px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .attributes {
+      grid-column: 1 / -1;
+      display: grid;
+      gap: 5px;
+      padding: 8px 10px;
+    }
+    .attr-row {
+      display: grid;
+      grid-template-columns: 42px 42px minmax(0, 1fr);
+      align-items: center;
+      gap: 7px;
+      color: #d9b88f;
+      font-size: 10px;
+    }
+    .attr-row strong { color: #ffe18c; font-size: 12px; text-align: right; }
+    .attr-bar {
+      height: 7px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 213, 113, .26);
+      border-radius: 999px;
+      background: #190303;
+    }
+    .attr-bar span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #bf4c18, #ffd367);
+      box-shadow: 0 0 7px rgba(255, 184, 64, .34);
+    }
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .summary-card {
+      padding: 7px 9px;
+      border: 1px solid rgba(255, 200, 94, .24);
+      border-radius: 5px;
+      background: linear-gradient(145deg, rgba(105, 24, 17, .82), rgba(47, 6, 6, .86));
+    }
+    .summary-card b { display: block; color: #cda97f; font-size: 9px; font-weight: 400; }
+    .summary-card span {
+      display: block;
+      margin-top: 1px;
+      overflow: hidden;
+      color: #ffe08a;
+      font-size: 14px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .status-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
+      gap: 5px;
+      margin-top: 7px;
+    }
+    .status-chip {
+      min-width: 0;
+      padding: 5px 7px;
+      border: 1px solid rgba(255, 203, 103, .18);
+      border-radius: 4px;
+      color: #d8b486;
+      background: rgba(24, 3, 3, .38);
+      font-size: 10px;
+    }
+    .status-chip b {
+      display: inline-block;
+      margin-right: 4px;
+      color: #ffda7e;
+      font-weight: 400;
+    }
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 3px 0 7px;
+      color: #ffe09a;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .section-title::before {
+      content: "";
+      width: 3px;
+      height: 13px;
+      border-radius: 2px;
+      background: #f4b848;
+      box-shadow: 0 0 5px rgba(255, 195, 68, .45);
+    }
+    .section-title::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, rgba(255, 205, 98, .35), transparent);
+    }
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(154px, 1fr));
+      gap: 7px;
+      align-items: stretch;
+    }
+    .item-card {
+      position: relative;
+      min-width: 0;
+      display: grid;
+      grid-template-columns: 70px minmax(0, 1fr);
+      gap: 8px;
+      min-height: 88px;
+      padding: 7px;
+      overflow: hidden;
+      border: 1px solid rgba(246, 189, 85, .33);
+      border-radius: 6px;
+      color: inherit;
+      text-align: left;
+      background:
+        linear-gradient(140deg, rgba(112, 27, 18, .85), rgba(46, 5, 5, .96));
+      box-shadow: inset 0 1px rgba(255, 238, 191, .06), 0 3px 8px rgba(0, 0, 0, .2);
+    }
+    .item-card:active { transform: translateY(1px); border-color: #f4c161; }
+    .item-card::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 28px;
+      height: 1px;
+      background: #d18c36;
+    }
+    .icon-box {
+      position: relative;
+      width: 70px;
+      height: 70px;
+      align-self: center;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      border: 1px solid #bd7e32;
+      border-radius: 4px;
+      background:
+        radial-gradient(circle at 50% 45%, rgba(255, 206, 103, .17), transparent 55%),
+        linear-gradient(145deg, #49110d, #1a0202);
+    }
+    .icon-box img {
+      position: absolute;
+      inset: 3px;
+      width: calc(100% - 6px);
+      height: calc(100% - 6px);
+      object-fit: contain;
+      filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .45));
+    }
+    .icon-fallback {
+      color: rgba(255, 219, 137, .48);
+      font-size: 22px;
+      font-weight: 700;
+    }
+    .avatar-box { border-radius: 50%; }
+    .avatar-box img { object-fit: cover; border-radius: 50%; }
+    .item-copy {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .item-name {
+      overflow: hidden;
+      color: #fff0c6;
+      font-size: 12px;
+      line-height: 1.35;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .item-meta {
+      display: -webkit-box;
+      margin-top: 3px;
+      overflow: hidden;
+      color: #d2ad7e;
+      font-size: 9px;
+      line-height: 1.35;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+    }
+    .item-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+      margin-top: 5px;
+      color: #f1bd57;
+      font-size: 10px;
+    }
+    .tag {
+      display: inline-block;
+      padding: 1px 5px;
+      border: 1px solid rgba(255, 203, 93, .34);
+      border-radius: 3px;
+      color: #ffd985;
+      background: rgba(121, 24, 15, .72);
+      font-size: 9px;
+    }
+    .tag.green { color: #c8f09a; border-color: rgba(153, 220, 93, .34); }
+    .tag.blue { color: #a8e8ff; border-color: rgba(98, 194, 222, .34); }
+    .stars {
+      color: #ffd35f;
+      letter-spacing: -1px;
+      text-shadow: 0 0 4px rgba(255, 192, 46, .38);
+    }
+    .star-empty { color: rgba(255, 255, 255, .18); }
+    .price-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 7px;
+      margin-top: 3px;
+      color: #dfbb88;
+      font-size: 9px;
+    }
+    .price-row b { color: #ffb057; font-weight: 400; }
+    .card-button {
+      min-height: 25px;
+      padding: 3px 8px;
+      border: 1px solid #f0bf65;
+      border-radius: 3px;
+      color: #421300;
+      background: linear-gradient(#fff0b0, #e6a030);
+      font-size: 10px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .card-button:disabled { filter: grayscale(.8); opacity: .5; }
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 6px;
+    }
+    .action-button {
+      min-height: 28px;
+      padding: 3px 10px;
+      border: 1px solid #f0bf65;
+      border-radius: 3px;
+      color: #421300;
+      background: linear-gradient(#fff0b0, #e6a030);
+      font-size: 10px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .action-button.secondary {
+      color: #ffe1a0;
+      background: linear-gradient(180deg, #8e281d, #4f0a08);
+    }
+    .action-button:disabled {
+      opacity: .45;
+      filter: grayscale(.75);
+    }
+    .economy-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 9px;
+      margin-bottom: 8px;
+      border: 1px solid rgba(255, 208, 104, .36);
+      border-radius: 6px;
+      background: linear-gradient(90deg, rgba(115, 24, 17, .9), rgba(56, 7, 6, .9));
+    }
+    .economy-pill {
+      padding: 3px 8px;
+      border: 1px solid rgba(255, 221, 137, .3);
+      border-radius: 999px;
+      color: #e5c293;
+      background: rgba(20, 2, 2, .36);
+      font-size: 10px;
+      white-space: nowrap;
+    }
+    .economy-pill b { color: #ffe279; font-weight: 700; }
+    .spacer { flex: 1; }
+    .badge-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: 6px;
+    }
+    .badge-card {
+      min-width: 0;
+      padding: 7px;
+      border: 1px solid rgba(255, 202, 96, .28);
+      border-radius: 5px;
+      background: linear-gradient(145deg, rgba(115, 27, 18, .82), rgba(42, 4, 4, .94));
+      text-align: center;
+    }
+    .badge-card.locked { filter: grayscale(1); opacity: .5; }
+    .badge-icon {
+      position: relative;
+      width: 62px;
+      height: 62px;
+      margin: 0 auto 4px;
+    }
+    .badge-icon img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .45));
+    }
+    .badge-level {
+      position: absolute;
+      right: -2px;
+      bottom: -1px;
+      min-width: 20px;
+      height: 20px;
+      padding: 1px 4px;
+      border: 1px solid #ffe5a3;
+      border-radius: 999px;
+      color: #421300;
+      background: linear-gradient(#fff3b9, #d99028);
+      font-size: 9px;
+      font-weight: 700;
+      line-height: 16px;
+    }
+    .badge-name {
+      display: -webkit-box;
+      min-height: 30px;
+      overflow: hidden;
+      color: #ffe1a1;
+      font-size: 11px;
+      line-height: 1.35;
+      word-break: break-word;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+    }
+    .badge-type { color: #ba936b; font-size: 9px; }
+    .relation-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 7px;
+    }
+    .relation-card {
+      position: relative;
+      min-width: 0;
+      display: grid;
+      grid-template-columns: 72px minmax(0, 1fr);
+      gap: 9px;
+      min-height: 88px;
+      padding: 8px;
+      border: 1px solid rgba(244, 190, 84, .33);
+      border-radius: 6px;
+      background: linear-gradient(140deg, rgba(108, 26, 18, .88), rgba(43, 5, 5, .96));
+    }
+    .relation-avatar {
+      width: 72px;
+      height: 72px;
+      overflow: hidden;
+      align-self: center;
+      border: 1px solid #c88a39;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 211, 118, .2), #250404);
+    }
+    .relation-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .relation-copy { min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+    .relation-role {
+      color: #f0bd58;
+      font-size: 9px;
+      letter-spacing: .08em;
+    }
+    .relation-name {
+      overflow: hidden;
+      color: #fff0c5;
+      font-size: 13px;
+      font-weight: 700;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .relation-meta {
+      margin-top: 2px;
+      color: #d2ad7d;
+      font-size: 9px;
+      line-height: 1.4;
+    }
+    .relation-note {
+      grid-column: 1 / -1;
+      padding-top: 5px;
+      border-top: 1px solid rgba(255, 203, 96, .15);
+      color: #c8a276;
+      font-size: 9px;
+      line-height: 1.45;
+    }
+    .weapon-card {
+      grid-template-columns: 78px minmax(0, 1fr);
+      min-height: 102px;
+    }
+    .weapon-card .icon-box { width: 78px; height: 78px; }
+    .purchase-form {
+      display: grid;
+      gap: 8px;
+      padding: 8px;
+      border: 1px solid rgba(255, 199, 86, .26);
+      border-radius: 5px;
+      background: rgba(26, 3, 3, .45);
+    }
+    .purchase-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+    }
+    .purchase-row label { color: #d0aa7d; font-size: 10px; }
+    .quantity-input {
+      width: 82px;
+      min-height: 30px;
+      padding: 4px 8px;
+      border: 1px solid rgba(241, 190, 85, .45);
+      border-radius: 4px;
+      outline: none;
+      color: #fff0c2;
+      background: rgba(14, 1, 1, .7);
+    }
+    .currency-options { display: flex; flex-wrap: wrap; gap: 5px; }
+    .currency-option {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 30px;
+      padding: 4px 9px;
+      border: 1px solid rgba(255, 203, 96, .28);
+      border-radius: 4px;
+      color: #d9b88d;
+      background: rgba(70, 11, 8, .75);
+      font-size: 10px;
+    }
+    .currency-option:has(input:checked) {
+      color: #fff1b3;
+      border-color: #f4c15f;
+      background: linear-gradient(180deg, #9d2c20, #5d0e0a);
+    }
+    .purchase-total {
+      padding: 5px 8px;
+      border-left: 2px solid #d99a37;
+      color: #ffe19a;
+      background: rgba(14, 1, 1, .32);
+      font-size: 11px;
+    }
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .inline-empty {
+      padding: 12px;
+      border: 1px dashed rgba(255, 202, 96, .28);
+      border-radius: 5px;
+      color: #c9a171;
+      background: rgba(32, 3, 3, .3);
+      font-size: 10px;
+      text-align: center;
+    }
+    .astrolabe-card {
+      grid-column: span 2;
+      grid-template-columns: 78px minmax(0, 1fr);
+      align-items: start;
+    }
+    .astrolabe-card .icon-box { width: 78px; height: 78px; }
+    .socket-list {
+      display: grid;
+      gap: 4px;
+      margin-top: 5px;
+    }
+    .socket-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 5px;
+      border: 1px solid rgba(255, 204, 96, .16);
+      border-radius: 4px;
+      color: #cda97c;
+      background: rgba(17, 2, 2, .3);
+      font-size: 9px;
+    }
+    .socket-line .socket-name { flex: 1; min-width: 96px; }
+    .socket-line button { min-height: 24px; padding: 2px 7px; }
+    .ranking-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .ranking-row {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 46px 44px minmax(0, 1fr) minmax(90px, auto);
+      align-items: center;
+      gap: 8px;
+      min-height: 58px;
+      padding: 6px 10px;
+      border: 1px solid rgba(255, 201, 94, .25);
+      border-radius: 5px;
+      color: inherit;
+      text-align: left;
+      background: linear-gradient(90deg, rgba(108, 25, 17, .88), rgba(43, 5, 5, .94));
+    }
+    .ranking-row.top {
+      border-color: rgba(255, 215, 112, .62);
+      background: linear-gradient(90deg, rgba(138, 38, 20, .95), rgba(55, 8, 6, .95));
+    }
+    .ranking-row:active { transform: translateY(1px); }
+    .rank-number {
+      color: #ffe180;
+      font-size: 18px;
+      font-weight: 700;
+      text-align: center;
+    }
+    .rank-avatar {
+      width: 40px;
+      height: 40px;
+      overflow: hidden;
+      border: 1px solid #b7792e;
+      border-radius: 50%;
+      background: #260404;
+    }
+    .rank-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .rank-main { min-width: 0; }
+    .rank-name {
+      overflow: hidden;
+      color: #fff0c5;
+      font-size: 13px;
+      font-weight: 700;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .rank-meta {
+      margin-top: 2px;
+      color: #c9a272;
+      font-size: 9px;
+    }
+    .rank-value {
+      color: #ffe08e;
+      font-size: 14px;
+      font-weight: 700;
+      text-align: right;
+    }
+    .rank-value small { display: block; color: #ad8a65; font-size: 8px; font-weight: 400; }
+    .pagination {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      margin: 10px 0 2px;
+    }
+    .page-button {
+      min-width: 30px;
+      min-height: 28px;
+      padding: 3px 8px;
+      border: 1px solid rgba(255, 204, 98, .32);
+      border-radius: 3px;
+      color: #e7c99e;
+      background: rgba(59, 8, 7, .8);
+      font-size: 10px;
+    }
+    .page-button.active {
+      color: #421300;
+      border-color: #ffe2a0;
+      background: linear-gradient(#fff0af, #dfa13a);
+      font-weight: 700;
+    }
+    .page-button:disabled { opacity: .35; }
+    .meridian-summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .meridian-node {
+      border-color: rgba(102, 200, 255, .35);
+      background: linear-gradient(145deg, rgba(20, 70, 108, .74), rgba(16, 8, 12, .9));
+    }
+    .meridian-node .icon-box { border-color: #52abd0; }
+    .progress-line {
+      height: 4px;
+      margin-top: 4px;
+      overflow: hidden;
+      border-radius: 99px;
+      background: rgba(0, 0, 0, .45);
+    }
+    .progress-line span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #69bcea, #b3ebff);
+    }
+    .detail-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      background: rgba(8, 0, 0, .72);
+      backdrop-filter: blur(2px);
+    }
+    .detail-layer.hidden { display: none; }
+    .detail-card {
+      width: min(620px, 96%);
+      max-height: 92%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 2px solid #d79838;
+      border-radius: 8px;
+      background:
+        radial-gradient(circle at 10% 0%, rgba(177, 55, 29, .2), transparent 30%),
+        linear-gradient(145deg, #52100d, #260404);
+      box-shadow: 0 16px 50px rgba(0, 0, 0, .62), inset 0 0 0 1px rgba(255, 236, 185, .1);
+    }
+    .detail-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(180deg, #8c241a, #5e0d0a);
+    }
+    .detail-head h3 {
+      flex: 1;
+      margin: 0;
+      overflow: hidden;
+      color: #ffe598;
+      font-size: 16px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .detail-close {
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      border: 1px solid rgba(255, 220, 144, .45);
+      border-radius: 4px;
+      color: #ffe4a5;
+      background: rgba(48, 3, 3, .55);
+      font-size: 20px;
+    }
+    .detail-body {
+      min-height: 0;
+      overflow: auto;
+      padding: 11px;
+    }
+    .detail-hero {
+      display: grid;
+      grid-template-columns: 104px minmax(0, 1fr);
+      gap: 12px;
+      align-items: center;
+    }
+    .detail-hero .icon-box { width: 104px; height: 104px; }
+    .detail-desc {
+      margin: 8px 0;
+      padding: 8px;
+      border-left: 2px solid #d59436;
+      color: #dec09a;
+      background: rgba(18, 2, 2, .35);
+      font-size: 11px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      user-select: text;
+    }
+    .detail-fields {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      gap: 5px;
+      margin-top: 8px;
+    }
+    .detail-field {
+      min-width: 0;
+      padding: 5px 7px;
+      border: 1px solid rgba(255, 201, 94, .2);
+      border-radius: 4px;
+      background: rgba(20, 2, 2, .34);
+    }
+    .detail-field b { display: block; color: #bd956c; font-size: 9px; font-weight: 400; }
+    .detail-field span {
+      display: block;
+      margin-top: 1px;
+      overflow-wrap: anywhere;
+      color: #ffe0a2;
+      font-size: 11px;
+    }
+    .detail-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 7px;
+      margin-top: 11px;
+    }
+    .primary-action {
+      min-height: 34px;
+      padding: 5px 17px;
+      border: 1px solid #ffe2a1;
+      border-radius: 4px;
+      color: #381100;
+      background: linear-gradient(#fff3b5, #e8a33a);
+      font-weight: 700;
+    }
+    .toast {
+      position: absolute;
+      z-index: 50;
+      left: 50%;
+      top: 50%;
+      max-width: 82%;
+      min-width: 190px;
+      padding: 13px 18px;
+      transform: translate(-50%, -43%);
+      border: 2px solid #e2b454;
+      border-radius: 8px;
+      color: #fff0c8;
+      background: linear-gradient(145deg, rgba(98, 20, 13, .98), rgba(43, 5, 4, .99));
+      box-shadow: 0 15px 42px rgba(0, 0, 0, .62), inset 0 0 0 1px rgba(255, 235, 180, .1);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .18s ease, transform .18s ease;
+      font-size: 13px;
+      text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, -50%); }
+    .confirm-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 55;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      background: rgba(7, 0, 0, .68);
+      backdrop-filter: blur(2px);
+    }
+    .confirm-layer.hidden { display: none; }
+    .confirm-card {
+      width: min(440px, 94%);
+      overflow: hidden;
+      border: 2px solid #d79a3e;
+      border-radius: 9px;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(255, 194, 74, .12), transparent 42%),
+        linear-gradient(145deg, #5b110d, #260404);
+      box-shadow: 0 18px 55px rgba(0, 0, 0, .7), inset 0 0 0 1px rgba(255, 236, 190, .1);
+    }
+    .confirm-title {
+      margin: 0;
+      padding: 12px 16px 9px;
+      color: #ffe295;
+      background: linear-gradient(180deg, rgba(151, 40, 27, .9), rgba(87, 14, 10, .9));
+      border-bottom: 1px solid rgba(255, 201, 96, .28);
+      font-size: 17px;
+      text-align: center;
+      text-shadow: 0 2px 0 #4b0906;
+    }
+    .confirm-message {
+      padding: 20px 18px;
+      color: #efd5b0;
+      font-size: 13px;
+      line-height: 1.65;
+      text-align: center;
+      white-space: pre-wrap;
+    }
+    .confirm-actions {
+      display: flex;
+      justify-content: center;
+      gap: 9px;
+      padding: 0 16px 15px;
+    }
+    .confirm-actions button {
+      min-width: 92px;
+      min-height: 36px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    @media (max-width: 700px) {
+      .character-layout { grid-template-columns: 1fr; }
+      .astrolabe-card { grid-column: auto; }
+      .profile { grid-template-columns: 110px minmax(0, 1fr); }
+      .portrait { width: 104px; height: 132px; }
+      .card-grid { grid-template-columns: repeat(auto-fill, minmax(146px, 1fr)); }
+    }
+    @media (max-height: 520px) {
+      .brand { min-height: 34px; }
+      .crest { width: 26px; height: 26px; }
+      .main-nav { min-height: 34px; }
+      .nav-item { min-height: 27px; }
+      .toolbar { min-height: 36px; }
+      main { padding: 7px; }
+      .profile { min-height: 155px; }
+      .portrait { height: 132px; }
+      .item-card { min-height: 78px; grid-template-columns: 60px minmax(0, 1fr); }
+      .icon-box { width: 60px; height: 60px; }
+    }
+    @media (max-width: 480px) {
+      .brand-copy p { display: none; }
+      .close-button { min-width: 58px; padding: 4px 7px; }
+      .search-wrap { flex-basis: 112px; }
+      .counter { display: none; }
+      .profile { grid-template-columns: 92px minmax(0, 1fr); }
+      .portrait { width: 86px; height: 112px; }
+      .stat-strip { grid-template-columns: 1fr; }
+      .item-card { grid-template-columns: 58px minmax(0, 1fr); }
+      .icon-box { width: 58px; height: 58px; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <div class="crest">斗</div>
+      <div class="brand-copy">
+        <h1 id="title">角色</h1>
+        <p>Q宠大乐斗 · 手机本地面板</p>
+      </div>
+      <button class="close-button" type="button" onclick="DldPanel.close()">返回游戏</button>
+    </div>
+    <nav class="main-nav" id="mainNav" aria-label="功能导航"></nav>
+  </header>
+  <section class="toolbar">
+    <div class="sub-tabs" id="subTabs"></div>
+    <label class="search-wrap" id="searchWrap">
+      <input id="search" type="search" autocomplete="off" placeholder="搜索名称、QQ或分类">
+    </label>
+    <span class="counter" id="count">读取中</span>
+  </section>
+  <main id="content">
+    <div class="loading"><div><div class="loading-ring"></div>正在读取游戏数据</div></div>
+  </main>
+
+  <div class="detail-layer hidden" id="detailLayer" onclick="closeDetail(event)">
+    <section class="detail-card" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+      <header class="detail-head">
+        <h3 id="detailTitle">详情</h3>
+        <button class="detail-close" type="button" aria-label="关闭" onclick="closeDetail(event, true)">×</button>
+      </header>
+      <div class="detail-body" id="detailBody"></div>
+    </section>
+  </div>
+  <div class="confirm-layer hidden" id="confirmLayer">
+    <section class="confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <h3 class="confirm-title" id="confirmTitle">确认操作</h3>
+      <div class="confirm-message" id="confirmMessage"></div>
+      <div class="confirm-actions">
+        <button type="button" class="action-button secondary" id="confirmCancel">取消</button>
+        <button type="button" class="primary-action" id="confirmAccept">确认</button>
+      </div>
+    </section>
+  </div>
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+  "use strict";
+
+  const IMAGE_BASE = "https://fightimg.pet.qq.com/img/";
+  const HEAD_BASE = "https://fightimg.pet.qq.com/images/game/headimg/";
+  const params = new URLSearchParams(location.search);
+  const mainNav = document.getElementById("mainNav");
+  const subTabs = document.getElementById("subTabs");
+  const searchWrap = document.getElementById("searchWrap");
+  const searchInput = document.getElementById("search");
+  const countLabel = document.getElementById("count");
+  const content = document.getElementById("content");
+  const title = document.getElementById("title");
+  const detailLayer = document.getElementById("detailLayer");
+  const detailTitle = document.getElementById("detailTitle");
+  const detailBody = document.getElementById("detailBody");
+  const toast = document.getElementById("toast");
+  const confirmLayer = document.getElementById("confirmLayer");
+  const confirmTitle = document.getElementById("confirmTitle");
+  const confirmMessage = document.getElementById("confirmMessage");
+  const confirmCancel = document.getElementById("confirmCancel");
+  const confirmAccept = document.getElementById("confirmAccept");
+
+  const mainTabs = [
+    { id: "character", label: "角色" },
+    { id: "shop", label: "商店" },
+    { id: "bag", label: "背包" },
+    { id: "upgrade", label: "能力强化" },
+    { id: "meridian", label: "经脉" },
+    { id: "mercenary", label: "佣兵" },
+    { id: "tower", label: "斗神塔" },
+    { id: "faction", label: "帮派" },
+    { id: "ranking", label: "排行" },
+    { id: "world", label: "乐斗江湖" }
+  ];
+
+  const titles = Object.fromEntries(mainTabs.map(item => [item.id, item.label]));
+  Object.assign(titles, {
+    friends: "好友",
+    faction_friends: "帮友",
+    fight_friends: "斗友",
+    vip: "乐斗达人",
+    battle_again: "再战一次",
+    battle_result: "战斗结果",
+    battle_replay: "收藏录像",
+    duel_menu: "论剑",
+    more: "活动与副本",
+    dynamic: "功能详情",
+    unsupported: "功能面板"
+  });
+
+  const subTabSets = {
+    character: [
+      { id: "overview", label: "角色概览" },
+      { id: "weapons", label: "武器技能" },
+      { id: "relations", label: "关系与申请" },
+      { id: "badges", label: "徽章成就" }
+    ],
+    shop: [
+      ["1", "热卖"], ["2", "药水"], ["3", "属性"], ["4", "魂珠"],
+      ["5", "其他"], ["6", "形象"], ["8", "强化"], ["vip", "达人卡"],
+      ["11", "星石"], ["14", "祝福"]
+    ].map(([id, label]) => ({ id, label })),
+    bag: [
+      ["0", "全部"], ["1", "药水"], ["2", "属性"], ["3", "强化"],
+      ["6", "魂珠"], ["4", "锦囊"], ["5", "星石"], ["7", "荣誉"],
+      ["10", "其他"]
+    ].map(([id, label]) => ({ id, label })),
+    upgrade: [
+      ["strengthen", "强化"], ["awaken", "武器觉醒"],
+      ["soul", "武器入魂"], ["soulup", "魂珠升级"],
+      ["charged", "武器充能"], ["astrolabe", "星盘镶嵌"],
+      ["starlight", "星石升级"]
+    ].map(([id, label]) => ({ id, label })),
+    ranking: [
+      ["4", "个人贡献"], ["7", "个人荣誉"], ["8", "夫妻亲密"],
+      ["10", "结拜义气"], ["9", "财富榜"], ["1", "帮派贡献"]
+    ].map(([id, label]) => ({ id, label })),
+    social: [
+      { id: "friends", label: "好友" },
+      { id: "faction_friends", label: "帮友" },
+      { id: "fight_friends", label: "斗友" }
+    ]
+  };
+
+  const state = {
+    panel: params.get("panel") || "character",
+    tab: params.get("tab") || "",
+    page: 0,
+    query: "",
+    data: null,
+    extra: {},
+    dynamicPath: "",
+    dynamicTitle: "",
+    rows: [],
+    filteredRows: [],
+    loadingToken: 0
+  };
+  let openDetailRow = null;
+
+  if (!state.tab) {
+    state.tab = defaultTab(state.panel);
+  }
+
+  function defaultTab(panel) {
+    if (panel === "character") return "overview";
+    if (panel === "shop") return "1";
+    if (panel === "bag") return "0";
+    if (panel === "upgrade") return "strengthen";
+    if (panel === "ranking") return "4";
+    if (panel === "friends" || panel === "faction_friends" || panel === "fight_friends") {
+      return panel;
+    }
+    return "";
+  }
+
+  function escapeHtml(value) {
+    return String(value ?? "")
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#39;");
+  }
+
+  function scalar(value) {
+    return value === null || value === undefined || typeof value === "object"
+      ? ""
+      : String(value);
+  }
+
+  function numeric(value) {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+
+  function divided(value, divisor = 10) {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed / divisor : value || "-";
+  }
+
+  function display(value, fallback = "-") {
+    const text = scalar(value).trim();
+    return text || fallback;
+  }
+
+  function encodeQuery(value) {
+    return encodeURIComponent(String(value ?? ""));
+  }
+
+  function repairJson(text) {
+    return text
+      .replace(/^\uFEFF/, "")
+      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
+      .replace(/\r?\n/g, " ")
+      .replace(/\\u(?![0-9a-fA-F]{4})/g, "")
+      .replace(/\\(?![\\"\/bfnrtu])/g, "")
+      .replace(/,\s*([}\]])/g, "$1")
+      .replace(/([:,])\s*undefined\b/g, "$1null")
+      .replace(/([:,])\s*NaN\b/g, "$1null")
+      .replace(/([:,])\s*Infinity\b/g, "$1null");
+  }
+
+  function parseResponse(text) {
+    const raw = String(text ?? "").replace(/^\uFEFF/, "").trim();
+    if (!raw) {
+      throw new Error("接口没有返回数据");
+    }
+    if (/<!doctype|<html|请先登录|登录失效/i.test(raw)) {
+      throw new Error("登录状态已失效，请返回助手重新校验 Cookie");
+    }
+    const start = raw.indexOf("{");
+    const end = raw.lastIndexOf("}");
+    const body = start >= 0 && end > start ? raw.slice(start, end + 1) : raw;
+    let firstError = null;
+    try {
+      return JSON.parse(body);
+    } catch (error) {
+      firstError = error;
+    }
+    try {
+      return JSON.parse(repairJson(body));
+    } catch (error) {
+      const detail = error && error.message ? error.message : firstError.message;
+      throw new Error(`数据格式异常：${detail}`);
+    }
+  }
+
+  const pendingRequests = new Map();
+  let requestSequence = 0;
+
+  window.__dldReceive = function receivePanelData(id, response) {
+    const pending = pendingRequests.get(String(id));
+    if (!pending) return;
+    pendingRequests.delete(String(id));
+    clearTimeout(pending.timer);
+    pending.resolve(response);
+  };
+
+  window.__dldParseResponse = parseResponse;
+  window.__dldBack = function handlePanelBack() {
+    if (!confirmLayer.classList.contains("hidden")) {
+      resolveConfirm(false);
+      return true;
+    }
+    if (!detailLayer.classList.contains("hidden")) {
+      closeDetail(null, true);
+      return true;
+    }
+    return false;
+  };
+
+  function fetchText(path) {
+    if (typeof DldPanel.fetchAsync === "function") {
+      return new Promise((resolve, reject) => {
+        const id = String(++requestSequence);
+        const timer = setTimeout(() => {
+          pendingRequests.delete(id);
+          reject(new Error("读取超时，请检查网络后重试"));
+        }, 25000);
+        pendingRequests.set(id, { resolve, reject, timer });
+        try {
+          DldPanel.fetchAsync(id, path);
+        } catch (error) {
+          clearTimeout(timer);
+          pendingRequests.delete(id);
+          reject(error);
+        }
+      });
+    }
+    try {
+      return Promise.resolve(DldPanel.fetch(path));
+    } catch (error) {
+      return Promise.reject(error);
+    }
+  }
+
+  function invokeNativeAsync(method, args) {
+    if (!DldPanel || typeof DldPanel[method] !== "function") {
+      return Promise.reject(new Error("当前版本不支持该操作"));
+    }
+    return new Promise((resolve, reject) => {
+      const id = String(++requestSequence);
+      const timer = setTimeout(() => {
+        pendingRequests.delete(id);
+        reject(new Error("操作超时，请稍后重试"));
+      }, 25000);
+      pendingRequests.set(id, { resolve, reject, timer });
+      try {
+        DldPanel[method](id, ...args);
+      } catch (error) {
+        clearTimeout(timer);
+        pendingRequests.delete(id);
+        reject(error);
+      }
+    });
+  }
+
+  async function refreshMainCurrency() {
+    if (!DldPanel || typeof DldPanel.refreshCurrencyAsync !== "function") return;
+    try {
+      await invokeNativeAsync("refreshCurrencyAsync", []);
+    } catch (error) {
+      console.warn("DldPanel currency refresh failed", error);
+    }
+  }
+
+  function qq() {
+    return scalar(DldPanel.getQq());
+  }
+
+  function panelPath() {
+    const account = encodeQuery(qq());
+    if (state.panel === "character") {
+      return `/cgi-bin/petpk?cmd=visit&puin=${account}&kind=1`;
+    }
+    if (state.panel === "friends") {
+      return `/cgi-bin/petpk?cmd=view&kind=1&sub=1&selfuin=${account}`;
+    }
+    if (state.panel === "faction_friends") {
+      return "/cgi-bin/petpk?cmd=viewmember";
+    }
+    if (state.panel === "fight_friends") {
+      return `/cgi-bin/petpk?cmd=view&kind=1&sub=3&selfuin=${account}`;
+    }
+    if (state.panel === "shop") {
+      return `/cgi-bin/petpk?cmd=view&kind=0&sub=2&shop=0&page=1&type=1&selfuin=${account}`;
+    }
+    if (state.panel === "bag") {
+      return `/cgi-bin/petpk?cmd=view&kind=0&sub=2&type=4&selfuin=${account}`;
+    }
+    if (state.panel === "upgrade") {
+      return {
+        strengthen: "/cgi-bin/petpk?cmd=updatelist",
+        awaken: "/cgi-bin/petpk?cmd=awaken",
+        soul: "/cgi-bin/petpk?cmd=viewpearl",
+        soulup: "/cgi-bin/petpk?cmd=viewupgradepearl",
+        charged: "/cgi-bin/petpk?cmd=exchange&subtype=15",
+        astrolabe: "/cgi-bin/petpk?cmd=astrolabe&op=index",
+        starlight: "/cgi-bin/petpk?cmd=astrolabe&op=viewupgrade&gem_type=1"
+      }[state.tab] || "/cgi-bin/petpk?cmd=updatelist";
+    }
+    if (state.panel === "ranking") {
+      return `/cgi-bin/petpk?cmd=rank&kind=${encodeQuery(state.tab || "4")}`
+        + "&page=1&sev=1";
+    }
+    if (state.panel === "vip") {
+      return "/cgi-bin/petpk?cmd=ledouvip";
+    }
+    return {
+      meridian: "/cgi-bin/petpk?cmd=intfmerid",
+      mercenary: "/cgi-bin/petpk?cmd=newmercenary",
+      tower: "/cgi-bin/petpk?cmd=towerfight&type=3",
+      faction: "/cgi-bin/petpk?cmd=viewfaction&id=0",
+      world: "/cgi-bin/petpk?cmd=thronesbattle"
+    }[state.panel] || "";
+  }
+
+  function arrayFrom(data, keys) {
+    for (const key of keys) {
+      if (Array.isArray(data[key])) return data[key];
+    }
+    return Array.isArray(data) ? data : [];
+  }
+
+  function uniqueRows(rows) {
+    const seen = new Set();
+    return rows.filter(row => {
+      const key = row && typeof row === "object"
+        ? `${row.id || row.uin || row.name || ""}:${row.level || ""}:${row.weapon_id || ""}`
+        : String(row);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }
+
+  function rowsForPanel(data) {
+    if (state.panel === "shop") return arrayFrom(data, ["info", "list"]);
+    if (state.panel === "bag") return arrayFrom(data, ["bag", "info", "list"]);
+    if (state.panel === "mercenary") {
+      return arrayFrom(data, [
+        "m_arr", "mercenary", "mercenarys", "info", "list", "array"
+      ]);
+    }
+    if (state.panel === "friends" || state.panel === "fight_friends") {
+      return arrayFrom(data, ["info", "list"]);
+    }
+    if (state.panel === "faction_friends") return arrayFrom(data, ["list", "info"]);
+    if (state.panel === "upgrade") {
+      return {
+        strengthen: uniqueRows([
+          ...arrayFrom(data, ["item1"]),
+          ...arrayFrom(data, ["item"])
+        ]),
+        awaken: arrayFrom(data, ["infos", "info", "list"]),
+        soul: arrayFrom(data, ["info", "list"]),
+        soulup: uniqueRows([
+          ...arrayFrom(data, ["info"]),
+          ...arrayFrom(data, ["piece"])
+        ]),
+        charged: arrayFrom(data, ["replenish", "info", "list"]),
+        astrolabe: arrayFrom(data, ["stars", "star", "info", "list"]),
+        starlight: arrayFrom(data, ["info", "list", "stones", "gems"])
+      }[state.tab] || [];
+    }
+    if (state.panel === "meridian") return arrayFrom(data, ["merid_array"]);
+    if (state.panel === "faction") return arrayFrom(data, ["array", "list"]);
+    if (state.panel === "ranking") return arrayFrom(data, ["list"]);
+    if (state.panel === "world") {
+      return arrayFrom(data, [
+        "camps", "matchups", "lucky_warriors", "info", "list", "array"
+      ]);
+    }
+    return arrayFrom(data, [
+      "list", "info", "infos", "array", "item", "item1", "bag", "replenish"
+    ]);
+  }
+
+  function renderNavigation() {
+    mainNav.innerHTML = mainTabs.map(item =>
+      `<button type="button" class="nav-item ${item.id === state.panel ? "active" : ""}"
+        onclick="navigatePanel('${item.id}')">${escapeHtml(item.label)}</button>`
+    ).join("");
+
+    const social = subTabSets.social;
+    const tabs = social.some(item => item.id === state.panel)
+      ? social
+      : (subTabSets[state.panel] || []);
+    subTabs.innerHTML = tabs.map(item =>
+      `<button type="button" class="sub-tab ${item.id === state.tab ? "active" : ""}"
+        onclick="changeTab('${escapeHtml(item.id)}')">${escapeHtml(item.label)}</button>`
+    ).join("");
+    subTabs.style.display = tabs.length ? "flex" : "none";
+    title.textContent = state.panel === "dynamic" && state.dynamicTitle
+      ? state.dynamicTitle
+      : (titles[state.panel] || "功能面板");
+  }
+
+  function isSocialPanel() {
+    return ["friends", "faction_friends", "fight_friends"].includes(state.panel);
+  }
+
+  function supportsSearch() {
+    return !["character", "meridian", "tower", "world", "vip", "unsupported"].includes(state.panel);
+  }
+
+  function updateToolbar() {
+    searchWrap.style.display = supportsSearch() ? "block" : "none";
+    countLabel.style.display = supportsSearch() ? "inline-block" : "none";
+    if (!supportsSearch()) return;
+    const visible = state.filteredRows.length;
+    const total = state.rows.length;
+    countLabel.textContent = state.query ? `${visible}/${total}` : `${total} 项`;
+  }
+
+  function showLoading() {
+    content.innerHTML =
+      '<div class="loading"><div><div class="loading-ring"></div>正在读取游戏数据</div></div>';
+    countLabel.textContent = "读取中";
+  }
+
+  function showError(error) {
+    const message = error && error.message ? error.message : String(error);
+    console.error("DldPanel:", message);
+    content.innerHTML = `<div class="error"><div class="error-box">
+      <div class="error-title">${escapeHtml(titles[state.panel] || "功能")}加载失败</div>
+      <div>${escapeHtml(message)}</div>
+      <button class="retry" type="button" onclick="reloadPanel()">重新读取</button>
+    </div></div>`;
+    countLabel.textContent = "读取失败";
+  }
+
+  function sleep(milliseconds) {
+    return new Promise(resolve => setTimeout(resolve, milliseconds));
+  }
+
+  async function requestPanelData(path) {
+    let data = parseResponse(await fetchText(path));
+    if (state.panel === "character" && scalar(data.result) === "-2") {
+      await sleep(450);
+      data = parseResponse(await fetchText(path));
+    }
+    if (state.panel === "faction" && scalar(data.result) === "-2") {
+      data = parseResponse(await fetchText(
+        "/cgi-bin/petpk?cmd=factionjoin&sub=4&factionlvl=0"
+      ));
+    }
+    return data;
+  }
+
+  async function requestOptionalData(path) {
+    try {
+      const data = parseResponse(await fetchText(path));
+      return scalar(data.result) === "0" ? data : { error: data.msg || "读取失败" };
+    } catch (error) {
+      return { error: error && error.message ? error.message : "读取失败" };
+    }
+  }
+
+  async function loadCharacterExtras() {
+    const requests = [];
+    if (state.tab === "weapons") {
+      requests.push([
+        "weaponCatalog",
+        requestOptionalData("/cgi-bin/petpk?cmd=updatelist")
+      ]);
+    }
+    if (state.tab === "overview" || state.tab === "relations") {
+      requests.push([
+        "friendApplications",
+        requestOptionalData("/cgi-bin/petpk?cmd=friend_change&op=getapplylist")
+      ]);
+    }
+    const results = await Promise.all(requests.map(item => item[1]));
+    requests.forEach(([key], index) => {
+      state.extra[key] = results[index];
+    });
+  }
+
+  async function loadVipExtras() {
+    state.extra.shop = await requestOptionalData(
+      `/cgi-bin/petpk?cmd=view&kind=0&sub=2&shop=0&page=1&type=1&selfuin=${encodeQuery(qq())}`
+    );
+  }
+
+  async function loadPanel() {
+    const token = ++state.loadingToken;
+    state.data = null;
+    state.extra = {};
+    state.rows = [];
+    state.filteredRows = [];
+    state.query = "";
+    searchInput.value = "";
+    closeDetail(null, true);
+    renderNavigation();
+    showLoading();
+    updateToolbar();
+    if (state.panel === "duel_menu" || state.panel === "more") {
+      renderLocalMenu();
+      return;
+    }
+    if (state.panel === "dynamic") {
+      try {
+        const data = await requestPanelData(state.dynamicPath);
+        if (token !== state.loadingToken) return;
+        if (![0, "0", "undefined"].includes(data.result)) {
+          throw new Error(data.msg || "功能读取失败");
+        }
+        state.data = data;
+        state.rows = rowsForPanel(data);
+        state.filteredRows = state.rows.slice();
+        renderPanel();
+      } catch (error) {
+        if (token === state.loadingToken) showError(error);
+      }
+      return;
+    }
+    if (["battle_again", "battle_result", "battle_replay"].includes(state.panel)) {
+      try {
+        state.data = parseResponse(DldPanel.getBattleSummary());
+        state.rows = [];
+        state.filteredRows = [];
+        renderPanel();
+      } catch (error) {
+        showError(error);
+      }
+      return;
+    }
+    const path = panelPath();
+    if (!path) {
+      showError(new Error("尚未接入该功能面板"));
+      return;
+    }
+    try {
+      const panelExtras = state.panel === "character"
+        ? loadCharacterExtras()
+        : state.panel === "vip"
+          ? loadVipExtras()
+          : Promise.resolve();
+      const [data] = await Promise.all([
+        requestPanelData(path),
+        panelExtras
+      ]);
+      if (token !== state.loadingToken) return;
+      const result = data.result;
+      const expectedEmpty = state.panel === "faction_friends"
+        && scalar(result) === "-1";
+      if (![0, "0", "undefined"].includes(result) && !expectedEmpty) {
+        throw new Error(data.msg || `接口返回 ${result || "未知错误"}`);
+      }
+      state.data = data;
+      state.rows = rowsForPanel(data);
+      state.filteredRows = state.rows.slice();
+      renderPanel();
+    } catch (error) {
+      if (token === state.loadingToken) showError(error);
+    }
+  }
+
+  function navigatePanel(panel, tab) {
+    if (!panel) return;
+    state.panel = panel;
+    state.tab = tab || defaultTab(panel);
+    state.page = 0;
+    loadPanel();
+  }
+
+  function changeTab(tab) {
+    if (!tab || tab === state.tab) return;
+    if (tab === "vip") {
+      navigatePanel("vip");
+      return;
+    }
+    if (["friends", "faction_friends", "fight_friends"].includes(tab)) {
+      navigatePanel(tab);
+      return;
+    }
+    state.tab = tab;
+    state.page = 0;
+    loadPanel();
+  }
+
+  function reloadPanel() {
+    loadPanel();
+  }
+
+  function renderPanel() {
+    if (state.panel === "dynamic") {
+      renderDynamicPanel(state.data);
+    } else if (state.panel === "character") {
+      if (state.tab === "weapons") {
+        renderCharacterWeapons(state.data);
+      } else if (state.tab === "relations") {
+        renderCharacterRelations(state.data);
+      } else if (state.tab === "badges") {
+        renderCharacterBadges(state.data);
+      } else {
+        renderCharacterOverview(state.data);
+      }
+    } else if (state.panel === "meridian") {
+      renderMeridian(state.data);
+    } else if (["battle_again", "battle_result", "battle_replay"].includes(state.panel)) {
+      renderBattleAction(state.data);
+    } else if (state.panel === "tower") {
+      renderTower(state.data);
+    } else if (state.panel === "world") {
+      renderWorld(state.data);
+    } else if (state.panel === "vip") {
+      renderVip(state.data);
+    } else if (state.panel === "mercenary" && state.rows.length === 0) {
+      renderSummaryState(state.data, "佣兵尚未解锁", "完成对应等级条件后，佣兵列表会显示在这里。");
+    } else {
+      renderList();
+    }
+  }
+
+  function localMenuCard(title, description, action) {
+    return `<button type="button" class="item-card" ${action}>
+      <div class="icon-box"><span class="icon-fallback">${escapeHtml(title.slice(0, 1))}</span></div>
+      <div class="item-copy">
+        <div class="item-name">${escapeHtml(title)}</div>
+        <div class="item-meta">${escapeHtml(description)}</div>
+        <div class="item-foot"><span class="tag">打开</span><span>进入 ›</span></div>
+      </div>
+    </button>`;
+  }
+
+  function renderLocalMenu() {
+    toolbar.style.display = "none";
+    countLabel.style.display = "none";
+    if (state.panel === "duel_menu") {
+      const cards = [
+        localMenuCard("斗神塔", "逐层挑战、自动挑战与属性药设置",
+          `onclick="navigatePanel('tower')"`),
+        localMenuCard("群雄逐鹿", "赛季阵营、报名与阵营排行",
+          `onclick="navigatePanel('world')"`),
+        localMenuCard("斗友切磋", "查看斗友并发起真实乐斗",
+          `onclick="navigatePanel('fight_friends')"`),
+        localMenuCard("排行榜", "个人贡献、荣誉、亲密与结拜榜",
+          `onclick="navigatePanel('ranking')"`),
+        localMenuCard("华山论剑", "华山论剑活动与挑战信息",
+          `onclick="openDynamicPanel('华山论剑', '/cgi-bin/petpk?cmd=knightarena')"`),
+        localMenuCard("武林大会", "武林大会赛事和报名信息",
+          `onclick="openDynamicPanel('武林大会', '/cgi-bin/petpk?cmd=showwulin&level=1')"`),
+        localMenuCard("竞技场", "竞技场挑战入口",
+          `onclick="openDynamicPanel('竞技场', '/cgi-bin/petpk?cmd=arena')"`)
+      ].join("");
+      content.innerHTML = `<div class="inline-empty" style="margin-bottom:8px">
+        先选择具体玩法，不会因为误点“论剑”直接发起挑战或消耗次数。
+      </div><div class="card-grid">${cards}</div>`;
+      return;
+    }
+    const activityCards = [
+      ["斗豆月卡", "/cgi-bin/petpk?cmd=monthcard"],
+      ["每日宝箱", "/cgi-bin/petpk?cmd=dailychest"],
+      ["钱庄", "/cgi-bin/petpk?cmd=financing"],
+      ["神将月卡", "/cgi-bin/petpk?cmd=shenjiang&op=view"],
+      ["器魂月卡", "/cgi-bin/petpk?cmd=shenjiang&op=view&sub=qihun"],
+      ["竞技场", "/cgi-bin/petpk?cmd=arena"]
+    ].map(([title, path]) => localMenuCard(
+      title,
+      "读取该活动的真实实时数据",
+      `onclick="openDynamicPanel('${escapeHtml(title)}', '${escapeHtml(path)}')"`
+    )).join("");
+    const dungeonCards = [
+      ["时空遗迹", "/cgi-bin/petpk?cmd=spacerelic"],
+      ["深渊之潮", "/cgi-bin/petpk?cmd=abysstide"],
+      ["飞升大作战", "/cgi-bin/petpk?cmd=ascendheaven"],
+      ["江湖长梦", "/cgi-bin/petpk?cmd=jianghudream"],
+      ["侠士客栈", "/cgi-bin/petpk?cmd=warriorinn"],
+      ["元武阁", "/cgi-bin/petpk?cmd=career"],
+      ["龙凰之境", "/cgi-bin/petpk?cmd=dragonphoenix"],
+      ["十二宫", "/cgi-bin/petpk?cmd=zodiacdungeon"],
+      ["画卷迷踪", "/cgi-bin/petpk?cmd=scroll_dungeon"]
+    ].map(([title, path]) => localMenuCard(
+      title,
+      "副本状态、奖励和可操作数据",
+      `onclick="openDynamicPanel('${escapeHtml(title)}', '${escapeHtml(path)}')"`
+    )).join("");
+    content.innerHTML = `<div class="section-title">活动与特殊购买</div>
+      <div class="card-grid">${activityCards}</div>
+      <div class="section-title" style="margin-top:9px">副本</div>
+      <div class="card-grid">${dungeonCards}</div>`;
+  }
+
+  function openDynamicPanel(titleText, path) {
+    state.panel = "dynamic";
+    state.dynamicTitle = titleText;
+    state.dynamicPath = path;
+    state.page = 0;
+    loadPanel();
+  }
+
+  function renderDynamicPanel(data) {
+    if (state.rows.length) {
+      renderList();
+      return;
+    }
+    toolbar.style.display = "none";
+    countLabel.style.display = "none";
+    const fields = flattenScalars(
+      Object.fromEntries(Object.entries(data).filter(([key]) =>
+        !["result", "msg"].includes(key)
+      ))
+    ).slice(0, 30);
+    content.innerHTML = `<div class="section-title">${escapeHtml(state.dynamicTitle)}</div>
+      <div class="summary-grid">${fields.map(([key, value]) =>
+        statCard(prettyKey(key), value)
+      ).join("") || '<div class="inline-empty">该功能暂未返回可显示数据</div>'}</div>`;
+  }
+
+  function portraitUrl(info) {
+    if (!info) return "";
+    const imageId = numeric(info.imageid);
+    if (imageId >= 1 && imageId <= 19) {
+      return `${IMAGE_BASE}npc/ch0${imageId}.png`;
+    }
+    const daren = numeric(info.darenflag) > 0 ? "1" : "0";
+    const sex = numeric(info.sex) === 1 ? "103" : "102";
+    const picId = scalar(info.picid || info.pic || info.imageid);
+    return picId ? `${IMAGE_BASE}face/${daren}/${sex}${picId}.png` : "";
+  }
+
+  function imageTag(url, label, extraClass = "", eager = false) {
+    if (!url) return "";
+    return `<img class="${extraClass}" src="${escapeHtml(url)}" alt="" loading="${eager ? "eager" : "lazy"}" decoding="async"
+      onerror="this.onerror=null;this.style.display='none'">`;
+  }
+
+  function iconMarkup(row, options = {}) {
+    const url = Object.prototype.hasOwnProperty.call(options, "url")
+      ? options.url
+      : iconUrl(row, options);
+    const label = display(options.label || row && (row.name || row.title), "斗");
+    return `<div class="icon-box ${options.avatar ? "avatar-box" : ""}">
+      <span class="icon-fallback">${escapeHtml(label.slice(0, 1))}</span>
+      ${imageTag(url, label, "", Boolean(options.eager))}
+    </div>`;
+  }
+
+  function iconUrl(row, options = {}) {
+    if (!row || typeof row !== "object") return "";
+    const explicit = scalar(row.facepic || row.headpic || row.image_url || row.img);
+    if (explicit) {
+      return /^https?:/i.test(explicit) ? explicit : `${IMAGE_BASE}${explicit.replace(/^\/+/, "")}`;
+    }
+    if (options.avatar) {
+      const faceId = scalar(row.faceid);
+      if (faceId) return `${HEAD_BASE}${faceId}.png`;
+      const uin = numeric(row.uin);
+      if (uin > 0 && uin < 500) return `${IMAGE_BASE}npc/npcs0${uin}.jpg`;
+      return "";
+    }
+    if (state.panel === "upgrade") {
+      const level = numeric(row.level || row.weapon_level || row.awaken_level);
+      const picId = scalar(row.picid || row.weapon_id || row.pic || row.id);
+      if (state.tab === "strengthen" && picId) {
+        if (numeric(row.flag) === 0) return `${IMAGE_BASE}grayweapon/${picId}.png`;
+        if (level >= 5 || (level >= 3 && numeric(row.id) <= 2000)) {
+          return `${IMAGE_BASE}weapon/${row.id}.png`;
+        }
+        return `${IMAGE_BASE}weapon/${picId}.png`;
+      }
+      if (scalar(row.weapon_base_id || row.weapon_id || row.picid)) {
+        return `${IMAGE_BASE}weapon/${row.weapon_base_id || row.weapon_id || row.picid}.png`;
+      }
+      if (state.tab === "astrolabe" || state.tab === "starlight") {
+        const astrolabeId = scalar(row.id || row.gem || row.stone_id);
+        return astrolabeId ? `${IMAGE_BASE}astrolabe/star/0/${astrolabeId}.jpg` : "";
+      }
+      if (scalar(row.pic)) {
+        const pic = scalar(row.pic);
+        return `${IMAGE_BASE}${pic.replace(/\.(jpg|png)$/i, "")}.jpg`;
+      }
+    }
+    const pic = scalar(row.pic || row.picid || row.goods_id || row.id);
+    if (!pic) return "";
+    if (/\.(png|jpg|jpeg|gif)$/i.test(pic)) return `${IMAGE_BASE}${pic}`;
+    return `${IMAGE_BASE}${pic}.png`;
+  }
+
+  function statCard(label, value) {
+    return `<div class="summary-card"><b>${escapeHtml(label)}</b><span>${escapeHtml(display(value))}</span></div>`;
+  }
+
+  function renderCharacterOverview(data) {
+    const info = data.baseinfo || {};
+    const status = arrayFrom(data, ["status"]);
+    const portrait = portraitUrl(info);
+    const expCurrent = numeric(info.exp) - numeric(info.beginexp);
+    const expTotal = expCurrent + numeric(info.maxexp);
+    const expPercent = expTotal > 0 ? Math.max(0, Math.min(100, expCurrent / expTotal * 100)) : 0;
+    const attributes = [
+      ["力量", info.strong],
+      ["敏捷", info.minjie || info.agile],
+      ["速度", info.speed]
+    ];
+    const statusHtml = status.slice(0, 12).map(item => {
+      const name = scalar(item.name || item.title || item.desc || item.id);
+      const value = scalar(item.times || item.num || item.level);
+      return `<div class="status-chip"><b>${escapeHtml(name || "状态")}</b>${escapeHtml(value)}</div>`;
+    }).join("");
+    const badges = arrayFrom(data, ["badges"]);
+    const unlockedBadges = badges.filter(item => scalar(item.status) === "1");
+    const spouse = data.marry && typeof data.marry === "object" && !Array.isArray(data.marry)
+      ? data.marry
+      : {};
+    const apprentices = arrayFrom(data, ["tudi"]);
+    const applications = arrayFrom(state.extra.friendApplications || {}, ["apply"]);
+    const weaponCount = parseLegacyWeapons(data.goods).length;
+    content.innerHTML = `<div class="character-layout">
+      <section class="frame profile">
+        <div class="portrait">
+          <span class="level">${escapeHtml(display(info.lilian, "-"))}</span>
+          <span class="icon-fallback">斗</span>
+          ${imageTag(portrait, scalar(info.name))}
+        </div>
+        <div class="profile-copy">
+          <div class="identity">
+            <h2>${escapeHtml(display(info.name, "未知角色"))}</h2>
+            ${numeric(info.darenflag) > 0 ? '<span class="vip">达人</span>' : ""}
+            ${numeric(info.qqvipflag) > 0 ? '<span class="vip">会员</span>' : ""}
+          </div>
+          <div class="identity-meta">QQ ${escapeHtml(display(data.uin || qq()))} ·
+            ${escapeHtml(display(info.factionname, "独步江湖"))}</div>
+          <div class="stat-strip">
+            ${tinyStat("战斗力", divided(info.combat))}
+            ${tinyStat("今日胜率", info.percent === undefined ? "-" : `${info.percent}%`)}
+            ${tinyStat("生命", info.hp)}
+            ${tinyStat("体力", info.sp)}
+            ${tinyStat("速度", info.speed)}
+            ${tinyStat("活力", info.energy ? `${info.energy}/50` : "-")}
+            ${tinyStat("斗豆", info.doudou)}
+            ${tinyStat("斗币", info.doubi)}
+          </div>
+          ${expTotal > 0 ? `<div class="progress-line" title="${escapeHtml(`${expCurrent}/${expTotal}`)}">
+            <span style="width:${expPercent}%"></span></div>` : ""}
+        </div>
+        <div class="attributes">
+          ${attributes.map(([label, value]) => {
+            const width = Math.max(4, Math.min(100, numeric(value)));
+            return `<div class="attr-row"><span>${label}</span><strong>${escapeHtml(display(value))}</strong>
+              <div class="attr-bar"><span style="width:${width}%"></span></div></div>`;
+          }).join("")}
+        </div>
+      </section>
+      <section>
+        <div class="section-title">角色概览</div>
+        <div class="frame">
+          <div class="summary-grid">
+            ${statCard("鹅币", info.gooseb)}
+            ${statCard("阅历", info.yueli)}
+            ${statCard("武器数量", weaponCount)}
+            ${statCard("技能数量", parseLegacySkills(data.skill).length)}
+            ${statCard("已获徽章", `${unlockedBadges.length}/${badges.length}`)}
+            ${statCard("徒弟数量", apprentices.filter(item => scalar(item.flag) !== "1").length)}
+            ${statCard("好友申请", applications.length)}
+            ${statCard("夫妻", spouse.partername || "暂未结婚")}
+            ${statCard("夫妻称号", spouse.title)}
+            ${statCard("门派", info.sect)}
+            ${statCard("称号", info.showtitlename || info.title)}
+          </div>
+          ${statusHtml ? `<div class="status-list">${statusHtml}</div>` : ""}
+        </div>
+      </section>
+    </div>`;
+    countLabel.textContent = "实时资料";
+  }
+
+  function tinyStat(label, value) {
+    return `<div class="tiny-stat"><b>${escapeHtml(label)}</b><span>${escapeHtml(display(value))}</span></div>`;
+  }
+
+  function parseLegacyWeapons(raw) {
+    const source = scalar(raw).trim();
+    if (!source) return [];
+    return source.split(";").map(record => {
+      const fields = record.split(",");
+      if (fields.length < 5 || !fields[0].trim()) return null;
+      const match = fields[4].match(/类型[:：]\s*([^\s]+)/);
+      return {
+        name: fields[0].trim(),
+        legacy_id: fields[1].trim(),
+        level: fields[2].trim(),
+        type_code: fields[3].trim(),
+        desc: cleanText(fields[4]),
+        levelupdesc: cleanText(fields[5] || ""),
+        weapon_type: match ? match[1] : "武器"
+      };
+    }).filter(Boolean);
+  }
+
+  function parseLegacySkills(raw) {
+    const source = scalar(raw).trim();
+    if (!source) return [];
+    return source.split(";").map(record => {
+      const fields = record.split(",");
+      if (fields.length < 3 || !fields[0].trim()) return null;
+      return {
+        name: fields[0].trim(),
+        skill_id: fields[1].trim(),
+        desc: cleanText(fields[2]),
+        skill_type: fields[3] || "技能",
+        effect: cleanText(fields[7] || fields[6] || "")
+      };
+    }).filter(Boolean);
+  }
+
+  function weaponCatalogRows() {
+    const catalog = state.extra.weaponCatalog || {};
+    return uniqueRows([
+      ...arrayFrom(catalog, ["item1"]),
+      ...arrayFrom(catalog, ["item"])
+    ]);
+  }
+
+  function buildCharacterWeapons(data) {
+    const legacy = parseLegacyWeapons(data.goods);
+    const catalog = weaponCatalogRows();
+    const extra = arrayFrom(data, ["weapon_extra"]);
+    return legacy.map(item => {
+      const matched = catalog.find(row =>
+        scalar(row.name) === item.name ||
+        scalar(row.name).replace(/[（(].*?[）)]/g, "") === item.name
+      ) || {};
+      const record = { ...matched, ...item };
+      record.id = matched.id || item.legacy_id;
+      record.picid = matched.picid || matched.id || item.legacy_id;
+      record.level = item.level || matched.level;
+      record.weapon_extra = extra.find(value =>
+        scalar(value.weapon_id) === scalar(matched.id) ||
+        scalar(value.weapon_id) === scalar(matched.picid)
+      );
+      return record;
+    });
+  }
+
+  function weaponImage(row) {
+    const picId = scalar(row.picid || row.weapon_base_id || row.id);
+    if (!picId) return "";
+    if (scalar(row.flag) === "0") {
+      return `${IMAGE_BASE}grayweapon/${picId}.png`;
+    }
+    return `${IMAGE_BASE}weapon/${picId}.png`;
+  }
+
+  function renderCharacterWeapons(data) {
+    const weapons = buildCharacterWeapons(data);
+    const skills = parseLegacySkills(data.skill);
+    state.rows = weapons;
+    state.filteredRows = weapons;
+    const extraError = state.extra.weaponCatalog && state.extra.weaponCatalog.error;
+    if (!weapons.length) {
+      content.innerHTML = `<div class="empty"><div class="empty-box">
+        <div class="error-title">暂无已获得武器</div>
+        <div>角色数据中还没有可显示的武器。</div>
+      </div></div>`;
+      countLabel.textContent = "0 件武器";
+      return;
+    }
+    const cards = weapons.map((row, index) => {
+      const stones = arrayFrom(row.weapon_extra || {}, ["stone"]);
+      return `<article class="item-card weapon-card" onclick="openDetail(${index})">
+        ${iconMarkup(row, { url: weaponImage(row), label: row.name })}
+        <div class="item-copy">
+          <div class="item-name">${escapeHtml(display(row.name, "未知武器"))}</div>
+          <div class="stars">${starsFor(row.level)}</div>
+          <div class="item-meta">${escapeHtml(display(row.weapon_type, "武器"))} ·
+            ${escapeHtml(cleanText(row.levelupdesc || row.desc || "暂无属性说明"))}</div>
+          ${stones.length ? `<div class="item-foot"><span class="tag blue">星石 ${stones.length}</span>
+            <span>${escapeHtml(stones.map(item => item.name).filter(Boolean).join("、"))}</span></div>` : ""}
+          <div class="card-actions">
+            <button type="button" class="action-button" onclick="upgradeWeaponById(
+              '${escapeHtml(scalar(row.picid || row.id))}',
+              '${escapeHtml(row.name)}',
+              ${numeric(row.num)},
+              event
+            )">强化</button>
+            <button type="button" class="action-button secondary" onclick="openDetail(${index});event.stopPropagation()">详情</button>
+          </div>
+        </div>
+      </article>`;
+    }).join("");
+    const skillCards = skills.map(skill => `<article class="item-card">
+      ${iconMarkup(skill, {
+        url: `${IMAGE_BASE}skill${encodeQuery(skill.skill_id)}.jpg`,
+        label: skill.name
+      })}
+      <div class="item-copy">
+        <div class="item-name">${escapeHtml(skill.name)}</div>
+        <div class="item-meta">${escapeHtml(skill.desc)}</div>
+        <div class="item-foot"><span class="tag blue">技能</span>
+          <span>${escapeHtml(skill.effect || "已领悟")}</span></div>
+      </div>
+    </article>`).join("");
+    content.innerHTML = `<div class="economy-banner">
+      <span class="economy-pill">已获得武器 <b>${weapons.length}</b></span>
+      <span class="economy-pill">技能数量 <b>${skills.length}</b></span>
+      ${extraError ? `<span class="economy-pill">部分武器图标未匹配</span>` : ""}
+    </div>
+    <div class="section-title">武器与技能</div>
+    <div class="card-grid">${cards}</div>
+    ${skillCards ? `<div class="section-title" style="margin-top:8px">已领悟技能</div>
+      <div class="card-grid">${skillCards}</div>` : ""}`;
+    countLabel.textContent = `${weapons.length} 件武器 · ${skills.length} 个技能`;
+  }
+
+  function renderCharacterBadges(data) {
+    const badges = arrayFrom(data, ["badges"]);
+    const typeNames = ["", "青铜", "白银", "黄金", "白金", "钻石", "星耀"];
+    const cards = badges.map(item => {
+      const unlocked = scalar(item.status) === "1";
+      const type = numeric(item.type);
+      const image = unlocked
+        ? `${IMAGE_BASE}badges/icon/${type}/${item.achievement_id}.png`
+        : `${IMAGE_BASE}badges/gray/${item.achievement_id}.png`;
+      return `<article class="badge-card ${unlocked ? "" : "locked"}" title="${escapeHtml(unlocked ? "已获得" : "未获得")}">
+        <div class="badge-icon">
+          ${imageTag(image, item.name)}
+          ${unlocked ? `<span class="badge-level">${escapeHtml(display(item.level, "0"))}</span>` : ""}
+        </div>
+        <div class="badge-name">${escapeHtml(display(item.name, "神秘徽章"))}</div>
+        <div class="badge-type">${escapeHtml(unlocked ? `${typeNames[type] || "普通"}徽章` : "尚未获得")}</div>
+      </article>`;
+    }).join("");
+    const unlocked = badges.filter(item => scalar(item.status) === "1").length;
+    content.innerHTML = `<div class="economy-banner">
+      <span class="economy-pill">已获得 <b>${unlocked}</b></span>
+      <span class="economy-pill">徽章总数 <b>${badges.length}</b></span>
+      <span class="economy-pill">完成度 <b>${badges.length ? Math.round(unlocked / badges.length * 100) : 0}%</b></span>
+    </div>
+    <div class="badge-grid">${cards || '<div class="inline-empty">暂无徽章数据</div>'}</div>`;
+    countLabel.textContent = `${unlocked}/${badges.length}`;
+  }
+
+  function relationAvatar(faceId, name, uin) {
+    if (faceId) return `${HEAD_BASE}${faceId}.png`;
+    if (numeric(uin) > 0 && numeric(uin) < 500) {
+      return `${IMAGE_BASE}npc/npcs0${numeric(uin)}.jpg`;
+    }
+    return "";
+  }
+
+  function relationCard(role, name, meta, note, options = {}) {
+    const avatar = options.avatar || "";
+    const actions = options.actions || "";
+    return `<article class="relation-card">
+      <div class="relation-avatar">
+        <span class="icon-fallback">${escapeHtml(display(name, "友").slice(0, 1))}</span>
+        ${imageTag(avatar, name)}
+      </div>
+      <div class="relation-copy">
+        <div class="relation-role">${escapeHtml(role)}</div>
+        <div class="relation-name">${escapeHtml(display(name, "暂无"))}</div>
+        <div class="relation-meta">${escapeHtml(meta || "暂无更多资料")}</div>
+        ${actions ? `<div class="card-actions">${actions}</div>` : ""}
+      </div>
+      ${note ? `<div class="relation-note">${escapeHtml(note)}</div>` : ""}
+    </article>`;
+  }
+
+  function renderCharacterRelations(data) {
+    const spouse = data.marry && typeof data.marry === "object" && !Array.isArray(data.marry)
+      ? data.marry
+      : {};
+    const master = data.shifu && typeof data.shifu === "object" && !Array.isArray(data.shifu)
+      ? data.shifu
+      : {};
+    const apprentices = arrayFrom(data, ["tudi"]).filter(item => scalar(item.flag) !== "1");
+    const brotherData = data.brother;
+    const brothers = Array.isArray(brotherData)
+      ? brotherData
+      : arrayFrom(brotherData || {}, ["brotherList"]);
+    const applications = arrayFrom(state.extra.friendApplications || {}, ["apply"]);
+    const marriageState = scalar(spouse.marriagestate);
+    const marriageLabel = marriageState === "3"
+      ? "已婚"
+      : marriageState === "2" ? "已订婚" : "尚未结婚";
+    const spouseCard = relationCard(
+      "夫妻关系",
+      spouse.partername || marriageLabel,
+      spouse.partername
+        ? `亲密度 ${display(spouse.impressionscore, "0")} · ${display(spouse.title, "暂无称号")}`
+        : "还没有夫妻信息",
+      spouse.skilldesc || spouse.nexttitle || "",
+      {
+        avatar: relationAvatar(spouse.faceid, spouse.partername, spouse.parternuin),
+        actions: spouse.parternuin
+          ? `<button type="button" class="action-button"
+              onclick="startFriendFight('${escapeHtml(scalar(spouse.parternuin))}', 'friend', event)">与伴侣乐斗</button>`
+          : ""
+      }
+    );
+    const masterCard = relationCard(
+      "师傅",
+      scalar(master.name) || "暂无师傅",
+      master.uin ? `QQ ${master.uin} · 等级 ${display(master.level)}` : "当前没有拜师关系",
+      "",
+      {
+        avatar: relationAvatar(master.faceid, master.name, master.uin),
+        actions: master.uin
+          ? `<button type="button" class="action-button"
+              onclick="startFriendFight('${escapeHtml(scalar(master.uin))}', 'friend', event)">挑战师傅</button>`
+          : ""
+      }
+    );
+    const apprenticeCards = apprentices.length
+      ? apprentices.map(item => relationCard(
+        "徒弟",
+        item.name,
+        `QQ ${display(item.uin)} · 等级 ${display(item.level)}`,
+        scalar(item.get) ? `昨日修炼贡献 ${item.get}` : "",
+        {
+          avatar: relationAvatar(item.faceid, item.name, item.uin),
+          actions: `<button type="button" class="action-button"
+            onclick="startFriendFight('${escapeHtml(scalar(item.uin))}', 'friend', event)">挑战徒弟</button>`
+        }
+      )).join("")
+      : '<div class="inline-empty">当前没有徒弟</div>';
+    const brotherCards = brothers.length
+      ? brothers.map(item => relationCard(
+        "结拜兄弟",
+        item.brothername || item.name,
+        `QQ ${display(item.brotheruin || item.uin)}`,
+        brotherData && !Array.isArray(brotherData)
+          ? `义气度 ${display(brotherData.brotherhood, "0")} · ${display(brotherData.titleName, "暂无称号")}`
+          : "",
+        {
+          avatar: relationAvatar(item.faceid, item.brothername || item.name, item.brotheruin || item.uin),
+          actions: `<button type="button" class="action-button"
+            onclick="startFriendFight('${escapeHtml(scalar(item.brotheruin || item.uin))}', 'friend', event)">兄弟切磋</button>`
+        }
+      )).join("")
+      : '<div class="inline-empty">当前没有结拜兄弟</div>';
+    const applicationCards = applications.length
+      ? applications.map(item => relationCard(
+        "好友申请",
+        item.nickname || item.uin,
+        `QQ ${display(item.uin)} · 申请添加你为好友`,
+        "",
+        {
+          avatar: relationAvatar(item.faceid, item.nickname, item.uin),
+          actions: `<button type="button" class="action-button"
+            onclick="friendApplicationAction('${escapeHtml(scalar(item.uin))}', true, event)">同意</button>
+            <button type="button" class="action-button secondary"
+            onclick="friendApplicationAction('${escapeHtml(scalar(item.uin))}', false, event)">拒绝</button>`
+        }
+      )).join("")
+      : '<div class="inline-empty">暂无好友申请</div>';
+    content.innerHTML = `<div class="section-title">夫妻与师徒</div>
+      <div class="relation-grid">${spouseCard}${masterCard}${apprenticeCards}</div>
+      <div class="section-title" style="margin-top:9px">结拜关系</div>
+      <div class="relation-grid">${brotherCards}</div>
+      <div class="section-title" style="margin-top:9px">好友申请</div>
+      <div class="relation-grid">${applicationCards}</div>
+      <div class="button-row">
+        <button type="button" class="action-button" onclick="navigatePanel('friends')">打开好友列表</button>
+        <button type="button" class="action-button secondary" onclick="reloadPanel()">刷新关系</button>
+      </div>`;
+    countLabel.textContent = `${applications.length} 个申请`;
+  }
+
+  function renderList() {
+    if (state.panel === "shop") {
+      state.filteredRows = state.rows.filter(row => scalar(row.shop) === state.tab);
+    } else if (state.panel === "bag") {
+      state.filteredRows = state.tab === "0"
+        ? state.rows.slice()
+        : state.rows.filter(row => scalar(row.storage || row.type) === state.tab);
+    } else {
+      state.filteredRows = state.rows.slice();
+    }
+
+    const keyword = state.query.trim().toLowerCase();
+    if (keyword) {
+      state.filteredRows = state.filteredRows.filter(row =>
+        rowSearchText(row).toLowerCase().includes(keyword)
+      );
+    }
+    updateToolbar();
+    if (!state.filteredRows.length) {
+      const message = state.panel === "faction_friends"
+        ? "当前没有帮派或帮友数据"
+        : state.panel === "upgrade"
+          ? "该分类暂无可显示内容"
+          : "没有找到可显示的数据";
+      content.innerHTML = `<div class="empty"><div class="empty-box">${escapeHtml(message)}</div></div>`;
+      return;
+    }
+
+    const pageSize = pageSizeForPanel();
+    const pageCount = Math.ceil(state.filteredRows.length / pageSize);
+    state.page = Math.max(0, Math.min(state.page, pageCount - 1));
+    const start = state.page * pageSize;
+    const pageRows = state.filteredRows.slice(start, start + pageSize);
+    const cards = pageRows.map((row, offset) =>
+      renderRowCard(row, start + offset)
+    ).join("");
+    const sectionName = sectionLabel();
+    const upgradeEconomy = state.panel === "upgrade" && state.tab === "strengthen"
+      ? `<div class="economy-banner">
+          <span class="economy-pill">黄金卷轴 <b>${escapeHtml(display(state.data.gold_scroll_num, "0"))}</b></span>
+          <span class="economy-pill">已消耗卷轴 <b>${escapeHtml(display(state.data.hjjz_cost, "0"))}</b></span>
+          <span class="spacer"></span>
+          <button type="button" class="action-button secondary" onclick="navigatePanel('shop', '8')">获取卷轴</button>
+        </div>`
+      : "";
+    const mercenaryEconomy = state.panel === "mercenary"
+      ? `<div class="economy-banner">
+          <span class="economy-pill">阅历 <b>${escapeHtml(display(state.data.yueli, "0"))}</b></span>
+          <span class="economy-pill">突飞令 <b>${escapeHtml(display(state.data.tfl, "0"))}</b></span>
+          <span class="economy-pill">还童卷轴 <b>${escapeHtml(display(state.data.htzj, "0"))}</b></span>
+          <span class="economy-pill">还童天书 <b>${escapeHtml(display(state.data.htts, "0"))}</b></span>
+          <span class="economy-pill">悟性丹 <b>${escapeHtml(display(state.data.wxd, "0"))}</b></span>
+        </div>`
+      : "";
+    const economy = upgradeEconomy || mercenaryEconomy;
+    const listClass = state.panel === "ranking" ? "ranking-list" : "card-grid";
+    content.innerHTML = `${economy}${sectionName ? `<div class="section-title">${escapeHtml(sectionName)}</div>` : ""}
+      <div class="${listClass}">${cards}</div>
+      ${pageCount > 1 ? paginationMarkup(pageCount) : ""}`;
+  }
+
+  function pageSizeForPanel() {
+    if (state.panel === "friends" || state.panel === "fight_friends") return 24;
+    if (state.panel === "faction_friends") return 18;
+    if (state.panel === "shop" || state.panel === "bag") return 18;
+    if (state.panel === "upgrade") return 18;
+    return 20;
+  }
+
+  function sectionLabel() {
+    if (state.panel === "shop") return "商城物品";
+    if (state.panel === "bag") return "我的背包";
+    if (state.panel === "upgrade") return "强化与升阶";
+    if (state.panel === "mercenary") return "我的佣兵";
+    if (state.panel === "faction_friends") return "帮友列表";
+    if (state.panel === "friends") return "好友列表";
+    if (state.panel === "fight_friends") return "斗友列表";
+    if (state.panel === "ranking") return "排行榜";
+    if (state.panel === "faction") return "帮派推荐";
+    if (state.panel === "dynamic") return state.dynamicTitle || "功能详情";
+    return "";
+  }
+
+  function renderRowCard(row, index) {
+    if (state.panel === "friends" || state.panel === "faction_friends" || state.panel === "fight_friends") {
+      return renderPersonCard(row, index);
+    }
+    if (state.panel === "shop") return renderShopCard(row, index);
+    if (state.panel === "bag") return renderBagCard(row, index);
+    if (state.panel === "mercenary") return renderMercenaryCard(row, index);
+    if (state.panel === "upgrade") return renderUpgradeCard(row, index);
+    if (state.panel === "ranking") return renderRankingCard(row, index);
+    if (state.panel === "faction") return renderFactionCard(row, index);
+    return renderGenericCard(row, index);
+  }
+
+  function cardName(row) {
+    return display(row.name || row.title || row.factionname || row.weapon_name, "未命名");
+  }
+
+  function renderShopCard(row, index) {
+    const name = cardName(row);
+    const noSale = scalar(row.not_for_sale) === "1";
+    const prices = priceValues(row);
+    return `<article class="item-card" onclick="openDetail(${index})">
+      ${iconMarkup(row)}
+      <div class="item-copy">
+        <div class="item-name">${escapeHtml(name)}</div>
+        <div class="price-row">
+          ${noSale
+            ? '<span class="tag">非卖品</span><span>通过活动获得</span>'
+            : `<span>鹅币 <b>${escapeHtml(prices.egg)}</b></span>
+               <span>斗豆 <b>${escapeHtml(prices.bean)}</b></span>
+               <span>斗币 <b>${escapeHtml(prices.coin)}</b></span>
+               ${prices.vipEgg < prices.egg ? `<span>达人价 <b>${escapeHtml(prices.vipEgg)}</b></span>` : ""}`}
+        </div>
+        <div class="card-actions">
+          <button type="button" class="action-button" ${noSale ? "disabled" : ""}
+            onclick="openPurchase(${index}, event)">${noSale ? "不可购买" : "购买"}</button>
+          <button type="button" class="action-button secondary"
+            onclick="openDetail(${index});event.stopPropagation()">详情</button>
+        </div>
+        <div class="item-foot"><span class="tag">${escapeHtml(shopCategory(row.shop))}</span></div>
+      </div>
+    </article>`;
+  }
+
+  function priceValues(row) {
+    const regular = numeric(row.price);
+    const promotion = numeric(row.nonvipprice);
+    const vip = numeric(row.redprice);
+    const candidates = [promotion, regular].filter(value => value > 0);
+    const base = candidates.length ? Math.min(...candidates) : (vip > 0 ? vip : 0);
+    return {
+      raw: base,
+      egg: base / 100,
+      bean: base,
+      coin: base,
+      vipEgg: vip > 0 ? vip / 100 : base / 100
+    };
+  }
+
+  function shopCategory(value) {
+    const map = {
+      "1": "热卖", "2": "药水", "3": "属性", "4": "魂珠", "5": "其他",
+      "6": "形象", "8": "强化", "10": "会员", "11": "星石", "14": "祝福"
+    };
+    return map[scalar(value)] || "商城";
+  }
+
+  function renderBagCard(row, index) {
+    const name = cardName(row);
+    const usable = scalar(row.canuse) !== "0";
+    return `<article class="item-card" onclick="openDetail(${index})">
+      ${iconMarkup(row)}
+      <div class="item-copy">
+        <div class="item-name">${escapeHtml(name)}</div>
+        <div class="item-meta">${escapeHtml(cleanText(row.desc || row.msg || "暂无说明"))}</div>
+        <div class="card-actions">
+          <button type="button" class="action-button" ${usable ? "" : "disabled"}
+            onclick="useBagItem(${index}, event)">${usable ? "使用" : "不可使用"}</button>
+          <button type="button" class="action-button secondary"
+            onclick="prepareBagItem(${index}, event)">提前</button>
+        </div>
+        <div class="item-foot"><span class="tag green">数量 ${escapeHtml(display(row.num, "0"))}</span></div>
+      </div>
+    </article>`;
+  }
+
+  function mercenaryQuality(value) {
+    return ["普通", "良好", "优秀", "卓越"][numeric(value)] || "未知";
+  }
+
+  function mercenaryStatus(row) {
+    const value = scalar(row.status).padEnd(2, "0");
+    return {
+      training: value.charAt(0) === "1",
+      deployed: value.charAt(1) === "1"
+    };
+  }
+
+  function mercenaryAvatar(row) {
+    const stage = numeric(row.advanced) > 0 ? "advanced" : "normal";
+    return `${IMAGE_BASE}mercenary/avatar/${stage}/big/${encodeQuery(row.id)}.jpg`;
+  }
+
+  function renderMercenaryCard(row, index) {
+    const name = display(row.name, "未知佣兵");
+    const status = mercenaryStatus(row);
+    const exp = scalar(row.exp);
+    return `<article class="item-card mercenary-card" onclick="openMercenaryDetail(${index})">
+      ${iconMarkup(row, { url: mercenaryAvatar(row), label: name })}
+      <div class="item-copy">
+        <div class="item-name">${escapeHtml(name)}</div>
+        <div class="price-row">
+          <span>等级 <b>${escapeHtml(display(row.lvl, "0"))}</b></span>
+          <span>资质 <b>${escapeHtml(mercenaryQuality(row.quality))}</b></span>
+          <span>战力 <b>${escapeHtml(display(row.power, "0"))}</b></span>
+        </div>
+        <div class="item-meta">经验 ${escapeHtml(exp || "0/0")} ·
+          悟性 ${escapeHtml(display(row.savvy, "0"))}</div>
+        <div class="item-foot">
+          <span class="tag ${status.deployed ? "green" : ""}">${status.deployed ? "出战中" : "休息中"}</span>
+          ${status.training ? '<span class="tag blue">修炼中</span>' : ""}
+        </div>
+        <div class="card-actions">
+          <button type="button" class="action-button"
+            onclick="openMercenaryDetail(${index});event.stopPropagation()">查看与操作</button>
+        </div>
+      </div>
+    </article>`;
+  }
+
+  function renderUpgradeCard(row, index) {
+    const name = display(row.name || row.weapon_name || row.title, "强化项目");
+    if (state.tab === "strengthen") {
+      const level = Math.max(0, Math.min(5, numeric(row.level)));
+      const owned = scalar(row.flag) !== "0";
+      const maxed = level >= 5;
+      return `<article class="item-card" onclick="openDetail(${index})">
+        ${iconMarkup(row)}
+        <div class="item-copy">
+          <div class="item-name">${escapeHtml(name)}</div>
+          <div class="stars">${"★".repeat(level)}<span class="star-empty">${"★".repeat(5 - level)}</span></div>
+          <div class="item-meta">${escapeHtml(cleanText(row.levelupdesc || row.desc || "暂无升级说明"))}</div>
+          <div class="price-row">
+            <span>成功率 <b>${escapeHtml(display(row.percent, "-"))}</b></span>
+            <span>消耗卷轴 <b>${escapeHtml(display(row.num, "0"))}</b></span>
+          </div>
+          <div class="card-actions">
+            <button type="button" class="action-button" ${!owned || maxed ? "disabled" : ""}
+              onclick="upgradeWeapon(${index}, event)">${maxed ? "已经满级" : owned ? "强化一次" : "尚未获得"}</button>
+            <button type="button" class="action-button secondary"
+              onclick="openDetail(${index});event.stopPropagation()">详情</button>
+          </div>
+        </div>
+      </article>`;
+    }
+    if (state.tab === "awaken") {
+      const weaponId = scalar(row.weapon_base_id || row.owned_weapon_id || row.id);
+      return `<article class="item-card" onclick="openDetail(${index})">
+        ${iconMarkup(row, { url: weaponImage(row), label: name })}
+        <div class="item-copy">
+          <div class="item-name">${escapeHtml(name)}</div>
+          <div class="item-meta">觉醒阶段 ${escapeHtml(display(row.awaken_level, "0"))} ·
+            战斗力 ${escapeHtml(divided(row.combat_point))}</div>
+          <div class="price-row">
+            <span>消耗 ${escapeHtml(display(row.consume_goods_name, "觉醒材料"))}
+              <b>${escapeHtml(display(row.consume_goods_num, "0"))}</b></span>
+            <span>拥有 <b>${escapeHtml(display(row.consume_goods_owned_num, "0"))}</b></span>
+          </div>
+          <div class="card-actions">
+            <button type="button" class="action-button"
+              onclick="awakenWeapon('${escapeHtml(weaponId)}', 1, event)">觉醒一次</button>
+            <button type="button" class="action-button secondary"
+              onclick="awakenWeapon('${escapeHtml(weaponId)}', 10, event)">觉醒十次</button>
+          </div>
+        </div>
+      </article>`;
+    }
+    if (state.tab === "soulup") {
+      const soulText = numeric(row.id) < 4000 ? "合成魂珠" : "升级魂珠";
+      return `<article class="item-card" onclick="openDetail(${index})">
+        ${iconMarkup(row)}
+        <div class="item-copy">
+          <div class="item-name">${escapeHtml(name)}</div>
+          <div class="item-meta">${escapeHtml(cleanText(row.desc || "魂珠升级材料"))}</div>
+          <div class="item-foot"><span class="tag blue">数量 ${escapeHtml(display(row.num, "0"))}</span></div>
+          <div class="card-actions">
+            <button type="button" class="action-button"
+              onclick="upgradeSoul('${escapeHtml(scalar(row.id))}', event)">${soulText}</button>
+          </div>
+        </div>
+      </article>`;
+    }
+    if (state.tab === "charged") {
+      const chargeId = scalar(row.type || row.goods_id || row.id);
+      return `<article class="item-card" onclick="openDetail(${index})">
+        ${iconMarkup(row, { label: name })}
+        <div class="item-copy">
+          <div class="item-name">${escapeHtml(name)}</div>
+          <div class="item-meta">${escapeHtml(cleanText(row.desc || row.weapon_end || "时效武器充能"))}</div>
+          <div class="price-row"><span>单次消耗 <b>${escapeHtml(display(row.cost_num, "0"))}</b></span></div>
+          <div class="card-actions">
+            <button type="button" class="action-button"
+              onclick="chargeWeapon('${escapeHtml(chargeId)}', 1, event)">充能一次</button>
+            <button type="button" class="action-button secondary"
+              onclick="chargeWeapon('${escapeHtml(chargeId)}', 10, event)">充能十次</button>
+          </div>
+        </div>
+      </article>`;
+    }
+    if (state.tab === "astrolabe") {
+      const activated = scalar(row.activated) === "1";
+      const skillNum = numeric(state.data.skill_num);
+      const required = numeric(row.required_skill_num);
+      const sockets = arrayFrom(row, ["sockets"]);
+      const socketHtml = sockets.map((socket, socketIndex) => {
+        const gem = scalar(socket.gem);
+        const socketName = `${display(socket.kind, "?" )}号孔位`;
+        if (gem && gem !== "0") {
+          return `<div class="socket-line">
+            <span class="socket-name">${escapeHtml(socketName)} ·
+              ${escapeHtml(gem)}级星石 · 等级 ${escapeHtml(display(socket.level, "0"))}</span>
+            <button type="button" class="action-button"
+              onclick="upgradeStarSocket('${escapeHtml(scalar(row.id))}', ${socketIndex}, event)">升级</button>
+            <button type="button" class="action-button secondary"
+              onclick="openStarMosaic('${escapeHtml(scalar(row.id))}', ${socketIndex},
+                '${escapeHtml(scalar(socket.kind))}', event)">更换</button>
+            <button type="button" class="action-button secondary"
+              onclick="removeStarSocket('${escapeHtml(scalar(row.id))}', ${socketIndex}, event)">摘除</button>
+          </div>`;
+        }
+        return `<div class="socket-line">
+          <span class="socket-name">${escapeHtml(socketName)} · 空孔位</span>
+          ${activated ? `<button type="button" class="action-button"
+            onclick="openStarMosaic('${escapeHtml(scalar(row.id))}', ${socketIndex},
+              '${escapeHtml(scalar(socket.kind))}', event)">镶嵌</button>` : ""}
+        </div>`;
+      }).join("");
+      return `<article class="item-card astrolabe-card" onclick="openDetail(${index})">
+        ${iconMarkup(row, {
+          url: `${IMAGE_BASE}astrolabe/star/0/${encodeQuery(row.id)}.jpg`,
+          label: name
+        })}
+        <div class="item-copy">
+          <div class="item-name">${escapeHtml(name)}</div>
+          <div class="item-meta">${escapeHtml(arrayFrom(row, ["attributes"]).join(" · ") || "暂无星盘属性")}</div>
+          <div class="item-foot">
+            <span class="tag ${activated ? "green" : ""}">${activated ? "已激活" : "未激活"}</span>
+            <span>技能 ${skillNum}/${required}</span>
+          </div>
+          ${socketHtml ? `<div class="socket-list">${socketHtml}</div>` : ""}
+          <div class="card-actions">
+            <button type="button" class="action-button"
+              ${activated || skillNum < required ? "disabled" : ""}
+              onclick="activateStar('${escapeHtml(scalar(row.id))}', event)">
+              ${activated ? "已激活" : skillNum < required ? "技能不足" : "激活星盘"}
+            </button>
+          </div>
+        </div>
+      </article>`;
+    }
+    if (state.tab === "starlight") {
+      return `<article class="item-card" onclick="openDetail(${index})">
+        ${iconMarkup(row, {
+          url: `${IMAGE_BASE}astrolabe/stone/${encodeQuery(row.id)}.png`,
+          label: name
+        })}
+        <div class="item-copy">
+          <div class="item-name">${escapeHtml(name)}</div>
+          <div class="item-meta">${escapeHtml(arrayFrom(row, ["attributes"]).join(" · ") || "暂无星石属性")}</div>
+          <div class="price-row">
+            <span>等级 <b>${escapeHtml(display(row.level, "0"))}</b></span>
+            <span>升级消耗 <b>${escapeHtml(display(row.upgrade_cost, "0"))}</b></span>
+            <span>拥有 <b>${escapeHtml(display(row.num, "0"))}</b></span>
+          </div>
+          <div class="card-actions">
+            <button type="button" class="action-button"
+              onclick="upgradeStarGem('${escapeHtml(scalar(row.id))}', event)">升级星石</button>
+          </div>
+        </div>
+      </article>`;
+    }
+    return renderGenericCard(row, index);
+  }
+
+  function renderPersonCard(row, index) {
+    const name = display(row.name || row.pname || row.uin, "未知玩家");
+    const online = scalar(row.enable) === "1";
+    const fightable = scalar(row.enable) !== "0" && scalar(row.fight) !== "0";
+    const role = scalar(row.pos);
+    const fightMode = state.panel === "faction_friends" ? "faction" : "friend";
+    return `<article class="item-card" onclick="openDetail(${index})">
+      ${iconMarkup(row, { avatar: true, label: name })}
+      <div class="item-copy">
+        <div class="item-name">${escapeHtml(name)}</div>
+        <div class="item-meta">QQ ${escapeHtml(display(row.uin))} · 等级 ${escapeHtml(display(row.lilian || row.level))}</div>
+        <div class="item-foot">
+          <span class="tag ${online ? "green" : ""}">${online ? "可乐斗" : "暂不可用"}</span>
+          ${role ? `<span class="tag blue">${escapeHtml(positionName(role))}</span>` : ""}
+        </div>
+        <div class="card-actions">
+          <button type="button" class="action-button" ${fightable ? "" : "disabled"}
+            onclick="startFriendFight('${escapeHtml(scalar(row.uin))}', '${fightMode}', event)">
+            ${fightable ? "挑战" : "不可挑战"}
+          </button>
+          <button type="button" class="action-button secondary"
+            onclick="openDetail(${index});event.stopPropagation()">资料</button>
+        </div>
+      </div>
+    </article>`;
+  }
+
+  function positionName(value) {
+    return {
+      "0": "成员", "1": "帮主", "2": "副帮主", "3": "长老", "4": "堂主"
+    }[scalar(value)] || "帮友";
+  }
+
+  function renderRankingCard(row, index) {
+    const rank = numeric(row.num) || index + 1;
+    const medal = rank === 1 ? "冠" : rank === 2 ? "亚" : rank === 3 ? "季" : rank;
+    const name = display(row.name || row.masname, "未知玩家");
+    const avatar = iconUrl(row, { avatar: true });
+    return `<button type="button" class="ranking-row ${rank <= 3 ? "top" : ""}" onclick="openDetail(${index})">
+      <span class="rank-number">${escapeHtml(medal)}</span>
+      <span class="rank-avatar">
+        <span class="icon-fallback">${escapeHtml(name.slice(0, 1))}</span>
+        ${imageTag(avatar, name)}
+      </span>
+      <span class="rank-main">
+        <span class="rank-name">${escapeHtml(name)}</span>
+        <span class="rank-meta">等级 ${escapeHtml(display(row.level, "-"))} ·
+          ${escapeHtml(display(row.title || row.masname, "独步江湖"))}</span>
+      </span>
+      <span class="rank-value">${escapeHtml(display(row.value, "-"))}
+        <small>${escapeHtml(rankingValueLabel())}</small>
+      </span>
+    </button>`;
+  }
+
+  function rankingValueLabel() {
+    return {
+      "1": "帮派贡献",
+      "4": "个人贡献",
+      "7": "个人荣誉",
+      "8": "夫妻亲密度",
+      "9": "斗豆数量",
+      "10": "结拜义气"
+    }[state.tab] || "排行数值";
+  }
+
+  function renderFactionCard(row, index) {
+    return `<article class="item-card" onclick="openDetail(${index})">
+      <div class="icon-box"><span class="icon-fallback">帮</span></div>
+      <div class="item-copy">
+        <div class="item-name">${escapeHtml(display(row.factionname || row.name, "未命名帮派"))}</div>
+        <div class="item-meta">编号 ${escapeHtml(display(row.id))} · 帮主 ${escapeHtml(display(row.owner))}</div>
+        <div class="item-foot"><span class="tag blue">等级 ${escapeHtml(display(row.lvl))}</span><span>成员 ${escapeHtml(display(row.member))}</span></div>
+        <div class="card-actions">
+          <button type="button" class="action-button"
+            onclick="applyFaction('${escapeHtml(scalar(row.id))}', event)">申请加入</button>
+        </div>
+      </div>
+    </article>`;
+  }
+
+  function renderGenericCard(row, index) {
+    const name = cardName(row);
+    const desc = cleanText(row.desc || row.description || row.msg || row.leader || "");
+    const level = row.level ?? row.weapon_level ?? row.awaken_level;
+    return `<button type="button" class="item-card" onclick="openDetail(${index})">
+      ${iconMarkup(row)}
+      <div class="item-copy">
+        <div class="item-name">${escapeHtml(name)}</div>
+        ${level !== undefined ? `<div class="stars">${starsFor(level)}</div>` : ""}
+        <div class="item-meta">${escapeHtml(desc || rowMeta(row))}</div>
+        <div class="item-foot"><span class="tag">详情</span><span>点按查看 ›</span></div>
+      </div>
+    </button>`;
+  }
+
+  function starsFor(value) {
+    const level = Math.max(0, Math.min(5, numeric(value)));
+    return `${"★".repeat(level)}<span class="star-empty">${"★".repeat(5 - level)}</span>`;
+  }
+
+  function rowMeta(row) {
+    return [
+      row.level !== undefined ? `等级 ${row.level}` : "",
+      row.num !== undefined ? `数量 ${row.num}` : "",
+      row.price !== undefined ? `价格 ${numeric(row.price) / 100}` : ""
+    ].filter(Boolean).join(" · ");
+  }
+
+  function paginationMarkup(pageCount) {
+    const current = state.page;
+    const pages = [];
+    const start = Math.max(0, current - 2);
+    const end = Math.min(pageCount, start + 5);
+    for (let index = start; index < end; index++) {
+      pages.push(index);
+    }
+    return `<nav class="pagination" aria-label="分页">
+      <button type="button" class="page-button" ${current <= 0 ? "disabled" : ""}
+        onclick="setPage(${current - 1})">上一页</button>
+      ${pages.map(index => `<button type="button" class="page-button ${index === current ? "active" : ""}"
+        onclick="setPage(${index})">${index + 1}</button>`).join("")}
+      <button type="button" class="page-button" ${current >= pageCount - 1 ? "disabled" : ""}
+        onclick="setPage(${current + 1})">下一页</button>
+    </nav>`;
+  }
+
+  function setPage(page) {
+    state.page = Math.max(0, page);
+    renderList();
+    content.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function renderMeridian(data) {
+    const attributes = arrayFrom(data, ["intf_effect"]);
+    const attributeHtml = attributes.slice(0, 16).map(item => {
+      if (typeof item !== "object") return `<div class="status-chip">${escapeHtml(item)}</div>`;
+      const label = scalar(item.name || item.title || item.type || item.desc);
+      const value = scalar(item.value || item.effect || item.num);
+      return `<div class="status-chip"><b>${escapeHtml(label)}</b>${escapeHtml(value)}</div>`;
+    }).join("");
+    const nodes = state.rows.map((row, index) => {
+      const current = numeric(row.cur_cult);
+      const min = numeric(row.min_cult);
+      const max = numeric(row.max_cult);
+      const progress = max > min ? Math.max(0, Math.min(100, (current - min) / (max - min) * 100)) : 0;
+      const effects = arrayFrom(row, ["intf_attr_array", "upgrade_attr_array"])
+        .slice(0, 3)
+        .map(item => typeof item === "object" ? scalar(item.desc || item.name) : scalar(item))
+        .filter(Boolean)
+        .join(" · ");
+      return `<button type="button" class="item-card meridian-node" onclick="openDetail(${index})">
+        <div class="icon-box"><span class="icon-fallback">脉</span></div>
+        <div class="item-copy">
+          <div class="item-name">${escapeHtml(display(row.merid_name || row.intf_name || row.name, "经脉节点"))}</div>
+          <div class="item-meta">${escapeHtml(effects || display(row.intf_effect, "等待注入内力"))}</div>
+          <div class="progress-line"><span style="width:${progress}%"></span></div>
+          <div class="item-foot"><span>${escapeHtml(display(row.level, "0"))} 级</span><span>${escapeHtml(`${current}/${max}`)}</span></div>
+        </div>
+      </button>`;
+    }).join("");
+    content.innerHTML = `<div class="meridian-summary">
+      ${statCard("经脉战斗力", divided(data.combat))}
+      ${statCard("经脉槽位", data.slot_num)}
+      ${statCard("已激活节点", state.rows.length)}
+    </div>
+    ${attributeHtml ? `<div class="frame" style="padding:7px"><div class="status-list">${attributeHtml}</div></div>` : ""}
+    <div class="section-title" style="margin-top:8px">经脉节点</div>
+    <div class="card-grid">${nodes || '<div class="empty">暂无经脉数据</div>'}</div>`;
+    content.innerHTML += `<div class="button-row">
+      <button type="button" class="action-button" onclick="mergeMeridian()">一键合并内力</button>
+      <button type="button" class="action-button secondary" onclick="reloadPanel()">刷新经脉</button>
+    </div>`;
+    countLabel.textContent = `${state.rows.length} 个节点`;
+  }
+
+  function renderTower(data) {
+    const attrs = arrayFrom(data, ["attr_status"]);
+    const skill = data.skill && typeof data.skill === "object" ? data.skill : {};
+    const attrHtml = flattenScalars(attrs.slice(0, 12)).map(([key, value]) =>
+      `<div class="status-chip"><b>${escapeHtml(prettyKey(key))}</b>${escapeHtml(value)}</div>`
+    ).join("");
+    content.innerHTML = `<div class="summary-grid">
+      ${statCard("当前层数", data.cur_layer)}
+      ${statCard("本周剩余", `${display(data.week_left_times, "0")}/${display(data.week_max_times, "0")}`)}
+      ${statCard("今日剩余", data.day_left_times)}
+      ${statCard("当前积分", data.cur_score)}
+      ${statCard("最高层数", data.max_layer)}
+      ${statCard("战斗力", data.power_show || divided(data.power))}
+    </div>
+    <div class="section-title" style="margin-top:8px">下一场对手</div>
+    <div class="frame">
+      <div class="summary-grid">
+        ${statCard("对手", data.npc_name)}
+        ${statCard("对手等级", data.npc_level)}
+        ${statCard("自动挑战", String(data.is_auto_fight) === "1" ? "已开启" : "未开启")}
+        ${statCard("复活次数", data.left_revive_times)}
+        ${statCard("技能数量", data.towerspellnum)}
+        ${statCard("上次结果", data.last_fight_result)}
+      </div>
+      ${skill.name ? `<div class="item-meta" style="margin-top:7px">
+        <span class="tag blue">${escapeHtml(skill.name)}</span>
+        ${escapeHtml(cleanText(skill.desc || ""))}</div>` : ""}
+      ${attrHtml ? `<div class="status-list">${attrHtml}</div>` : ""}
+      <div class="button-row">
+        <button type="button" class="action-button"
+          onclick="startTowerFight()">${numeric(data.status) === 0 ? "开始挑战" : "挑战下一层"}</button>
+        <button type="button" class="action-button"
+          onclick="towerAction(10, '自动挑战斗神塔')">自动挑战</button>
+        <button type="button" class="action-button secondary"
+          onclick="towerAction(${scalar(data.is_auto_deduct) === "1" ? 9 : 8},
+            '${scalar(data.is_auto_deduct) === "1" ? "关闭属性药消耗" : "开启属性药消耗"}')">
+          ${scalar(data.is_auto_deduct) === "1" ? "关闭属性药" : "开启属性药"}
+        </button>
+        <button type="button" class="action-button secondary" onclick="reloadPanel()">刷新状态</button>
+      </div>
+    </div>`;
+    countLabel.textContent = "斗神塔";
+  }
+
+  function renderWorld(data) {
+    const camps = state.rows.map((row, index) => {
+      const leader = row.leader && typeof row.leader === "object" ? row.leader : {};
+      const leaderName = scalar(leader.name) || scalar(row.leader) || "暂无领袖";
+      const current = numeric(row.warriors_num);
+      const max = numeric(row.max_warriors_num);
+      const percent = max > 0 ? Math.min(100, current / max * 100) : 0;
+      return `<button type="button" class="item-card" onclick="openDetail(${index})">
+        <div class="icon-box"><span class="icon-fallback">阵</span></div>
+        <div class="item-copy">
+          <div class="item-name">${escapeHtml(display(row.name || row.id, `阵营 ${index + 1}`))}</div>
+          <div class="item-meta">领袖 ${escapeHtml(leaderName)} · 等级 ${escapeHtml(display(leader.level))}</div>
+          <div class="progress-line"><span style="width:${percent}%"></span></div>
+          <div class="item-foot"><span>勇士 ${escapeHtml(current)}/${escapeHtml(max)}</span><span class="tag">第 ${escapeHtml(display(data.season, "-"))} 赛季</span></div>
+        </div>
+      </button>`;
+    }).join("");
+    content.innerHTML = `<div class="summary-grid">
+      ${statCard("当前赛季", data.season)}
+      ${statCard("报名区域", data.signed_up_zone)}
+      ${statCard("所属阵营", data.signed_up_camp)}
+      ${statCard("当前轮次", `${display(data.show_round, "0")}/${display(data.max_show_round, "0")}`)}
+    </div>
+    <div class="section-title" style="margin-top:8px">江湖阵营</div>
+    <div class="card-grid">${camps || '<div class="empty"><div class="empty-box">本赛季暂未开放阵营数据</div></div>'}</div>`;
+    content.innerHTML += `<div class="button-row">
+      <button type="button" class="action-button" onclick="worldAction('signup', '报名乐斗江湖')">报名参赛</button>
+      <button type="button" class="action-button secondary" onclick="worldAction('drawreward', '领取江湖奖励')">领取奖励</button>
+      <button type="button" class="action-button secondary" onclick="reloadPanel()">刷新赛季</button>
+    </div>`;
+    countLabel.textContent = `${state.rows.length} 个阵营`;
+  }
+
+  function renderVip(data) {
+    const catalog = arrayFrom(state.extra.shop || {}, ["info", "list"]);
+    const cards = [
+      { id: "3112", name: "周卡达人", days: "7天", className: "周卡" },
+      { id: "3108", name: "月卡达人", days: "31天", className: "月卡" },
+      { id: "3109", name: "半年卡达人", days: "186天", className: "半年卡" },
+      { id: "3110", name: "年卡达人", days: "372天", className: "年卡" }
+    ].map(card => {
+      const item = catalog.find(value => scalar(value.id) === card.id) || {
+        id: card.id,
+        name: card.name
+      };
+      const prices = priceValues(item);
+      return `<article class="item-card">
+        ${iconMarkup(item, { label: card.name, eager: true })}
+        <div class="item-copy">
+          <div class="item-name">${escapeHtml(card.name)}</div>
+          <div class="item-meta">每天获得 10 点成长 · 有效期 ${escapeHtml(card.days)}</div>
+          <div class="price-row">
+            <span>价格 <b>${escapeHtml(prices.egg)}</b> 鹅币</span>
+            <span class="tag blue">${escapeHtml(card.className)}</span>
+          </div>
+          <div class="card-actions">
+            <button type="button" class="action-button"
+              onclick="buyVipCard('${card.id}', event)">购买${escapeHtml(cardName(item))}</button>
+          </div>
+        </div>
+      </article>`;
+    }).join("");
+    const level = numeric(data.lvl);
+    const score = numeric(data.score);
+    const speed = level === 0 && score === 0 && numeric(data.speed) < 0
+      ? 0
+      : data.speed;
+    content.innerHTML = `<div class="summary-grid">
+      ${statCard("达人等级", level > 0 ? `${level} 级` : "未开通")}
+      ${statCard("成长积分", score)}
+      ${statCard("当前成长速度", `${display(speed, "0")} 分/天`)}
+      ${statCard("剩余天数", `${display(data.day, "0")} 天`)}
+    </div>
+    <div class="section-title" style="margin-top:9px">达人卡购买</div>
+    <div class="card-grid">${cards}</div>
+    <div class="inline-empty" style="margin-top:8px">
+      周卡、月卡、半年卡和年卡属于固定时长特权，购买时固定使用鹅币，每张卡只能购买 1 个。
+    </div>`;
+    countLabel.textContent = level > 0 ? `达人 ${level} 级` : "未开通达人";
+  }
+
+  function renderBattleAction(data) {
+    if (!data || data.available === false) {
+      content.innerHTML = `<div class="empty"><div class="empty-box">
+        <div class="error-title">没有最近战斗</div>
+        <div>${escapeHtml(data && data.msg ? data.msg : "请重新发起一场乐斗。")}</div>
+        <button type="button" class="retry" onclick="DldPanel.close()">返回游戏</button>
+      </div></div>`;
+      return;
+    }
+    const titleMap = {
+      battle_again: "再战一次",
+      battle_result: "战斗结果",
+      battle_replay: "收藏录像"
+    };
+    const action = state.panel === "battle_again"
+      ? `<button type="button" class="primary-action" onclick="repeatBattleAction()">再次挑战</button>`
+      : state.panel === "battle_replay"
+        ? `<button type="button" class="primary-action" onclick="saveLastReplay()">保存到空录像位</button>`
+        : `<button type="button" class="primary-action" onclick="DldPanel.close()">返回游戏</button>`;
+    content.innerHTML = `<div class="frame" style="max-width:620px;margin:auto;padding:14px">
+      <div class="section-title">${escapeHtml(titleMap[state.panel] || "战斗操作")}</div>
+      <div class="summary-grid">
+        ${statCard("战斗状态", scalar(data.result) === "0" ? "已完成" : "未完成")}
+        ${statCard("录像编号", data.repid)}
+        ${statCard("系统消息", cleanText(data.msg) || "-")}
+      </div>
+      <div class="inline-empty" style="margin-top:10px">
+        ${state.panel === "battle_again"
+          ? "再次挑战会重新请求服务器并消耗对应体力或挑战次数。"
+          : state.panel === "battle_replay"
+            ? "系统会自动选择第一个空录像位，已有录像不会被覆盖。"
+            : "当前显示的是最近一场真实战斗的结算信息。"}
+      </div>
+      <div class="button-row">
+        ${action}
+        <button type="button" class="action-button secondary" onclick="DldPanel.close()">关闭</button>
+      </div>
+    </div>`;
+    countLabel.textContent = "最近战斗";
+  }
+
+  async function repeatBattleAction() {
+    if (!(await appConfirm("确认再次发起同一场乐斗吗？", "再战一次"))) return;
+    try {
+      const data = parseResponse(await invokeNativeAsync(
+        "repeatLastBattleAsync",
+        []
+      ));
+      if (scalar(data.result) === "0") {
+        showToast("新的战斗已载入");
+        setTimeout(() => DldPanel.close(), 180);
+      } else {
+        showToast(cleanText(data.msg) || "再次挑战失败");
+      }
+    } catch (error) {
+      showToast(error && error.message ? error.message : "再次挑战失败");
+    }
+  }
+
+  async function saveLastReplay() {
+    const summary = state.data || {};
+    const replayId = scalar(summary.repid);
+    if (!replayId) {
+      showToast("当前战斗没有录像编号");
+      return;
+    }
+    try {
+      const list = parseResponse(await fetchText("/cgi-bin/petpk?cmd=viewlist"));
+      if (scalar(list.result) !== "0") {
+        throw new Error(list.msg || "录像列表读取失败");
+      }
+      const occupied = new Set(arrayFrom(list, ["list"]).map(item => numeric(item.pos)));
+      let slot = 0;
+      for (let index = 1; index <= 10; index++) {
+        if (!occupied.has(index)) {
+          slot = index;
+          break;
+        }
+      }
+      if (!slot) {
+        showToast("没有空闲录像位，请先清理已有录像");
+        return;
+      }
+      if (!(await appConfirm(`确认保存到第 ${slot} 个录像位吗？`, "收藏录像"))) return;
+      const response = parseResponse(await fetchText(
+        `/cgi-bin/petpk?cmd=save&id=${encodeQuery(replayId)}`
+        + `&pos=${slot}&type=1`
+      ));
+      showToast(cleanText(response.msg) || (scalar(response.result) === "0"
+        ? `录像已保存到第 ${slot} 位`
+        : "录像保存失败"));
+    } catch (error) {
+      showToast(error && error.message ? error.message : "录像保存失败");
+    }
+  }
+
+  function renderSummaryState(data, titleText, message) {
+    content.innerHTML = `<div class="empty"><div class="empty-box">
+      <div class="error-title">${escapeHtml(titleText)}</div>
+      <div>${escapeHtml(message)}</div>
+      ${data.msg ? `<div class="item-meta" style="margin-top:8px">${escapeHtml(cleanText(data.msg))}</div>` : ""}
+    </div></div>`;
+    countLabel.textContent = "暂无数据";
+  }
+
+  function cleanText(value) {
+    return scalar(value)
+      .replace(/<br\s*\/?>/gi, " ")
+      .replace(/&lt;br\s*\/?&gt;/gi, " ")
+      .replace(/\\n/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function rowSearchText(row) {
+    if (row === null || typeof row !== "object") return scalar(row);
+    return Object.values(row)
+      .filter(value => value === null || typeof value !== "object")
+      .join(" ");
+  }
+
+  function prettyKey(value) {
+    const labels = {
+      id: "编号", name: "名称", nickname: "昵称", title: "称号",
+      showtitle: "称号编号", showtitlename: "当前称号", attrtitle: "属性称号",
+      attrtitleDesc: "属性称号说明", desc: "说明", description: "说明",
+      msg: "提示", uin: "QQ号", selfuin: "自己的QQ", puin: "QQ号",
+      lilian: "等级", level: "等级", exp: "经验", beginexp: "本级起始经验",
+      maxexp: "升级所需经验", yueli: "阅历", sex: "性别", sect: "门派",
+      sever: "服务器", hp: "生命", basehp: "基础生命", hp_add: "生命加成",
+      sp: "体力", energy: "活力", doudou: "斗豆", doubi: "斗币",
+      gooseb: "鹅币", dayconsumedoudou: "今日消耗斗豆", combat: "战斗力",
+      combat_point: "战斗力", percent: "今日胜率", strong: "力量",
+      basestrong: "基础力量", str_add: "力量加成", minjie: "敏捷",
+      baseminjie: "基础敏捷", agi_add: "敏捷加成", speed: "速度",
+      basespeed: "基础速度", speed_add: "速度加成", posnum: "徒弟位数量",
+      factionid: "帮派编号", factionname: "帮派名称", factionlvl: "帮派等级",
+      isboss: "帮派职位", darenflag: "达人等级", qzoneflag: "黄钻",
+      petflag: "粉钻", qqvipflag: "QQ会员", qgameflag: "蓝钻",
+      imageid: "形象编号", pic: "图标", picid: "图标编号", faceid: "头像编号",
+      facepic: "头像", wulinlevel: "武林等级", joinground: "当前赛场",
+      lefttime: "剩余时间", status: "状态", type: "类型", storage: "背包分类",
+      goods_type: "物品类型", canuse: "可使用", num: "数量", price: "价格",
+      nonvipprice: "促销价", redprice: "达人价", yellowprice: "斗币价",
+      shop: "商店分类", limittype: "限购类型", not_for_sale: "非卖品",
+      action_id: "预览编号", value: "数值", total: "总数", pageno: "页码",
+      maxno: "最大页", left_num: "剩余数量",
+      levelupdesc: "升级效果", nextid: "下一等级编号", nextname: "下一等级名称",
+      nextdesc: "下一等级说明", flag: "拥有状态", percent_text: "成功率",
+      gold_scroll_num: "黄金卷轴", hjjz_cost: "已消耗黄金卷轴",
+      weapon_base_id: "武器基础编号", owned_weapon_id: "已拥有武器编号",
+      show_weapon_id: "展示武器编号", time_limited_weapon: "时效武器",
+      weapon_id: "武器编号", weapon_name: "武器名称", weapon_level: "武器星级",
+      weapon_desc: "武器说明", min_damage: "最小伤害", max_damage: "最大伤害",
+      awaken_level: "觉醒阶段", max_weapon_awaken_level: "最大觉醒阶段",
+      attributes: "附加属性", consume_goods_name: "消耗物品",
+      consume_goods_num: "每次消耗", consume_goods_owned_num: "当前拥有",
+      bless: "祝福值", max_bless: "祝福值上限", stone: "星石",
+      treasure: "珍宝", requirement: "要求", required_skill_num: "所需技能数",
+      sockets: "星盘孔位", activated: "激活状态", kind: "孔位类型",
+      merid_name: "经脉名称", merid_array: "经脉节点", intfid: "内力编号",
+      intf_type: "内力类型", intf_name: "内力名称", intf_effect: "经脉效果",
+      cur_cult: "当前修炼值", min_cult: "修炼下限", max_cult: "修炼上限",
+      intf_attr_array: "经脉属性", upgrade_attr_array: "升级属性",
+      slot_num: "经脉槽位", intf_array: "已注入内力", vip: "达人状态",
+      owner: "帮主", member: "成员", timestamp: "置顶时间", lvl: "等级",
+      masname: "帮主尊号", pname: "玩家名称", puname: "玩家名称",
+      enable: "可乐斗", callbackflag: "可召回", chaihaflag: "拆家标记",
+      hfvipflag: "乐斗会员", qvipflag: "会员状态",
+      day_left_times: "今日剩余次数", week_left_times: "本周剩余次数",
+      week_max_times: "本周次数上限", cur_layer: "当前层数",
+      cur_score: "当前积分", max_layer: "最高层数", max_score: "最高积分",
+      is_auto_fight: "自动挑战", is_auto_deduct: "消耗属性药",
+      last_fight_result: "上次结果", left_revive_times: "剩余复活次数",
+      total_score: "总积分", power_show: "战力显示", power: "斗神能量",
+      npc_name: "对手名称", npc_level: "对手等级",
+      left_fihgt_time: "战斗剩余时间", next_weapon: "下一把武器",
+      towerspellnum: "斗神符", attr_status: "属性药状态",
+      marriagestate: "婚姻状态", statestep: "婚姻阶段",
+      parternuin: "伴侣QQ", partername: "伴侣名称",
+      impressionscore: "亲密度", statechangetime: "状态变更时间",
+      skill: "技能", skilldesc: "技能说明", nexttitle: "下一称号",
+      brotherhood: "义气度", titleName: "结拜称号", brotherList: "结拜成员",
+      brotheruin: "兄弟QQ", brothername: "兄弟名称", kickflag: "可踢出",
+      achievement_id: "成就编号", get: "昨日贡献", marstername: "师傅名称",
+      marsterlevel: "师傅等级", skill_name: "技能名称", skill_level: "技能等级",
+      attr_list: "属性列表", weapon_extra: "武器附加",
+      champion_camp: "冠军阵营", season: "赛季", signed_up_zone: "报名区域",
+      signed_up_camp: "所属阵营", show_zone: "展示区域",
+      show_round: "展示轮次", max_show_round: "最大轮次", camps: "阵营",
+      warriors_num: "勇士人数", max_warriors_num: "勇士上限", leader: "领袖",
+      matchups: "对阵", lucky_warriors: "幸运勇士", combat_point: "战斗力"
+    };
+    return labels[value] || labels[String(value).toLowerCase()] || "扩展资料";
+  }
+
+  function flattenScalars(value, prefix = "", result = []) {
+    if (value === null || value === undefined) return result;
+    if (Array.isArray(value)) {
+      value.forEach(item => {
+        if (item === null || typeof item !== "object") result.push([prefix || "项目", scalar(item)]);
+        else flattenScalars(item, prefix, result);
+      });
+      return result;
+    }
+    if (typeof value === "object") {
+      Object.entries(value).forEach(([key, item]) => {
+        const label = prefix ? `${prefix}.${prettyKey(key)}` : prettyKey(key);
+        if (item === null || typeof item !== "object") result.push([label, scalar(item)]);
+        else if (result.length < 28) flattenScalars(item, label, result);
+      });
+      return result;
+    }
+    result.push([prefix || "值", scalar(value)]);
+    return result;
+  }
+
+  function currentDetailRow(index) {
+    return state.filteredRows[index];
+  }
+
+  function openDetail(index) {
+    const row = currentDetailRow(index);
+    if (row === undefined || row === null) return;
+    openDetailRow = row;
+    if (typeof row !== "object") {
+      detailTitle.textContent = "详情";
+      detailBody.innerHTML = `<div class="detail-desc">${escapeHtml(row)}</div>`;
+      detailLayer.classList.remove("hidden");
+      return;
+    }
+    const name = cardName(row);
+    detailTitle.textContent = name;
+    const isPerson = state.panel === "friends" || state.panel === "faction_friends" ||
+      state.panel === "fight_friends" || state.panel === "ranking";
+    const iconOptions = {
+      avatar: isPerson,
+      label: name,
+      eager: true
+    };
+    if (state.panel === "world") iconOptions.url = "";
+    const icon = iconMarkup(row, iconOptions);
+    const description = cleanText(row.desc || row.description || row.msg || row.levelupdesc || "");
+    const fields = Object.entries(row)
+      .filter(([key, value]) =>
+        !["desc", "description", "msg", "levelupdesc", "nextdesc"].includes(key) &&
+        value !== null && typeof value !== "object"
+      )
+      .slice(0, 28);
+    const actions = [];
+    if (state.panel === "shop" && scalar(row.not_for_sale) !== "1") {
+      actions.push(`<button class="primary-action" type="button"
+        onclick="openPurchase(${index}, event)">购买</button>`);
+    }
+    if (state.panel === "bag") {
+      actions.push(`<button class="primary-action" type="button"
+        onclick="useBagItem(${index}, event)">使用</button>`);
+      actions.push(`<button class="action-button secondary" type="button"
+        onclick="prepareBagItem(${index}, event)">提前</button>`);
+    }
+    if (state.panel === "faction") {
+      actions.push(`<button class="primary-action" type="button"
+        onclick="applyFaction('${escapeHtml(scalar(row.id))}', event)">申请加入</button>`);
+    }
+    if (state.panel === "upgrade" && state.tab === "strengthen" &&
+        scalar(row.flag) !== "0" && numeric(row.level) < 5) {
+      actions.push(`<button class="primary-action" type="button"
+        onclick="upgradeWeapon(${index}, event, true)">确认强化</button>`);
+    }
+    if (state.panel === "upgrade" && state.tab === "awaken") {
+      const weaponId = scalar(row.weapon_base_id || row.owned_weapon_id || row.id);
+      actions.push(`<button class="action-button" type="button"
+        onclick="awakenWeapon('${escapeHtml(weaponId)}', 1, event)">觉醒一次</button>`);
+      actions.push(`<button class="action-button secondary" type="button"
+        onclick="awakenWeapon('${escapeHtml(weaponId)}', 10, event)">觉醒十次</button>`);
+    }
+    if (state.panel === "upgrade" && state.tab === "soulup") {
+      actions.push(`<button class="primary-action" type="button"
+        onclick="upgradeSoul('${escapeHtml(scalar(row.id))}', event)">${numeric(row.id) < 4000 ? "合成魂珠" : "升级魂珠"}</button>`);
+    }
+    if (state.panel === "upgrade" && state.tab === "charged") {
+      const chargeId = scalar(row.type || row.goods_id || row.id);
+      actions.push(`<button class="action-button" type="button"
+        onclick="chargeWeapon('${escapeHtml(chargeId)}', 1, event)">充能一次</button>`);
+      actions.push(`<button class="action-button secondary" type="button"
+        onclick="chargeWeapon('${escapeHtml(chargeId)}', 10, event)">充能十次</button>`);
+    }
+    const action = actions.length
+      ? `<div class="detail-actions">${actions.join("")}</div>`
+      : "";
+    detailBody.innerHTML = `<div class="detail-hero">
+      ${icon}
+      <div>
+        <div class="item-name" style="font-size:16px">${escapeHtml(name)}</div>
+        <div class="item-meta">${escapeHtml(rowMeta(row) || "游戏内实时数据")}</div>
+        ${row.flag !== undefined ? `<div style="margin-top:6px"><span class="tag ${scalar(row.flag) === "0" ? "" : "green"}">
+          ${scalar(row.flag) === "0" ? "尚未获得" : "已拥有"}</span></div>` : ""}
+      </div>
+    </div>
+    ${description ? `<div class="detail-desc">${escapeHtml(description)}</div>` : ""}
+    <div class="detail-fields">
+      ${fields.map(([key, value]) => `<div class="detail-field"><b>${escapeHtml(prettyKey(key))}</b>
+        <span>${escapeHtml(formatFieldValue(key, value, row))}</span></div>`).join("")}
+    </div>${action}`;
+    detailLayer.classList.remove("hidden");
+  }
+
+  function openMercenaryDetail(index) {
+    const row = currentDetailRow(index);
+    if (!row) return;
+    openDetailRow = row;
+    const name = display(row.name, "佣兵详情");
+    const status = mercenaryStatus(row);
+    const skills = arrayFrom(row, ["skill"]);
+    const talents = arrayFrom(row, ["talent"]);
+    detailTitle.textContent = name;
+    detailBody.innerHTML = `<div class="detail-hero">
+      ${iconMarkup(row, { url: mercenaryAvatar(row), label: name, eager: true })}
+      <div>
+        <div class="item-name" style="font-size:17px">${escapeHtml(name)}</div>
+        <div class="item-meta">${escapeHtml(mercenaryQuality(row.quality))}资质 ·
+          等级 ${escapeHtml(display(row.lvl, "0"))} ·
+          战力 ${escapeHtml(display(row.power, "0"))}</div>
+        <div class="price-row">
+          <span>悟性 <b>${escapeHtml(display(row.savvy, "0"))}</b></span>
+          <span>经验 <b>${escapeHtml(display(row.exp, "0/0"))}</b></span>
+          <span class="tag ${status.deployed ? "green" : ""}">${status.deployed ? "出战中" : "休息中"}</span>
+          ${status.training ? '<span class="tag blue">修炼中</span>' : ""}
+        </div>
+      </div>
+    </div>
+    ${skills.length ? `<div class="detail-desc">
+      ${skills.map(skill => `<b>${escapeHtml(skill.name || "佣兵技能")}</b>
+        ${escapeHtml(cleanText(skill.tips || ""))}`).join("<br>")}
+    </div>` : ""}
+    ${talents.length ? `<div class="section-title">天赋</div>
+      <div class="card-grid">${talents.map(talent => `<article class="item-card">
+        <div class="icon-box"><span class="icon-fallback">赋</span></div>
+        <div class="item-copy">
+          <div class="item-name">${escapeHtml(talent.name || "天赋")}</div>
+          <div class="item-meta">${escapeHtml(cleanText(talent.desc || ""))}</div>
+          <div class="item-foot"><span class="tag">
+            ${escapeHtml(display(talent.tlevel, "0"))}/${escapeHtml(display(talent.max_level, "0"))}
+          </span></div>
+        </div>
+      </article>`).join("")}</div>` : ""}
+    <div class="detail-desc">
+      阅历 ${escapeHtml(display(state.data.yueli, "0"))} ·
+      突飞令 ${escapeHtml(display(state.data.tfl, "0"))} ·
+      突飞道具 ${escapeHtml(display(state.data.tfd, "0"))} ·
+      还童卷轴 ${escapeHtml(display(state.data.htzj, "0"))} ·
+      还童天书 ${escapeHtml(display(state.data.htts, "0"))} ·
+      悟性丹 ${escapeHtml(display(state.data.wxd, "0"))}
+    </div>
+    <div class="button-row">
+      <button type="button" class="action-button"
+        onclick="mercenaryAction(${status.deployed ? 13 : 2}, ${index}, event)">
+        ${status.deployed ? "休息" : "出战"}
+      </button>
+      <button type="button" class="action-button"
+        onclick="mercenaryAction(5, ${index}, event, '&count=1')">突飞一次</button>
+      <button type="button" class="action-button secondary"
+        onclick="mercenaryAction(18, ${index}, event)">领取突飞令</button>
+      <button type="button" class="action-button secondary"
+        onclick="mercenaryAction(9, ${index}, event)">提升悟性</button>
+      <button type="button" class="action-button secondary"
+        onclick="mercenaryAction(12, ${index}, event, '&type=1')">还童</button>
+      <button type="button" class="action-button secondary"
+        onclick="mercenaryAction(12, ${index}, event, '&type=2')">高级还童</button>
+      <button type="button" class="action-button secondary"
+        onclick="mercenaryAction(4, ${index}, event, '', '确认解雇该佣兵吗？解雇后无法恢复。')">解雇</button>
+    </div>`;
+    detailLayer.classList.remove("hidden");
+  }
+
+  async function mercenaryAction(subtype, index, event, extra = "", warning = "") {
+    if (event) event.stopPropagation();
+    const row = openDetailRow || currentDetailRow(index);
+    if (!row) return;
+    const message = warning || "确认执行该佣兵操作吗？";
+    if (!(await appConfirm(message, "佣兵操作"))) return;
+    try {
+      await runAction(
+        `/cgi-bin/petpk?cmd=newmercenary&sub=${encodeQuery(subtype)}`
+        + `&id=${encodeQuery(row.id)}&get_time=${encodeQuery(row.get_time || "")}${extra}`,
+        "佣兵操作完成"
+      );
+    } catch (error) {
+      showToast(error && error.message ? error.message : "佣兵操作失败");
+    }
+  }
+
+  function openPurchase(index, event) {
+    if (event) event.stopPropagation();
+    const row = currentDetailRow(index);
+    if (!row || scalar(row.not_for_sale) === "1") return;
+    openDetailRow = row;
+    const name = cardName(row);
+    const prices = priceValues(row);
+    detailTitle.textContent = `购买 · ${name}`;
+    detailBody.innerHTML = `<div class="detail-hero">
+      ${iconMarkup(row, { label: name, eager: true })}
+      <div>
+        <div class="item-name" style="font-size:16px">${escapeHtml(name)}</div>
+        <div class="item-meta">${escapeHtml(cleanText(row.desc || "暂无物品说明"))}</div>
+        <div class="price-row" style="margin-top:6px">
+          <span class="tag">${escapeHtml(shopCategory(row.shop))}</span>
+          <span class="tag green">限购状态 ${escapeHtml(display(row.limittype, "0"))}</span>
+        </div>
+      </div>
+    </div>
+    <div class="detail-desc">${escapeHtml(cleanText(row.desc || "暂无物品说明"))}</div>
+    <div class="purchase-form">
+      <div class="purchase-row">
+        <label for="purchaseQuantity">购买数量</label>
+        <input class="quantity-input" id="purchaseQuantity" type="number"
+          min="1" max="10000" value="1" inputmode="numeric"
+          oninput="updatePurchaseTotal()">
+      </div>
+      <div class="purchase-row">
+        <label>支付方式</label>
+        <div class="currency-options">
+          <label class="currency-option">
+            <input type="radio" name="purchaseCurrency" value="8" checked
+              onchange="updatePurchaseTotal()">鹅币
+          </label>
+          <label class="currency-option">
+            <input type="radio" name="purchaseCurrency" value="3"
+              onchange="updatePurchaseTotal()">斗豆
+          </label>
+          <label class="currency-option">
+            <input type="radio" name="purchaseCurrency" value="7"
+              onchange="updatePurchaseTotal()">斗币
+          </label>
+        </div>
+      </div>
+      <div class="purchase-total" id="purchaseTotal"
+        data-base="${escapeHtml(prices.raw)}">预计支付：${escapeHtml(prices.egg)} 鹅币</div>
+      <div class="button-row">
+        <button class="primary-action" id="confirmPurchaseButton" type="button"
+          onclick="confirmPurchase()">确认购买</button>
+        <button class="action-button secondary" type="button"
+          onclick="closeDetail(null, true)">取消</button>
+      </div>
+    </div>`;
+    detailLayer.classList.remove("hidden");
+  }
+
+  function selectedPurchaseCurrency() {
+    const selected = document.querySelector("input[name='purchaseCurrency']:checked");
+    return selected ? selected.value : "8";
+  }
+
+  function purchaseQuantity() {
+    const input = document.getElementById("purchaseQuantity");
+    const value = Math.max(1, Math.min(10000, Math.floor(Number(input && input.value) || 1)));
+    if (input) input.value = String(value);
+    return value;
+  }
+
+  function updatePurchaseTotal() {
+    const total = document.getElementById("purchaseTotal");
+    if (!total) return;
+    const base = numeric(total.dataset.base);
+    const count = purchaseQuantity();
+    const currency = selectedPurchaseCurrency();
+    const amount = currency === "8" ? base * count / 100 : base * count;
+    const labels = { "8": "鹅币", "3": "斗豆", "7": "斗币" };
+    total.textContent = `预计支付：${amount} ${labels[currency]}`;
+  }
+
+  async function confirmPurchase() {
+    const row = openDetailRow;
+    if (!row) return;
+    const itemId = scalar(row.id);
+    const type = selectedPurchaseCurrency();
+    const quantity = purchaseQuantity();
+    const currencyName = { "8": "鹅币", "3": "斗豆", "7": "斗币" }[type];
+    const total = document.getElementById("purchaseTotal");
+    if (!(await appConfirm(
+      `确认购买“${cardName(row)}”${quantity} 个吗？\n${total ? total.textContent.replace("预计支付：", "支付：") : ""}`,
+      "确认购买"
+    ))) {
+      return;
+    }
+    const button = document.getElementById("confirmPurchaseButton");
+    if (button) {
+      button.disabled = true;
+      button.textContent = "正在购买";
+    }
+    try {
+      const response = parseResponse(await invokeNativeAsync(
+        "buyItemAsync",
+        [itemId, type, String(quantity)]
+      ));
+      const result = scalar(response.result);
+      showToast(cleanText(response.msg) || (result === "0" ? "购买成功" : "购买未完成"));
+      if (result === "0") {
+        await refreshMainCurrency();
+        closeDetail(null, true);
+        await loadPanel();
+      } else if (button) {
+        button.disabled = false;
+        button.textContent = "确认购买";
+      }
+    } catch (error) {
+      showToast(error && error.message ? error.message : `${currencyName}购买失败`);
+      if (button) {
+        button.disabled = false;
+        button.textContent = "确认购买";
+      }
+    }
+  }
+
+  async function buyVipCard(itemId, event) {
+    if (event) event.stopPropagation();
+    const labels = {
+      "3112": "周卡达人",
+      "3108": "月卡达人",
+      "3109": "半年卡达人",
+      "3110": "年卡达人"
+    };
+    const name = labels[itemId] || "乐斗达人卡";
+    if (!(await appConfirm(`确认购买“${name}”吗？购买后无法撤销。`, "购买达人卡"))) return;
+    try {
+      const response = parseResponse(await invokeNativeAsync(
+        "buyItemAsync",
+        [itemId, "8", "1"]
+      ));
+      showToast(cleanText(response.msg) || (scalar(response.result) === "0"
+        ? "达人卡购买成功"
+        : "达人卡购买未完成"));
+      if (scalar(response.result) === "0") {
+        await refreshMainCurrency();
+        await loadPanel();
+      }
+    } catch (error) {
+      showToast(error && error.message ? error.message : "达人卡购买失败");
+    }
+  }
+
+  async function runAction(path, successText) {
+    const response = parseResponse(await fetchText(path));
+    const result = scalar(response.result);
+    showToast(cleanText(response.msg) || (result === "0" ? successText : "操作未完成"));
+    if (result === "0") {
+      await refreshMainCurrency();
+      closeDetail(null, true);
+      await loadPanel();
+    }
+    return response;
+  }
+
+  async function useBagItem(index, event) {
+    if (event) event.stopPropagation();
+    const row = detailLayer.classList.contains("hidden")
+      ? currentDetailRow(index)
+      : openDetailRow;
+    if (!row || scalar(row.canuse) === "0") {
+      showToast("该物品当前不可使用");
+      return;
+    }
+    if (!(await appConfirm(`确认使用“${cardName(row)}”吗？`, "使用物品"))) return;
+    try {
+      await runAction(
+        `/cgi-bin/petpk?cmd=use&selfuin=${encodeQuery(qq())}&id=${encodeQuery(row.id)}`,
+        "使用成功"
+      );
+    } catch (error) {
+      showToast(error && error.message ? error.message : "使用失败");
+    }
+  }
+
+  async function prepareBagItem(index, event) {
+    if (event) event.stopPropagation();
+    const row = detailLayer.classList.contains("hidden")
+      ? currentDetailRow(index)
+      : openDetailRow;
+    if (!row) return;
+    if (!(await appConfirm(`确认提前使用“${cardName(row)}”吗？`, "提前使用"))) return;
+    try {
+      await runAction(
+        `/cgi-bin/petpk?cmd=view&kind=4&selfuin=${encodeQuery(qq())}&goodsid=${encodeQuery(row.id)}`,
+        "已提前"
+      );
+    } catch (error) {
+      showToast(error && error.message ? error.message : "提前失败");
+    }
+  }
+
+  async function friendApplicationAction(uin, accept, event) {
+    if (event) event.stopPropagation();
+    const action = accept ? "accessfriend" : "rejectfriend";
+    if (!(await appConfirm(
+      accept ? "确认同意该好友申请吗？" : "确认拒绝该好友申请吗？",
+      "好友申请"
+    ))) return;
+    try {
+      await runAction(
+        `/cgi-bin/petpk?cmd=friend_change&op=${action}&oppuin=${encodeQuery(uin)}`,
+        accept ? "已同意好友申请" : "已拒绝好友申请"
+      );
+    } catch (error) {
+      showToast(error && error.message ? error.message : "好友申请操作失败");
+    }
+  }
+
+  async function startBattleCommand(path, label) {
+    if (!(await appConfirm(`确认${label}吗？`, "开始乐斗"))) return;
+    try {
+      const response = parseResponse(await invokeNativeAsync(
+        "startBattleAsync",
+        [path]
+      ));
+      if (scalar(response.result) === "0") {
+        refreshMainCurrency();
+        showToast("战斗数据已载入，正在返回主画面");
+        setTimeout(() => DldPanel.close(), 180);
+      } else {
+        showToast(cleanText(response.msg) || "战斗未能开始");
+      }
+    } catch (error) {
+      showToast(error && error.message ? error.message : "战斗请求失败");
+    }
+  }
+
+  async function startFriendFight(uin, mode, event) {
+    if (event) event.stopPropagation();
+    if (!uin) {
+      showToast("对方账号信息无效");
+      return;
+    }
+    const path = mode === "faction"
+      ? `/cgi-bin/petpk?cmd=fight&uin=${encodeQuery(uin)}`
+      : `/cgi-bin/petpk?cmd=fight&puin=${encodeQuery(uin)}`;
+    await startBattleCommand(
+      path,
+      mode === "faction" ? "挑战该帮友" : "向对方发起乐斗"
+    );
+  }
+
+  async function applyFaction(id, event) {
+    if (event) event.stopPropagation();
+    if (!id) return;
+    if (!(await appConfirm("确认申请加入该帮派吗？", "申请加入帮派"))) return;
+    try {
+      await runAction(
+        `/cgi-bin/petpk?cmd=factionOp&subtype=2&id=${encodeQuery(id)}`,
+        "帮派申请已提交"
+      );
+    } catch (error) {
+      showToast(error && error.message ? error.message : "帮派申请失败");
+    }
+  }
+
+  async function upgradeWeaponById(id, name, scrollCost, event) {
+    if (event) event.stopPropagation();
+    if (!id) {
+      showToast("该武器缺少强化编号");
+      return;
+    }
+    if (!(await appConfirm(
+      `确认强化“${name}”吗？将消耗 ${scrollCost || 0} 个黄金卷轴。`,
+      "能力强化"
+    ))) {
+      return;
+    }
+    try {
+      await runAction(`/cgi-bin/petpk?cmd=update&id=${encodeQuery(id)}`, "强化成功");
+    } catch (error) {
+      showToast(error && error.message ? error.message : "强化请求失败");
+    }
+  }
+
+  async function awakenWeapon(id, times, event) {
+    if (event) event.stopPropagation();
+    if (!id) return;
+    if (!(await appConfirm(`确认进行 ${times} 次武器觉醒吗？`, "武器觉醒"))) return;
+    try {
+      await runAction(
+        `/cgi-bin/petpk?cmd=awaken&op=upgrade&base=${encodeQuery(id)}&times=${times}`,
+        `已执行 ${times} 次武器觉醒`
+      );
+    } catch (error) {
+      showToast(error && error.message ? error.message : "武器觉醒失败");
+    }
+  }
+
+  async function upgradeSoul(id, event) {
+    if (event) event.stopPropagation();
+    if (!id) return;
+    const compose = numeric(id) < 4000;
+    if (!(await appConfirm(
+      compose ? "确认合成该魂珠吗？" : "确认升级该魂珠吗？",
+      "魂珠操作"
+    ))) return;
+    const path = compose
+      ? `/cgi-bin/petpk?cmd=composepearl&exchangetype=${encodeQuery(id)}`
+      : `/cgi-bin/petpk?cmd=upgradepearls&pearl=${encodeQuery(id)}`;
+    try {
+      await runAction(path, compose ? "魂珠合成完成" : "魂珠升级完成");
+    } catch (error) {
+      showToast(error && error.message ? error.message : "魂珠操作失败");
+    }
+  }
+
+  async function chargeWeapon(id, times, event) {
+    if (event) event.stopPropagation();
+    if (!id) return;
+    if (!(await appConfirm(`确认进行 ${times} 次武器充能吗？`, "武器充能"))) return;
+    try {
+      await runAction(
+        `/cgi-bin/petpk?cmd=exchange&subtype=2&type=${encodeQuery(id)}&times=${times}`,
+        `已执行 ${times} 次武器充能`
+      );
+    } catch (error) {
+      showToast(error && error.message ? error.message : "武器充能失败");
+    }
+  }
+
+  async function activateStar(id, event) {
+    if (event) event.stopPropagation();
+    if (!id || !(await appConfirm("确认激活该星盘吗？", "激活星盘"))) return;
+    try {
+      await runAction(
+        `/cgi-bin/petpk?cmd=astrolabe&op=activate&star=${encodeQuery(id)}`,
+        "星盘激活成功"
+      );
+    } catch (error) {
+      showToast(error && error.message ? error.message : "星盘激活失败");
+    }
+  }
+
+  async function openStarMosaic(star, socket, kind, event) {
+    if (event) event.stopPropagation();
+    openDetailRow = null;
+    detailTitle.textContent = `星石镶嵌 · ${star}号星盘`;
+    detailBody.innerHTML = '<div class="loading"><div><div class="loading-ring"></div>正在读取可镶嵌星石</div></div>';
+    detailLayer.classList.remove("hidden");
+    try {
+      const data = parseResponse(await fetchText(
+        `/cgi-bin/petpk?cmd=astrolabe&op=viewinsert&gem_kind=${encodeQuery(kind)}`
+        + `&star_id=${encodeQuery(star)}&socket=${encodeQuery(socket)}&gem_type=1`
+      ));
+      if (scalar(data.result) !== "0") {
+        throw new Error(data.msg || "星石列表读取失败");
+      }
+      const gems = arrayFrom(data, ["gems"]);
+      detailBody.innerHTML = `<div class="inline-empty" style="margin-bottom:8px">
+        为第 ${escapeHtml(socket + 1)} 个孔位选择星石，只会列出适合该孔位的星石。
+      </div>
+      <div class="card-grid">${gems.map(gem => {
+        const count = numeric(gem.num);
+        return `<article class="item-card">
+          ${iconMarkup(gem, {
+            url: `${IMAGE_BASE}astrolabe/stone/${encodeQuery(gem.id)}.png`,
+            label: gem.name
+          })}
+          <div class="item-copy">
+            <div class="item-name">${escapeHtml(display(gem.name, "星石"))}</div>
+            <div class="item-meta">${escapeHtml(cleanText(gem.desc || ""))}</div>
+            <div class="card-actions">
+              <button type="button" class="action-button" ${count > 0 ? "" : "disabled"}
+                onclick="installStarGem('${escapeHtml(scalar(star))}', ${socket},
+                  '${escapeHtml(scalar(gem.id))}', event)">
+                ${count > 0 ? `镶嵌（拥有${count}）` : "数量不足"}
+              </button>
+            </div>
+          </div>
+        </article>`;
+      }).join("") || '<div class="inline-empty">没有适合该孔位的星石</div>'}</div>`;
+    } catch (error) {
+      detailBody.innerHTML = `<div class="error-box">
+        <div class="error-title">星石列表读取失败</div>
+        <div>${escapeHtml(error && error.message ? error.message : "请稍后重试")}</div>
+      </div>`;
+    }
+  }
+
+  async function installStarGem(star, socket, gem, event) {
+    if (event) event.stopPropagation();
+    if (!(await appConfirm("确认将该星石镶嵌到此孔位吗？", "镶嵌星石"))) return;
+    try {
+      await runAction(
+        `/cgi-bin/petpk?cmd=astrolabe&op=insert&star=${encodeQuery(star)}`
+        + `&socket=${encodeQuery(socket)}&gem=${encodeQuery(gem)}`,
+        "星石镶嵌成功"
+      );
+    } catch (error) {
+      showToast(error && error.message ? error.message : "星石镶嵌失败");
+    }
+  }
+
+  async function upgradeStarSocket(star, socket, event) {
+    if (event) event.stopPropagation();
+    if (!(await appConfirm("确认升级该孔位的星石吗？", "升级星石"))) return;
+    try {
+      await runAction(
+        `/cgi-bin/petpk?cmd=astrolabe&op=upgradeinsocket`
+        + `&star=${encodeQuery(star)}&socket=${encodeQuery(socket)}`,
+        "星石升级成功"
+      );
+    } catch (error) {
+      showToast(error && error.message ? error.message : "星石升级失败");
+    }
+  }
+
+  async function removeStarSocket(star, socket, event) {
+    if (event) event.stopPropagation();
+    if (!(await appConfirm("确认摘除该孔位的星石吗？", "摘除星石"))) return;
+    try {
+      await runAction(
+        `/cgi-bin/petpk?cmd=astrolabe&op=removeinserted`
+        + `&star=${encodeQuery(star)}&socket=${encodeQuery(socket)}`,
+        "星石已摘除"
+      );
+    } catch (error) {
+      showToast(error && error.message ? error.message : "星石摘除失败");
+    }
+  }
+
+  async function upgradeStarGem(id, event) {
+    if (event) event.stopPropagation();
+    if (!id || !(await appConfirm("确认升级该星石吗？", "升级星石"))) return;
+    try {
+      await runAction(
+        `/cgi-bin/petpk?cmd=astrolabe&op=upgrade&gem=${encodeQuery(id)}`,
+        "星石升级成功"
+      );
+    } catch (error) {
+      showToast(error && error.message ? error.message : "星石升级失败");
+    }
+  }
+
+  async function mergeMeridian() {
+    if (!(await appConfirm(
+      "确认合并丹田内的所有内力吗？只保留等级修为最高的一个。",
+      "合并经脉内力"
+    ))) return;
+    try {
+      await runAction("/cgi-bin/petpk?cmd=intfmerid&sub=2", "内力合并完成");
+    } catch (error) {
+      showToast(error && error.message ? error.message : "内力合并失败");
+    }
+  }
+
+  async function towerAction(type, label) {
+    if (!(await appConfirm(`确认${label}吗？`, "斗神塔操作"))) return;
+    try {
+      await runAction(`/cgi-bin/petpk?cmd=towerfight&type=${encodeQuery(type)}`, label);
+    } catch (error) {
+      showToast(error && error.message ? error.message : "斗神塔操作失败");
+    }
+  }
+
+  async function startTowerFight() {
+    await startBattleCommand(
+      "/cgi-bin/petpk?cmd=towerfight&type=0",
+      "开始斗神塔挑战"
+    );
+  }
+
+  async function worldAction(operation, label) {
+    if (!(await appConfirm(`确认${label}吗？`, "乐斗江湖操作"))) return;
+    try {
+      await runAction(
+        `/cgi-bin/petpk?cmd=thronesbattle&op=${encodeQuery(operation)}`,
+        label
+      );
+    } catch (error) {
+      showToast(error && error.message ? error.message : "江湖操作失败");
+    }
+  }
+
+  function formatFieldValue(key, value, row = {}) {
+    if (key === "combat" || key === "combat_point") {
+      return String(divided(value));
+    }
+    if (["price", "redprice", "nonvipprice"].includes(key)) {
+      return String(numeric(value) / 100);
+    }
+    if (key === "sex") return String(value) === "1" ? "男" : "女";
+    if (["not_for_sale", "time_limited_weapon", "activated"].includes(key)) {
+      return String(value) === "1" ? "是" : "否";
+    }
+    if (key === "canuse") return String(value) === "0" ? "不可使用" : "可使用";
+    if (key === "flag") {
+      if (state.panel === "upgrade") {
+        return String(value) === "0" ? "未获得" : "已拥有";
+      }
+      return String(value) === "1" ? "推荐" : "正常";
+    }
+    if (key === "status" && Object.hasOwn(row, "achievement_id")) {
+      return String(value) === "1" ? "已获得" : "未获得";
+    }
+    if (key === "factionid") return String(value) === "0" ? "未加入帮派" : value;
+    if (key === "enable") return String(value) === "1" ? "可乐斗" : "暂不可乐斗";
+    if (key === "is_auto_fight" || key === "is_auto_deduct") {
+      return String(value) === "1" ? "已开启" : "未开启";
+    }
+    if (key === "limittype") return display(value, "不限");
+    return cleanText(value);
+  }
+
+  function closeDetail(event, force = false) {
+    if (event && !force && event.target !== detailLayer) return;
+    detailLayer.classList.add("hidden");
+    openDetailRow = null;
+  }
+
+  let toastTimer = 0;
+  let confirmResolver = null;
+
+  function appConfirm(message, titleText = "确认操作") {
+    if (confirmResolver) {
+      confirmResolver(false);
+      confirmResolver = null;
+    }
+    confirmTitle.textContent = titleText;
+    confirmMessage.textContent = String(message || "");
+    confirmLayer.classList.remove("hidden");
+    return new Promise(resolve => {
+      confirmResolver = resolve;
+    });
+  }
+
+  function resolveConfirm(accepted) {
+    confirmLayer.classList.add("hidden");
+    const resolver = confirmResolver;
+    confirmResolver = null;
+    if (resolver) resolver(Boolean(accepted));
+  }
+
+  confirmAccept.addEventListener("click", () => resolveConfirm(true));
+  confirmCancel.addEventListener("click", () => resolveConfirm(false));
+  confirmLayer.addEventListener("click", event => {
+    if (event.target === confirmLayer) resolveConfirm(false);
+  });
+
+  function showToast(message) {
+    toast.textContent = message;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
+  }
+
+  async function upgradeWeapon(index, event, fromDetail = false) {
+    if (event) event.stopPropagation();
+    const row = detailLayer.classList.contains("hidden")
+      ? currentDetailRow(index)
+      : openDetailRow;
+    if (!row) return;
+    await upgradeWeaponById(
+      scalar(row.picid || row.id),
+      cardName(row),
+      display(row.num, "0"),
+      event
+    );
+  }
+
+  searchInput.addEventListener("input", event => {
+    state.query = event.target.value || "";
+    state.page = 0;
+    renderList();
+  });
+
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      if (!confirmLayer.classList.contains("hidden")) {
+        resolveConfirm(false);
+      } else if (!detailLayer.classList.contains("hidden")) {
+        closeDetail(null, true);
+      } else {
+        DldPanel.close();
+      }
+    }
+  });
+
+  setTimeout(loadPanel, 30);
+</script>
+</body>
+</html>
