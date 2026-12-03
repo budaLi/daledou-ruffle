@@ -90,6 +90,7 @@ flowchart LR
 - [发布检查清单](docs/RELEASE_CHECKLIST.md)
 - [GitHub 发布指南](docs/PUBLISHING_GUIDE.md)
 - [宣传资料包](docs/PROMOTION_KIT.md)
+- [版本路线图](ROADMAP.md)
 - [安全策略](SECURITY.md)
 - [贡献指南](CONTRIBUTING.md)
 - [第三方组件](THIRD_PARTY_NOTICES.md)
