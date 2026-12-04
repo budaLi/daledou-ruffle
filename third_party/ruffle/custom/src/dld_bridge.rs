@@ -165,6 +165,11 @@ impl ExternalInterfaceProvider for DldExternalInterface {
             "swfhand_Obj.weaponpanel" => Value::String("dld-native-weapon-panel".to_string()),
             "swfhand_Obj.weaponshow" | "swfhand_Obj.weaponhide" => Value::Null,
             "setVelocimetry" | "pgvSendClick" => Value::Null,
+            "mustdone" => self.open_web_page(
+                "mustdone",
+                "今日必做",
+                "https://fight.pet.qq.com/newindex.html?wherefrom=31",
+            ),
             "FightReady" => {
                 self.refresh_account_currency();
                 Value::Null

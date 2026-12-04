@@ -12,6 +12,7 @@ import android.net.Uri;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.MotionEvent;
+import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 import android.view.View;
 import android.view.ViewGroup;
@@ -37,12 +38,14 @@ import com.google.androidgamesdk.GameActivity;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.BiConsumer;
@@ -51,6 +54,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class PlayerActivity extends GameActivity {
+    private static final long GAME_SHELL_REVEAL_DELAY_MS = 2800L;
+
     static {
         System.loadLibrary("ruffle_android");
     }
@@ -69,6 +74,8 @@ public class PlayerActivity extends GameActivity {
     private AudioManager audioManager;
     private AudioFocusRequest audioFocusRequest;
     private boolean hasAudioFocus;
+    private boolean surfaceBudgetApplied;
+    private final Runnable revealGameShell = () -> setGameShellVisible(true, true);
     private volatile String lastBattleCommand;
     private volatile String lastBattleResponse;
 
@@ -82,15 +89,26 @@ public class PlayerActivity extends GameActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         configureWebViewDataDirectory();
-        nativeInit(message -> runOnUiThread(() ->
-                Toast.makeText(this, "Ruffle: " + message, Toast.LENGTH_LONG).show()
-        ));
+        nativeInit(message -> {
+            Log.e("DldRuffleCrash", message);
+            try (FileOutputStream output = new FileOutputStream(
+                    new File(getFilesDir(), "ruffle-panic.log"), true)) {
+                output.write("\n--- Ruffle panic ---\n".getBytes(StandardCharsets.UTF_8));
+                output.write(message.getBytes(StandardCharsets.UTF_8));
+            } catch (Exception error) {
+                Log.e("DldRuffleCrash", "Unable to persist panic", error);
+            }
+            runOnUiThread(() ->
+                    Toast.makeText(this, "Ruffle: " + message, Toast.LENGTH_LONG).show()
+            );
+        });
         super.onCreate(savedInstanceState);
         audioManager = (AudioManager) getSystemService(AUDIO_SERVICE);
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
         requestGameAudioFocus();
         hideSystemUi();
         addGameShell();
+        configureSurfaceBudget();
     }
 
     private static synchronized void configureWebViewDataDirectory() {
@@ -105,6 +123,8 @@ public class PlayerActivity extends GameActivity {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) {
             hideSystemUi();
+            requestGameAudioFocus();
+            configureSurfaceBudget();
         }
     }
 
@@ -139,6 +159,7 @@ public class PlayerActivity extends GameActivity {
 
     @Override
     protected void onDestroy() {
+        getWindow().getDecorView().removeCallbacks(revealGameShell);
         closeGamePanel();
         abandonGameAudioFocus();
         gamePanelExecutor.shutdownNow();
@@ -196,6 +217,71 @@ public class PlayerActivity extends GameActivity {
         reserveBottomNavigationSpace(false);
         addBottomNavigation();
         addFriendRail();
+        setGameShellVisible(false, false);
+        View anchor = mSurfaceView != null ? mSurfaceView : getWindow().getDecorView();
+        anchor.postDelayed(revealGameShell, GAME_SHELL_REVEAL_DELAY_MS);
+    }
+
+    private void setGameShellVisible(boolean visible, boolean animate) {
+        View[] shellViews = {
+                bottomNavigation,
+                bottomNavigationHandle,
+                friendRail,
+                friendRailHandle
+        };
+        for (View view : shellViews) {
+            if (view == null) {
+                continue;
+            }
+            view.animate().cancel();
+            if (!visible) {
+                view.setAlpha(0f);
+                view.setVisibility(View.INVISIBLE);
+                continue;
+            }
+            view.setAlpha(animate ? 0f : 1f);
+            view.setVisibility(View.VISIBLE);
+            view.bringToFront();
+            if (animate) {
+                view.animate()
+                        .alpha(1f)
+                        .setDuration(220L)
+                        .start();
+            }
+        }
+    }
+
+    /**
+     * The SWF is authored at 800x400. Rendering a 2400px-wide Android surface
+     * wastes GPU memory and can stall battle transitions without improving the
+     * Flash bitmap. Keep a 2x reference resolution and let the compositor scale
+     * to the physical display.
+     */
+    private void configureSurfaceBudget() {
+        SurfaceView surface = mSurfaceView;
+        if (surface == null || surfaceBudgetApplied) {
+            return;
+        }
+        surface.post(() -> {
+            int width = surface.getWidth();
+            int height = surface.getHeight();
+            int longest = Math.max(width, height);
+            if (width <= 0 || height <= 0) {
+                return;
+            }
+            if (longest <= 1600) {
+                surfaceBudgetApplied = true;
+                return;
+            }
+            float scale = 1600f / longest;
+            int targetWidth = Math.max(1, Math.round(width * scale));
+            int targetHeight = Math.max(1, Math.round(height * scale));
+            SurfaceHolder holder = surface.getHolder();
+            holder.setFixedSize(targetWidth, targetHeight);
+            surfaceBudgetApplied = true;
+            Log.i("DldRuffleLive", "Surface budget " + width + "x" + height
+                    + " -> " + targetWidth + "x" + targetHeight);
+        });
     }
 
     private void reserveBottomNavigationSpace(boolean expanded) {
@@ -215,7 +301,7 @@ public class PlayerActivity extends GameActivity {
         scroll.setHorizontalScrollBarEnabled(false);
         GradientDrawable navigationBackground = new GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0xf28d281b, 0xf24b0807, 0xf2300303}
+                new int[]{0xf215273f, 0xf20b1626, 0xf2070f1c}
         );
         navigationBackground.setStroke(dp(1), 0x99f0bd5a);
         scroll.setBackground(navigationBackground);
@@ -235,6 +321,9 @@ public class PlayerActivity extends GameActivity {
                 {"角色", "character"},
                 {"商店", "shop"},
                 {"背包", "bag"},
+                {"黄历", "calendar"},
+                {"必做", "daily_task"},
+                {"任务", "task"},
                 {"能力强化", "upgrade"},
                 {"经脉", "meridian"},
                 {"佣兵", "mercenary"},
@@ -247,7 +336,7 @@ public class PlayerActivity extends GameActivity {
             addMenuButton(
                     row,
                     action[0],
-                    view -> showGamePanel(action[1], action[0])
+                    view -> openPanelFromDrawer(action[1], action[0])
             );
         }
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
@@ -287,7 +376,7 @@ public class PlayerActivity extends GameActivity {
         rail.setPadding(dp(2), dp(3), dp(2), dp(3));
         GradientDrawable background = new GradientDrawable(
                 GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{0xeea53121, 0xe65e100c, 0xee2d0303}
+                new int[]{0xee1b3658, 0xe6102035, 0xee070f1c}
         );
         background.setCornerRadius(dp(12));
         background.setStroke(dp(1), 0xccffd76a);
@@ -303,7 +392,7 @@ public class PlayerActivity extends GameActivity {
             addMenuButton(
                     rail,
                     friend[0],
-                    view -> showGamePanel(friend[1], friend[0])
+                    view -> openPanelFromDrawer(friend[1], friend[0])
             );
         }
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
@@ -339,7 +428,7 @@ public class PlayerActivity extends GameActivity {
     private TextView createDrawerHandle(String text, boolean compact) {
         TextView handle = new TextView(this);
         handle.setText(text);
-        handle.setTextColor(0xffffdf8a);
+        handle.setTextColor(0xffffd98a);
         handle.setTextSize(compact ? 11 : 12);
         handle.setGravity(Gravity.CENTER);
         handle.setPadding(dp(compact ? 2 : 6), dp(3), dp(compact ? 2 : 6), dp(3));
@@ -349,7 +438,7 @@ public class PlayerActivity extends GameActivity {
         handle.setShadowLayer(dp(1), 0, dp(1), Color.BLACK);
         GradientDrawable background = new GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0xf0b13925, 0xf06b130d, 0xf03c0504}
+                new int[]{0xf01f3c60, 0xf0122439, 0xf0091220}
         );
         background.setCornerRadius(compact ? dp(9) : dp(10));
         background.setStroke(dp(1), 0xddffd66a);
@@ -436,6 +525,12 @@ public class PlayerActivity extends GameActivity {
         friendRailHandle.bringToFront();
     }
 
+    private void openPanelFromDrawer(String panel, String title) {
+        setBottomNavigationExpanded(false, true);
+        setFriendRailExpanded(false, true);
+        showGamePanel(panel, title);
+    }
+
     private void addMenuButton(
             LinearLayout parent,
             String text,
@@ -454,7 +549,7 @@ public class PlayerActivity extends GameActivity {
 
         GradientDrawable background = new GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0x9f9d2d20, 0x9f56100c, 0x9f2c0303}
+                new int[]{0x9f1d3a5c, 0x9f122539, 0x9f0a1424}
         );
         background.setCornerRadius(dp(5));
         background.setStroke(dp(1), 0x88e2ae52);
@@ -485,7 +580,7 @@ public class PlayerActivity extends GameActivity {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable background = new GradientDrawable();
-        background.setColor(0xff2a0505);
+        background.setColor(0xff0d1829);
         background.setCornerRadius(dp(12));
         background.setStroke(dp(2), 0xffd99a3d);
         card.setBackground(background);
@@ -500,14 +595,16 @@ public class PlayerActivity extends GameActivity {
         settings.setAllowFileAccessFromFileURLs(true);
         settings.setAllowUniversalAccessFromFileURLs(true);
         settings.setUseWideViewPort(true);
-        settings.setLoadWithOverviewMode(true);
+        settings.setLoadWithOverviewMode(false);
         settings.setTextZoom(100);
         settings.setSupportZoom(false);
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
         settings.setBlockNetworkImage(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
-        webView.setBackgroundColor(0xff170202);
+        webView.setBackgroundColor(0xff04070d);
+        webView.setInitialScale(100);
+        webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
         webView.setVerticalScrollBarEnabled(false);
         webView.setHorizontalScrollBarEnabled(false);
@@ -676,7 +773,11 @@ public class PlayerActivity extends GameActivity {
                     if ("0".equals(data.optString("result"))) {
                         lastBattleCommand = command;
                         lastBattleResponse = response;
-                        nativeCallFlash("setFightData", response);
+                        final String battleResponse = response;
+                        runOnUiThread(() -> {
+                            closeGamePanel();
+                            nativeCallFlash("setFightData", battleResponse);
+                        });
                     }
                 } catch (Exception error) {
                     response = "{\"result\":\"-10000\",\"msg\":\"战斗数据无法载入\"}";
@@ -720,7 +821,11 @@ public class PlayerActivity extends GameActivity {
                     JSONObject data = new JSONObject(response);
                     if ("0".equals(data.optString("result"))) {
                         lastBattleResponse = response;
-                        nativeCallFlash("setFightData", response);
+                        final String battleResponse = response;
+                        runOnUiThread(() -> {
+                            closeGamePanel();
+                            nativeCallFlash("setFightData", battleResponse);
+                        });
                     }
                 } catch (Exception error) {
                     response = "{\"result\":\"-10000\",\"msg\":\"战斗数据无法载入\"}";
@@ -922,6 +1027,25 @@ public class PlayerActivity extends GameActivity {
         if (expression == null) {
             return "";
         }
+        String normalized = expression.toLowerCase(Locale.ROOT);
+        if (normalized.contains("calender")
+                || normalized.contains("calendar")
+                || normalized.contains("huangli")
+                || normalized.contains("dailygift")
+                || normalized.contains("liveness")
+                || normalized.contains("callback")) {
+            return "calendar";
+        }
+        if (normalized.contains("mustdone")
+                || normalized.contains("dailytask")) {
+            return "daily_task";
+        }
+        if (normalized.contains("showtask")
+                || normalized.contains("task.init")
+                || normalized.contains("renwu")
+                || normalized.contains("task")) {
+            return "task";
+        }
         if (expression.equals("fightagain")) return "battle_again";
         if (expression.equals("fightmsg")) return "battle_result";
         if (expression.equals("savereplay")) return "battle_replay";
@@ -971,6 +1095,18 @@ public class PlayerActivity extends GameActivity {
                 || url.contains("buy.html?id=3112")) {
             return "vip";
         }
+        if (url.contains("calender")
+                || url.contains("calendar")
+                || url.contains("huangli")
+                || url.contains("dailygift")
+                || url.contains("liveness")
+                || url.contains("callback")) {
+            return "calendar";
+        }
+        if (url.contains("mustdone") || url.contains("dailytask")) {
+            return "daily_task";
+        }
+        if (url.contains("cmd=task") || url.contains("showtask")) return "task";
         if (url.contains("addfriend")) return "friends";
         if (url.contains("creatbp") || url.contains("faccontrol")) return "faction";
         if (url.contains("showjingmai")) return "meridian";
@@ -991,9 +1127,10 @@ public class PlayerActivity extends GameActivity {
 
     @SuppressWarnings("unused")
     private byte[] getSwfBytes() {
-        // The open-source repository does not redistribute game SWF assets.
-        // The native player downloads the official SWF from SWF_URL instead.
-        return null;
+        // Private test builds can provide the patched music-loop SWF without
+        // tracking the copyrighted game asset in the public Git repository.
+        byte[] bundled = readAsset("PetFunFight-music-loop.swf");
+        return bundled != null && bundled.length > 0 ? bundled : null;
     }
 
     @SuppressWarnings("unused")

@@ -193,11 +193,10 @@ async fn run(app: AndroidApp) {
                                     window.width(),
                                     window.height()
                                 );
-                                let viewport_scale_factor = app
-                                    .config()
-                                    .density()
-                                    .map(|dpi| dpi as f64 / 160.0)
-                                    .unwrap_or(1.0);
+                                // Flash content already scales its 800x400 stage to the
+                                // physical window. Applying Android density here would
+                                // scale dynamic text a second time.
+                                let viewport_scale_factor = 1.0;
                                 let dimensions = ViewportDimensions {
                                     width: window.width() as u32,
                                     height: window.height() as u32,
@@ -249,11 +248,7 @@ async fn run(app: AndroidApp) {
                             let window = native_window
                                 .as_ref()
                                 .expect("native_window should be Some after InitWindow");
-                            let viewport_scale_factor = app
-                                .config()
-                                .density()
-                                .map(|dpi| dpi as f64 / 160.0)
-                                .unwrap_or(1.0);
+                            let viewport_scale_factor = 1.0;
                             let dimensions = ViewportDimensions {
                                 width: window.width() as u32,
                                 height: window.height() as u32,
@@ -704,8 +699,26 @@ fn register_cjk_font_fallbacks(
         "汉仪菱心体简",
         "FZCuYuan-M03S",
         "方正胖娃_GBK",
+        "方正胖娃简体",
         "方正粗圆简体",
+        "方正综艺简体",
+        "方正少儿_GBK",
+        "宋体",
+        "新宋体",
+        "SimSun",
+        "NSimSun",
+        "SimHei",
+        "仿宋",
+        "FangSong",
+        "楷体",
+        "KaiTi",
+        "幼圆",
+        "YouYuan",
+        "华文黑体",
+        "华文细黑",
         "ＭＳ Ｐゴシック",
+        "ＭＳ ゴシック",
+        "MS Gothic",
     ] {
         for is_bold in [false, true] {
             player.register_device_font(FontDefinition::FontFile {

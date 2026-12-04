@@ -11,6 +11,7 @@ android/build/assets/
 android/build/src/debug/AndroidManifest.xml
 android/build/libs/debug/godot-lib.template_debug.aar
 android/build/libs/release/godot-lib.template_release.aar
+android/build/src/main/assets/PetFunFight-music-loop.swf
 
 __pycache__/
 *.pyc

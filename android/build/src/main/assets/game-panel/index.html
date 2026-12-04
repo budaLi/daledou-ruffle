@@ -20,10 +20,10 @@
       --muted: #d8b98f;
       --gold: #ffd166;
       --gold-deep: #c97920;
-      --red: #a22a1e;
-      --red-dark: #4d0908;
-      --red-black: #210303;
-      --paper: rgba(61, 8, 7, .94);
+      --red: #17304f;
+      --red-dark: #102035;
+      --red-black: #0b1626;
+      --paper: rgba(11,22,38, .94);
       --line: rgba(255, 199, 89, .36);
       --green: #9be15d;
       --blue: #7bd7ff;
@@ -35,8 +35,10 @@
       margin: 0;
       overflow: hidden;
       color: var(--cream);
-      background: #170202;
+      background: #070f1c;
       font: 14px/1.45 "Dld Sans", "Noto Sans CJK SC", sans-serif;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
       user-select: none;
     }
     button, input { font: inherit; }
@@ -50,9 +52,9 @@
       overflow: hidden;
       border: 1px solid rgba(255, 210, 117, .65);
       background:
-        radial-gradient(circle at 20% 0%, rgba(187, 55, 32, .2), transparent 34%),
+        radial-gradient(circle at 20% 0%, rgba(30,62,104, .2), transparent 34%),
         radial-gradient(circle at 100% 100%, rgba(255, 178, 55, .11), transparent 30%),
-        linear-gradient(145deg, #400807, #2b0505 55%, #170202);
+        linear-gradient(145deg, #102035, #0b1626 55%, #070f1c);
     }
     .app::before {
       content: "";
@@ -70,7 +72,7 @@
       position: relative;
       z-index: 2;
       flex: none;
-      background: linear-gradient(180deg, #9f2b20 0%, #74150f 46%, #520b0a 100%);
+      background: linear-gradient(180deg, #17304f 0%, #15273f 46%, #102035 100%);
       border-bottom: 2px solid #d88b2b;
       box-shadow: 0 4px 16px rgba(0, 0, 0, .48);
     }
@@ -90,7 +92,7 @@
       place-items: center;
       border: 1px solid #fff0b2;
       border-radius: 7px 2px 7px 2px;
-      color: #612100;
+      color: #15273f;
       background: linear-gradient(145deg, #fff0ae, #d18b2d);
       font: 700 17px/1 serif;
       box-shadow: 0 0 12px rgba(255, 199, 83, .25);
@@ -106,7 +108,7 @@
       letter-spacing: .12em;
       text-overflow: ellipsis;
       white-space: nowrap;
-      text-shadow: 0 2px 0 #64160c, 0 0 8px rgba(255, 205, 83, .22);
+      text-shadow: 0 2px 0 #15273f, 0 0 8px rgba(255, 205, 83, .22);
     }
     .brand-copy p {
       margin: 1px 0 0;
@@ -121,11 +123,11 @@
       border: 1px solid #e4ac4b;
       border-radius: 5px;
       color: #fff0c7;
-      background: linear-gradient(180deg, #8b2c20, #4d0807);
+      background: linear-gradient(180deg, #15273f, #102035);
       box-shadow: inset 0 1px rgba(255, 255, 255, .12), 0 2px 4px rgba(0, 0, 0, .25);
       font-size: 12px;
     }
-    .close-button:active { transform: translateY(1px); }
+    .close-button:active { border-color: #ffe39b; }
     .main-nav, .sub-tabs {
       display: flex;
       gap: 3px;
@@ -155,7 +157,7 @@
     .nav-item.active {
       color: #fff1a7;
       border-color: #e8b44e;
-      background: linear-gradient(180deg, #b83826, #7f170f);
+      background: linear-gradient(180deg, #17304f, #15273f);
       box-shadow: inset 0 1px rgba(255, 255, 255, .16), 0 0 8px rgba(255, 189, 67, .18);
     }
     .nav-item.active::after {
@@ -175,7 +177,7 @@
       align-items: center;
       gap: 8px;
       padding: 5px 9px;
-      background: rgba(44, 4, 4, .72);
+      background: rgba(11,22,38, .72);
       border-bottom: 1px solid rgba(255, 206, 103, .2);
     }
     .sub-tabs { flex: 1; align-items: center; }
@@ -186,13 +188,13 @@
       border: 1px solid rgba(255, 207, 111, .24);
       border-radius: 3px;
       color: #dcb98b;
-      background: rgba(61, 10, 8, .76);
+      background: rgba(11,22,38, .76);
       font-size: 11px;
     }
     .sub-tab.active {
       color: #fff1b4;
       border-color: #f2b64c;
-      background: linear-gradient(180deg, #a72c20, #63100b);
+      background: linear-gradient(180deg, #17304f, #15273f);
       box-shadow: inset 0 1px rgba(255, 255, 255, .12);
     }
     .search-wrap {
@@ -208,7 +210,7 @@
       border-radius: 5px;
       outline: none;
       color: var(--cream);
-      background: rgba(25, 2, 2, .78);
+      background: rgba(7,15,28, .78);
       font-size: 11px;
     }
     #search:focus { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(255, 207, 93, .1); }
@@ -228,7 +230,7 @@
       border: 1px solid rgba(255, 207, 103, .3);
       border-radius: 999px;
       color: #ffda7c;
-      background: rgba(104, 17, 12, .72);
+      background: rgba(21,39,63, .72);
       font-size: 10px;
       white-space: nowrap;
     }
@@ -272,7 +274,7 @@
       padding: 22px 18px;
       border: 1px solid var(--line);
       border-radius: 8px;
-      background: rgba(59, 8, 7, .78);
+      background: rgba(11,22,38, .78);
     }
     .error-box { color: #ffd1c2; border-color: rgba(255, 126, 88, .46); }
     .error-title { margin-bottom: 5px; color: #ffb68e; font-size: 16px; font-weight: 700; }
@@ -282,7 +284,7 @@
       padding: 5px 18px;
       border: 1px solid #f3c264;
       border-radius: 4px;
-      color: #3a1305;
+      color: #0b1626;
       background: linear-gradient(#ffe8a6, #e9a23c);
       font-weight: 700;
     }
@@ -296,7 +298,7 @@
       border-radius: 7px;
       background:
         linear-gradient(135deg, rgba(255, 203, 102, .07), transparent 42%),
-        rgba(54, 6, 6, .9);
+        rgba(11,22,38, .9);
       box-shadow: inset 0 0 0 1px rgba(255, 225, 158, .12), 0 4px 12px rgba(0, 0, 0, .26);
     }
     .profile {
@@ -316,7 +318,7 @@
       border-radius: 7px;
       background:
         radial-gradient(circle at 50% 34%, rgba(255, 221, 128, .27), transparent 35%),
-        linear-gradient(145deg, #733022, #210304);
+        linear-gradient(145deg, #15273f, #0b1626);
       box-shadow: inset 0 0 28px rgba(0, 0, 0, .55), 0 0 12px rgba(255, 190, 69, .16);
     }
     .portrait img {
@@ -324,7 +326,7 @@
       height: 100%;
       object-fit: contain;
       object-position: center bottom;
-      filter: drop-shadow(0 5px 4px rgba(0, 0, 0, .45));
+      image-rendering: auto;
     }
     .portrait .level {
       position: absolute;
@@ -334,7 +336,7 @@
       padding: 1px 6px;
       border: 1px solid #f4d67a;
       border-radius: 999px;
-      color: #4a1600;
+      color: #102035;
       background: linear-gradient(#fff1b0, #d88b29);
       font-weight: 700;
       text-align: center;
@@ -355,7 +357,7 @@
       line-height: 1.15;
       text-overflow: ellipsis;
       white-space: nowrap;
-      text-shadow: 0 2px 0 #4e0a08;
+      text-shadow: 0 2px 0 #102035;
     }
     .vip {
       flex: none;
@@ -363,7 +365,7 @@
       border: 1px solid #f2c05a;
       border-radius: 3px;
       color: #ffdc77;
-      background: #8a1d13;
+      background: #15273f;
       font-size: 9px;
     }
     .identity-meta {
@@ -381,7 +383,7 @@
       padding: 4px 7px;
       border: 1px solid rgba(255, 198, 82, .2);
       border-radius: 4px;
-      background: rgba(18, 2, 2, .35);
+      background: rgba(7,15,28, .35);
     }
     .tiny-stat b { display: block; color: #ba936b; font-size: 9px; font-weight: 400; }
     .tiny-stat span {
@@ -412,13 +414,13 @@
       overflow: hidden;
       border: 1px solid rgba(255, 213, 113, .26);
       border-radius: 999px;
-      background: #190303;
+      background: #070f1c;
     }
     .attr-bar span {
       display: block;
       height: 100%;
       border-radius: inherit;
-      background: linear-gradient(90deg, #bf4c18, #ffd367);
+      background: linear-gradient(90deg, #17304f, #ffd367);
       box-shadow: 0 0 7px rgba(255, 184, 64, .34);
     }
     .summary-grid {
@@ -431,17 +433,16 @@
       padding: 7px 9px;
       border: 1px solid rgba(255, 200, 94, .24);
       border-radius: 5px;
-      background: linear-gradient(145deg, rgba(105, 24, 17, .82), rgba(47, 6, 6, .86));
+      background: linear-gradient(145deg, rgba(21,39,63, .82), rgba(11,22,38, .86));
     }
     .summary-card b { display: block; color: #cda97f; font-size: 9px; font-weight: 400; }
     .summary-card span {
       display: block;
       margin-top: 1px;
-      overflow: hidden;
+      overflow-wrap: anywhere;
+      word-break: break-word;
       color: #ffe08a;
       font-size: 14px;
-      text-overflow: ellipsis;
-      white-space: nowrap;
     }
     .status-list {
       display: grid;
@@ -455,7 +456,7 @@
       border: 1px solid rgba(255, 203, 103, .18);
       border-radius: 4px;
       color: #d8b486;
-      background: rgba(24, 3, 3, .38);
+      background: rgba(7,15,28, .38);
       font-size: 10px;
     }
     .status-chip b {
@@ -489,9 +490,134 @@
     }
     .card-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(154px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
       gap: 7px;
       align-items: stretch;
+    }
+    .menu-launch-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(228px, 1fr));
+      gap: 8px;
+    }
+    .menu-launch-card {
+      display: grid;
+      min-height: 72px;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 13px;
+      border: 1px solid rgba(246, 189, 85, .32);
+      border-radius: 7px;
+      color: inherit;
+      text-align: left;
+      background: linear-gradient(140deg, rgba(21,39,63, .88), rgba(11,22,38, .96));
+      box-shadow: inset 0 1px rgba(255,238,191,.06);
+    }
+    .menu-launch-card:active { border-color: #f4c161; background: #15273f; }
+    .menu-launch-copy { min-width: 0; }
+    .menu-launch-title {
+      display: block;
+      color: #ffe1a0;
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+    .menu-launch-desc {
+      display: block;
+      margin-top: 4px;
+      overflow-wrap: anywhere;
+      color: #c9a77d;
+      font-size: 11px;
+      line-height: 1.45;
+    }
+    .menu-launch-arrow {
+      color: #f2bd59;
+      font-size: 22px;
+      line-height: 1;
+    }
+    .local-menu-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(248px, 1fr));
+      gap: 8px;
+      align-items: stretch;
+    }
+    .local-menu-card {
+      grid-template-columns: 48px minmax(0, 1fr);
+      gap: 9px;
+      min-height: 84px;
+      padding: 9px 11px;
+    }
+    .local-menu-card .icon-box {
+      width: 48px;
+      height: 48px;
+      align-self: start;
+      border-radius: 10px 3px 10px 3px;
+    }
+    .local-menu-card .icon-fallback { font-size: 17px; }
+    .local-menu-card .item-name {
+      font-size: 14px;
+      line-height: 1.35;
+      white-space: normal;
+    }
+    .local-menu-card .item-meta {
+      font-size: 11px;
+      line-height: 1.45;
+      -webkit-line-clamp: 2;
+    }
+    .local-menu-card .item-foot {
+      margin-top: 4px;
+      font-size: 9px;
+    }
+    .mercenary-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 8px;
+      align-items: stretch;
+    }
+    .mercenary-card {
+      grid-template-columns: 64px minmax(0, 1fr);
+      min-height: 132px;
+      padding: 9px;
+    }
+    .mercenary-card .icon-box {
+      width: 62px;
+      height: 62px;
+      align-self: start;
+    }
+    .mercenary-card .item-name {
+      display: -webkit-box;
+      overflow: hidden;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.35;
+      white-space: normal;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 3;
+    }
+    .mercenary-card .price-row {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      font-size: 10px;
+    }
+    .mercenary-card .item-meta {
+      font-size: 10px;
+      display: block;
+      overflow: visible;
+      -webkit-line-clamp: unset;
+    }
+    .mercenary-card .card-actions { grid-template-columns: 1fr; }
+    .weapon-card {
+      grid-template-columns: 58px minmax(0, 1fr);
+      min-height: 94px;
+    }
+    .weapon-card .icon-box {
+      width: 56px;
+      height: 56px;
+      align-self: start;
+    }
+    .weapon-card .icon-box img {
+      inset: 2px;
+      width: calc(100% - 4px);
+      height: calc(100% - 4px);
     }
     .item-card {
       position: relative;
@@ -507,10 +633,10 @@
       color: inherit;
       text-align: left;
       background:
-        linear-gradient(140deg, rgba(112, 27, 18, .85), rgba(46, 5, 5, .96));
+        linear-gradient(140deg, rgba(21,39,63, .85), rgba(11,22,38, .96));
       box-shadow: inset 0 1px rgba(255, 238, 191, .06), 0 3px 8px rgba(0, 0, 0, .2);
     }
-    .item-card:active { transform: translateY(1px); border-color: #f4c161; }
+    .item-card:active { border-color: #f4c161; background: linear-gradient(140deg, rgba(21,39,63, .9), rgba(11,22,38, .98)); }
     .item-card::after {
       content: "";
       position: absolute;
@@ -532,7 +658,7 @@
       border-radius: 4px;
       background:
         radial-gradient(circle at 50% 45%, rgba(255, 206, 103, .17), transparent 55%),
-        linear-gradient(145deg, #49110d, #1a0202);
+        linear-gradient(145deg, #102035, #070f1c);
     }
     .icon-box img {
       position: absolute;
@@ -540,7 +666,7 @@
       width: calc(100% - 6px);
       height: calc(100% - 6px);
       object-fit: contain;
-      filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .45));
+      image-rendering: auto;
     }
     .icon-fallback {
       color: rgba(255, 219, 137, .48);
@@ -588,7 +714,7 @@
       border: 1px solid rgba(255, 203, 93, .34);
       border-radius: 3px;
       color: #ffd985;
-      background: rgba(121, 24, 15, .72);
+      background: rgba(21,39,63, .72);
       font-size: 9px;
     }
     .tag.green { color: #c8f09a; border-color: rgba(153, 220, 93, .34); }
@@ -600,46 +726,58 @@
     }
     .star-empty { color: rgba(255, 255, 255, .18); }
     .price-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px 7px;
-      margin-top: 3px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 4px;
+      margin-top: 5px;
       color: #dfbb88;
-      font-size: 9px;
+      font-size: 10px;
+    }
+    .price-row > span {
+      min-width: 0;
+      padding: 3px 5px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 202, 96, .12);
+      border-radius: 3px;
+      background: rgba(7,15,28, .28);
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
     .price-row b { color: #ffb057; font-weight: 400; }
     .card-button {
-      min-height: 25px;
-      padding: 3px 8px;
+      min-height: 34px;
+      padding: 6px 10px;
       border: 1px solid #f0bf65;
       border-radius: 3px;
-      color: #421300;
+      color: #102035;
       background: linear-gradient(#fff0b0, #e6a030);
-      font-size: 10px;
+      font-size: 11px;
       font-weight: 700;
       white-space: nowrap;
     }
     .card-button:disabled { filter: grayscale(.8); opacity: .5; }
     .card-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
-      margin-top: 6px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      margin-top: 7px;
     }
+    .card-actions > * { width: 100%; }
+    .card-actions > :only-child { grid-column: 1 / -1; }
     .action-button {
-      min-height: 28px;
-      padding: 3px 10px;
+      min-height: 34px;
+      padding: 6px 10px;
       border: 1px solid #f0bf65;
       border-radius: 3px;
-      color: #421300;
+      color: #102035;
       background: linear-gradient(#fff0b0, #e6a030);
-      font-size: 10px;
+      font-size: 11px;
       font-weight: 700;
       white-space: nowrap;
     }
     .action-button.secondary {
       color: #ffe1a0;
-      background: linear-gradient(180deg, #8e281d, #4f0a08);
+      background: linear-gradient(180deg, #15273f, #102035);
     }
     .action-button:disabled {
       opacity: .45;
@@ -654,14 +792,14 @@
       margin-bottom: 8px;
       border: 1px solid rgba(255, 208, 104, .36);
       border-radius: 6px;
-      background: linear-gradient(90deg, rgba(115, 24, 17, .9), rgba(56, 7, 6, .9));
+      background: linear-gradient(90deg, rgba(21,39,63, .9), rgba(11,22,38, .9));
     }
     .economy-pill {
       padding: 3px 8px;
       border: 1px solid rgba(255, 221, 137, .3);
       border-radius: 999px;
       color: #e5c293;
-      background: rgba(20, 2, 2, .36);
+      background: rgba(7,15,28, .36);
       font-size: 10px;
       white-space: nowrap;
     }
@@ -677,7 +815,7 @@
       padding: 7px;
       border: 1px solid rgba(255, 202, 96, .28);
       border-radius: 5px;
-      background: linear-gradient(145deg, rgba(115, 27, 18, .82), rgba(42, 4, 4, .94));
+      background: linear-gradient(145deg, rgba(21,39,63, .82), rgba(11,22,38, .94));
       text-align: center;
     }
     .badge-card.locked { filter: grayscale(1); opacity: .5; }
@@ -691,7 +829,7 @@
       width: 100%;
       height: 100%;
       object-fit: contain;
-      filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .45));
+      image-rendering: auto;
     }
     .badge-level {
       position: absolute;
@@ -702,7 +840,7 @@
       padding: 1px 4px;
       border: 1px solid #ffe5a3;
       border-radius: 999px;
-      color: #421300;
+      color: #102035;
       background: linear-gradient(#fff3b9, #d99028);
       font-size: 9px;
       font-weight: 700;
@@ -735,7 +873,7 @@
       padding: 8px;
       border: 1px solid rgba(244, 190, 84, .33);
       border-radius: 6px;
-      background: linear-gradient(140deg, rgba(108, 26, 18, .88), rgba(43, 5, 5, .96));
+      background: linear-gradient(140deg, rgba(21,39,63, .88), rgba(11,22,38, .96));
     }
     .relation-avatar {
       width: 72px;
@@ -744,7 +882,7 @@
       align-self: center;
       border: 1px solid #c88a39;
       border-radius: 50%;
-      background: radial-gradient(circle, rgba(255, 211, 118, .2), #250404);
+      background: radial-gradient(circle, rgba(255, 211, 118, .2), #0b1626);
     }
     .relation-avatar img {
       width: 100%;
@@ -780,17 +918,41 @@
       line-height: 1.45;
     }
     .weapon-card {
-      grid-template-columns: 78px minmax(0, 1fr);
-      min-height: 102px;
+      grid-template-columns: 58px minmax(0, 1fr);
+      min-height: 96px;
     }
-    .weapon-card .icon-box { width: 78px; height: 78px; }
+    .weapon-card .icon-box { width: 56px; height: 56px; }
+    .weapon-card .icon-box img { inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px); }
+    .mercenary-card {
+      grid-template-columns: 62px minmax(0, 1fr);
+      min-height: 126px;
+    }
+    .mercenary-card .icon-box { width: 62px; height: 62px; }
+    .mercenary-card .item-name {
+      overflow: visible;
+      text-overflow: clip;
+      white-space: normal;
+    }
+    .mercenary-card .item-meta {
+      display: block;
+      overflow: visible;
+      -webkit-line-clamp: unset;
+    }
+    .mercenary-card .price-row {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .mercenary-card .price-row > span {
+      padding-right: 3px;
+      padding-left: 3px;
+      font-size: 9px;
+    }
     .purchase-form {
       display: grid;
       gap: 8px;
       padding: 8px;
       border: 1px solid rgba(255, 199, 86, .26);
       border-radius: 5px;
-      background: rgba(26, 3, 3, .45);
+      background: rgba(7,15,28, .45);
     }
     .purchase-row {
       display: flex;
@@ -807,45 +969,52 @@
       border-radius: 4px;
       outline: none;
       color: #fff0c2;
-      background: rgba(14, 1, 1, .7);
+      background: rgba(5,10,20, .7);
     }
-    .currency-options { display: flex; flex-wrap: wrap; gap: 5px; }
+    .currency-options {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 5px;
+      width: 100%;
+    }
     .currency-option {
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 5px;
       min-height: 30px;
       padding: 4px 9px;
       border: 1px solid rgba(255, 203, 96, .28);
       border-radius: 4px;
       color: #d9b88d;
-      background: rgba(70, 11, 8, .75);
-      font-size: 10px;
+      background: rgba(16,32,53, .75);
+      font-size: 11px;
     }
     .currency-option:has(input:checked) {
       color: #fff1b3;
       border-color: #f4c15f;
-      background: linear-gradient(180deg, #9d2c20, #5d0e0a);
+      background: linear-gradient(180deg, #17304f, #102035);
     }
     .purchase-total {
       padding: 5px 8px;
       border-left: 2px solid #d99a37;
       color: #ffe19a;
-      background: rgba(14, 1, 1, .32);
+      background: rgba(5,10,20, .32);
       font-size: 11px;
     }
     .button-row {
-      display: flex;
-      flex-wrap: wrap;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
       gap: 6px;
       margin-top: 8px;
     }
+    .button-row > * { width: 100%; }
     .inline-empty {
       padding: 12px;
       border: 1px dashed rgba(255, 202, 96, .28);
       border-radius: 5px;
       color: #c9a171;
-      background: rgba(32, 3, 3, .3);
+      background: rgba(11,22,38, .3);
       font-size: 10px;
       text-align: center;
     }
@@ -869,7 +1038,7 @@
       border: 1px solid rgba(255, 204, 96, .16);
       border-radius: 4px;
       color: #cda97c;
-      background: rgba(17, 2, 2, .3);
+      background: rgba(5,10,20, .3);
       font-size: 9px;
     }
     .socket-line .socket-name { flex: 1; min-width: 96px; }
@@ -891,13 +1060,13 @@
       border-radius: 5px;
       color: inherit;
       text-align: left;
-      background: linear-gradient(90deg, rgba(108, 25, 17, .88), rgba(43, 5, 5, .94));
+      background: linear-gradient(90deg, rgba(21,39,63, .88), rgba(11,22,38, .94));
     }
     .ranking-row.top {
       border-color: rgba(255, 215, 112, .62);
-      background: linear-gradient(90deg, rgba(138, 38, 20, .95), rgba(55, 8, 6, .95));
+      background: linear-gradient(90deg, rgba(21,39,63, .95), rgba(11,22,38, .95));
     }
-    .ranking-row:active { transform: translateY(1px); }
+    .ranking-row:active { border-color: #f4c161; }
     .rank-number {
       color: #ffe180;
       font-size: 18px;
@@ -905,14 +1074,32 @@
       text-align: center;
     }
     .rank-avatar {
-      width: 40px;
-      height: 40px;
+      position: relative;
+      width: 44px;
+      height: 44px;
+      display: grid;
+      place-items: center;
       overflow: hidden;
       border: 1px solid #b7792e;
-      border-radius: 50%;
-      background: #260404;
+      border-radius: 9px;
+      background: #0b1626;
     }
-    .rank-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .rank-avatar .icon-fallback {
+      display: grid;
+      width: 100%;
+      height: 100%;
+      place-items: center;
+      font-size: 16px;
+    }
+    .rank-avatar img {
+      position: absolute;
+      inset: 0;
+      display: block;
+      inset: 2px;
+      width: calc(100% - 4px);
+      height: calc(100% - 4px);
+      object-fit: contain;
+    }
     .rank-main { min-width: 0; }
     .rank-name {
       overflow: hidden;
@@ -948,11 +1135,11 @@
       border: 1px solid rgba(255, 204, 98, .32);
       border-radius: 3px;
       color: #e7c99e;
-      background: rgba(59, 8, 7, .8);
+      background: rgba(11,22,38, .8);
       font-size: 10px;
     }
     .page-button.active {
-      color: #421300;
+      color: #102035;
       border-color: #ffe2a0;
       background: linear-gradient(#fff0af, #dfa13a);
       font-weight: 700;
@@ -964,11 +1151,52 @@
       gap: 6px;
       margin-bottom: 8px;
     }
+    .meridian-frame {
+      padding: 9px;
+      border: 1px solid rgba(100, 193, 235, .24);
+      border-radius: 7px;
+      background: linear-gradient(145deg, rgba(15, 47, 69, .76), rgba(18, 7, 12, .92));
+    }
     .meridian-node {
       border-color: rgba(102, 200, 255, .35);
       background: linear-gradient(145deg, rgba(20, 70, 108, .74), rgba(16, 8, 12, .9));
     }
     .meridian-node .icon-box { border-color: #52abd0; }
+    .meridian-node .item-name { color: #c7efff; }
+    .meridian-node .item-meta { color: #9bc4d4; }
+    .meridian-slot-empty {
+      display: grid;
+      min-height: 92px;
+      place-items: center;
+      border: 1px dashed rgba(102, 200, 255, .34);
+      border-radius: 6px;
+      color: #78a9bc;
+      background: rgba(10, 29, 42, .46);
+      font-size: 11px;
+    }
+    .meridian-power {
+      border-color: rgba(117, 207, 143, .32);
+      background: linear-gradient(145deg, rgba(21, 67, 47, .8), rgba(12, 12, 18, .92));
+    }
+    .meridian-power .item-name { color: #d7ffdf; }
+    .meridian-power .icon-box { border-color: #65b982; }
+    .meridian-section-note {
+      margin: 3px 0 8px;
+      color: #8fb3c1;
+      font-size: 10px;
+      line-height: 1.5;
+    }
+    .meridian-target-select {
+      width: 100%;
+      min-height: 36px;
+      margin: 8px 0;
+      padding: 6px 8px;
+      border: 1px solid rgba(100, 200, 255, .36);
+      border-radius: 5px;
+      color: #d7f4ff;
+      background: #102737;
+      font-size: 12px;
+    }
     .progress-line {
       height: 4px;
       margin-top: 4px;
@@ -982,6 +1210,83 @@
       border-radius: inherit;
       background: linear-gradient(90deg, #69bcea, #b3ebff);
     }
+    .tower-hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(220px, .8fr);
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .tower-panel {
+      padding: 10px;
+      border: 1px solid rgba(255, 201, 94, .25);
+      border-radius: 7px;
+      background: linear-gradient(145deg, rgba(21,39,63, .84), rgba(11,22,38, .94));
+    }
+    .tower-panel h2 {
+      margin: 0 0 4px;
+      color: #ffe099;
+      font-size: 20px;
+    }
+    .tower-panel p {
+      margin: 0;
+      color: #c8a77e;
+      font-size: 10px;
+      line-height: 1.55;
+    }
+    .tower-metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 5px;
+      margin: 8px 0;
+    }
+    .tower-metric {
+      padding: 6px;
+      border: 1px solid rgba(255, 205, 102, .16);
+      border-radius: 4px;
+      background: rgba(7,15,28, .3);
+    }
+    .tower-metric b { display: block; color: #ba956c; font-size: 9px; font-weight: 400; }
+    .tower-metric span { color: #ffe08b; font-size: 15px; }
+    .tower-advanced {
+      margin-top: 7px;
+      border: 1px solid rgba(255, 198, 86, .18);
+      border-radius: 5px;
+      background: rgba(7,15,28, .25);
+    }
+    .tower-advanced summary {
+      padding: 8px 10px;
+      color: #d7b27e;
+      cursor: pointer;
+      font-size: 11px;
+    }
+    .tower-advanced > div { padding: 0 9px 9px; }
+    .dynamic-fields {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 6px;
+    }
+    .dynamic-field {
+      min-width: 0;
+      padding: 8px 10px;
+      border: 1px solid rgba(255, 201, 94, .2);
+      border-radius: 5px;
+      background: linear-gradient(145deg, rgba(16,32,53, .72), rgba(11,22,38, .9));
+    }
+    .dynamic-field b {
+      display: block;
+      color: #c6a078;
+      font-size: 10px;
+      font-weight: 400;
+    }
+    .dynamic-field span {
+      display: block;
+      margin-top: 3px;
+      overflow-wrap: anywhere;
+      color: #ffe2a2;
+      font-size: 13px;
+      line-height: 1.5;
+      white-space: normal;
+    }
     .detail-layer {
       position: absolute;
       inset: 0;
@@ -990,8 +1295,7 @@
       align-items: center;
       justify-content: center;
       padding: 12px;
-      background: rgba(8, 0, 0, .72);
-      backdrop-filter: blur(2px);
+      background: rgba(5,10,20, .72);
     }
     .detail-layer.hidden { display: none; }
     .detail-card {
@@ -1003,8 +1307,8 @@
       border: 2px solid #d79838;
       border-radius: 8px;
       background:
-        radial-gradient(circle at 10% 0%, rgba(177, 55, 29, .2), transparent 30%),
-        linear-gradient(145deg, #52100d, #260404);
+        radial-gradient(circle at 10% 0%, rgba(30,62,104, .2), transparent 30%),
+        linear-gradient(145deg, #102035, #0b1626);
       box-shadow: 0 16px 50px rgba(0, 0, 0, .62), inset 0 0 0 1px rgba(255, 236, 185, .1);
     }
     .detail-head {
@@ -1013,7 +1317,7 @@
       gap: 10px;
       padding: 8px 10px;
       border-bottom: 1px solid var(--line);
-      background: linear-gradient(180deg, #8c241a, #5e0d0a);
+      background: linear-gradient(180deg, #15273f, #102035);
     }
     .detail-head h3 {
       flex: 1;
@@ -1031,7 +1335,7 @@
       border: 1px solid rgba(255, 220, 144, .45);
       border-radius: 4px;
       color: #ffe4a5;
-      background: rgba(48, 3, 3, .55);
+      background: rgba(11,22,38, .55);
       font-size: 20px;
     }
     .detail-body {
@@ -1051,7 +1355,7 @@
       padding: 8px;
       border-left: 2px solid #d59436;
       color: #dec09a;
-      background: rgba(18, 2, 2, .35);
+      background: rgba(7,15,28, .35);
       font-size: 11px;
       line-height: 1.55;
       white-space: pre-wrap;
@@ -1068,7 +1372,7 @@
       padding: 5px 7px;
       border: 1px solid rgba(255, 201, 94, .2);
       border-radius: 4px;
-      background: rgba(20, 2, 2, .34);
+      background: rgba(7,15,28, .34);
     }
     .detail-field b { display: block; color: #bd956c; font-size: 9px; font-weight: 400; }
     .detail-field span {
@@ -1079,17 +1383,18 @@
       font-size: 11px;
     }
     .detail-actions {
-      display: flex;
-      justify-content: flex-end;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
       gap: 7px;
       margin-top: 11px;
     }
+    .detail-actions > * { width: 100%; }
     .primary-action {
       min-height: 34px;
       padding: 5px 17px;
       border: 1px solid #ffe2a1;
       border-radius: 4px;
-      color: #381100;
+      color: #0b1626;
       background: linear-gradient(#fff3b5, #e8a33a);
       font-weight: 700;
     }
@@ -1105,7 +1410,7 @@
       border: 2px solid #e2b454;
       border-radius: 8px;
       color: #fff0c8;
-      background: linear-gradient(145deg, rgba(98, 20, 13, .98), rgba(43, 5, 4, .99));
+      background: linear-gradient(145deg, rgba(21,39,63, .98), rgba(11,22,38, .99));
       box-shadow: 0 15px 42px rgba(0, 0, 0, .62), inset 0 0 0 1px rgba(255, 235, 180, .1);
       opacity: 0;
       pointer-events: none;
@@ -1121,8 +1426,7 @@
       display: grid;
       place-items: center;
       padding: 16px;
-      background: rgba(7, 0, 0, .68);
-      backdrop-filter: blur(2px);
+      background: rgba(5,10,20, .68);
     }
     .confirm-layer.hidden { display: none; }
     .confirm-card {
@@ -1132,18 +1436,18 @@
       border-radius: 9px;
       background:
         radial-gradient(circle at 50% 0%, rgba(255, 194, 74, .12), transparent 42%),
-        linear-gradient(145deg, #5b110d, #260404);
+        linear-gradient(145deg, #102035, #0b1626);
       box-shadow: 0 18px 55px rgba(0, 0, 0, .7), inset 0 0 0 1px rgba(255, 236, 190, .1);
     }
     .confirm-title {
       margin: 0;
       padding: 12px 16px 9px;
       color: #ffe295;
-      background: linear-gradient(180deg, rgba(151, 40, 27, .9), rgba(87, 14, 10, .9));
+      background: linear-gradient(180deg, rgba(30,62,104, .9), rgba(16,32,53, .9));
       border-bottom: 1px solid rgba(255, 201, 96, .28);
       font-size: 17px;
       text-align: center;
-      text-shadow: 0 2px 0 #4b0906;
+      text-shadow: 0 2px 0 #102035;
     }
     .confirm-message {
       padding: 20px 18px;
@@ -1166,12 +1470,177 @@
       font-size: 12px;
       font-weight: 700;
     }
+    .calendar-hero {
+      display: grid;
+      grid-template-columns: 58px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 12px;
+      padding: 13px;
+      border: 1px solid rgba(246, 189, 85, .4);
+      border-radius: 8px;
+      background:
+        radial-gradient(circle at 10% 20%, rgba(246, 189, 85, .14), transparent 34%),
+        linear-gradient(135deg, rgba(24, 48, 78, .95), rgba(8, 19, 34, .98));
+      box-shadow: inset 0 1px rgba(255, 239, 196, .08), 0 7px 18px rgba(0, 0, 0, .24);
+    }
+    .calendar-seal {
+      width: 54px;
+      height: 54px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(251, 206, 112, .72);
+      border-radius: 50%;
+      color: #ffe2a0;
+      background:
+        radial-gradient(circle, rgba(220, 147, 50, .24), rgba(8, 20, 35, .9) 70%);
+      box-shadow: inset 0 0 12px rgba(246, 189, 85, .18);
+      font-family: "Dld Serif", "Noto Serif CJK SC", serif;
+      font-size: 23px;
+      font-weight: 700;
+    }
+    .calendar-hero-copy {
+      min-width: 0;
+    }
+    .calendar-hero-copy h2 {
+      margin: 0 0 3px;
+      color: #ffe4a4;
+      font-family: "Dld Serif", "Noto Serif CJK SC", serif;
+      font-size: 17px;
+      letter-spacing: .05em;
+    }
+    .calendar-hero-copy p {
+      margin: 0;
+      color: #b8c5d8;
+      font-size: 10px;
+      line-height: 1.45;
+    }
+    .calendar-chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 7px;
+    }
+    .calendar-chip-row span {
+      padding: 2px 6px;
+      border: 1px solid rgba(128, 158, 194, .26);
+      border-radius: 10px;
+      color: #c5d2e5;
+      background: rgba(6, 15, 27, .42);
+      font-size: 9px;
+      white-space: nowrap;
+    }
+    .calendar-chip-row span.ready {
+      border-color: rgba(112, 210, 151, .45);
+      color: #b9efd0;
+      background: rgba(44, 122, 75, .2);
+    }
+    .calendar-task-line {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: start;
+      gap: 7px;
+      margin-top: 7px;
+      padding: 6px 8px;
+      border-left: 2px solid rgba(240, 189, 88, .62);
+      color: #d8c49d;
+      background: rgba(5, 13, 24, .35);
+      font-size: 11px;
+      line-height: 1.55;
+    }
+    .calendar-task-line b {
+      color: #ffe09a;
+      white-space: nowrap;
+    }
+    .calendar-task-line span {
+      min-width: 0;
+      color: #ead9b5;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .calendar-hero-actions {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 6px;
+      min-width: 116px;
+    }
+    .calendar-hero-actions button {
+      min-height: 32px;
+      white-space: nowrap;
+    }
+    .calendar-subsection-title {
+      margin-top: 10px;
+    }
+    .calendar-inline-summary {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 12px;
+      margin-bottom: 7px;
+      padding: 7px 9px;
+      border-left: 2px solid rgba(240, 189, 88, .72);
+      border-radius: 3px;
+      color: #b9c8da;
+      background: rgba(10, 24, 41, .55);
+      font-size: 10px;
+    }
+    .calendar-inline-summary b {
+      color: #ffe09a;
+    }
+    .calendar-inline-summary .action-button {
+      margin-left: auto;
+      min-height: 28px;
+    }
+    .calendar-reward-card {
+      grid-template-columns: 54px minmax(0, 1fr);
+      min-height: 92px;
+    }
+    .calendar-reward-card .icon-box {
+      width: 52px;
+      height: 52px;
+      align-self: start;
+    }
+    .calendar-reward-card .item-meta {
+      min-height: 24px;
+    }
+    .task-card {
+      grid-template-columns: 54px minmax(0, 1fr);
+      min-height: 112px;
+      cursor: default;
+    }
+    .task-card .icon-box {
+      width: 52px;
+      height: 52px;
+      align-self: start;
+    }
+    .task-title-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 7px;
+    }
+    .task-title-row .tag {
+      flex: 0 0 auto;
+      margin-top: 1px;
+    }
+    .task-description {
+      white-space: normal !important;
+      overflow: visible !important;
+      display: block !important;
+      -webkit-line-clamp: unset !important;
+      min-height: 28px;
+    }
     @media (max-width: 700px) {
       .character-layout { grid-template-columns: 1fr; }
       .astrolabe-card { grid-column: auto; }
       .profile { grid-template-columns: 110px minmax(0, 1fr); }
       .portrait { width: 104px; height: 132px; }
-      .card-grid { grid-template-columns: repeat(auto-fill, minmax(146px, 1fr)); }
+      .card-grid { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+      .local-menu-grid,
+      .mercenary-list { grid-template-columns: 1fr; }
+      .tower-hero { grid-template-columns: 1fr; }
+      .tower-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .calendar-hero { grid-template-columns: 54px minmax(0, 1fr); }
+      .calendar-hero-actions { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; }
     }
     @media (max-height: 520px) {
       .brand { min-height: 34px; }
@@ -1195,7 +1664,112 @@
       .stat-strip { grid-template-columns: 1fr; }
       .item-card { grid-template-columns: 58px minmax(0, 1fr); }
       .icon-box { width: 58px; height: 58px; }
+      .card-grid { grid-template-columns: 1fr; }
+      .price-row { grid-template-columns: 1fr; }
+      .calendar-hero { grid-template-columns: 46px minmax(0, 1fr); padding: 10px; }
+      .calendar-seal { width: 44px; height: 44px; font-size: 19px; }
+      .calendar-hero-actions { grid-template-columns: 1fr; }
+      .calendar-inline-summary { align-items: flex-start; }
+      .calendar-inline-summary .action-button { width: 100%; margin-left: 0; }
+      .calendar-task-line { grid-template-columns: 1fr; gap: 2px; }
     }
+
+    /* === DLD reskin: navy + gold (matches app theme) === */
+    .app {
+      border-color: rgba(240, 196, 106, .55);
+      box-shadow: inset 0 0 120px rgba(0, 0, 0, .55);
+    }
+    .top {
+      border-bottom-color: rgba(240, 196, 106, .28);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, .35);
+    }
+    .brand-copy h1 {
+      color: #ffd98a;
+      letter-spacing: .06em;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, .6);
+    }
+    .crest {
+      border-color: rgba(240, 196, 106, .85);
+      box-shadow: 0 0 14px rgba(240, 196, 106, .28);
+    }
+    .nav-item {
+      border-color: rgba(110, 145, 190, .22);
+      color: #a9bcd6;
+    }
+    .nav-item.active {
+      background: linear-gradient(180deg, rgba(240, 196, 106, .22), rgba(240, 196, 106, .06));
+      border-color: rgba(240, 196, 106, .62);
+      color: #ffe3a1;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08);
+    }
+    .sub-tab {
+      color: #a9bcd6;
+      border-color: rgba(110, 145, 190, .2);
+    }
+    .sub-tab.active {
+      background: linear-gradient(180deg, rgba(240, 196, 106, .2), rgba(240, 196, 106, .05));
+      border-color: rgba(240, 196, 106, .58);
+      color: #ffe3a1;
+    }
+    .close-button {
+      border-color: rgba(240, 196, 106, .4);
+      color: #f3efe4;
+    }
+    .frame,
+    .profile,
+    .summary-card,
+    .menu-launch-card,
+    .item-card,
+    .relation-card,
+    .ranking-row,
+    .badge-card,
+    .detail-card {
+      border-color: rgba(240, 196, 106, .26);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, .32);
+    }
+    .item-card,
+    .menu-launch-card {
+      transition: border-color .18s ease, transform .18s ease, box-shadow .18s ease;
+    }
+    .item-card:active,
+    .menu-launch-card:active {
+      transform: translateY(1px) scale(.995);
+      border-color: rgba(240, 196, 106, .55);
+    }
+    .section-title {
+      color: #ffd98a;
+    }
+    .icon-box,
+    .portrait {
+      border-color: rgba(240, 196, 106, .65);
+    }
+    .tag {
+      border-color: rgba(240, 196, 106, .3);
+    }
+    #search {
+      border-color: rgba(110, 145, 190, .3);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04);
+    }
+    #search:focus {
+      border-color: rgba(240, 196, 106, .6);
+      box-shadow: 0 0 0 2px rgba(240, 196, 106, .12);
+    }
+    .detail-head {
+      border-bottom-color: rgba(240, 196, 106, .3);
+    }
+    .toast {
+      border-color: rgba(240, 196, 106, .4);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, .5);
+    }
+    .confirm-card {
+      border-color: rgba(240, 196, 106, .45);
+    }
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(240, 196, 106, .35);
+      border-radius: 999px;
+    }
+
   </style>
 </head>
 <body>
@@ -1211,7 +1785,7 @@
     </div>
     <nav class="main-nav" id="mainNav" aria-label="功能导航"></nav>
   </header>
-  <section class="toolbar">
+  <section class="toolbar" id="toolbar">
     <div class="sub-tabs" id="subTabs"></div>
     <label class="search-wrap" id="searchWrap">
       <input id="search" type="search" autocomplete="off" placeholder="搜索名称、QQ或分类">
@@ -1252,6 +1826,7 @@
   const params = new URLSearchParams(location.search);
   const mainNav = document.getElementById("mainNav");
   const subTabs = document.getElementById("subTabs");
+  const toolbar = document.getElementById("toolbar");
   const searchWrap = document.getElementById("searchWrap");
   const searchInput = document.getElementById("search");
   const countLabel = document.getElementById("count");
@@ -1271,6 +1846,9 @@
     { id: "character", label: "角色" },
     { id: "shop", label: "商店" },
     { id: "bag", label: "背包" },
+    { id: "calendar", label: "黄历" },
+    { id: "daily_task", label: "今日必做" },
+    { id: "task", label: "任务" },
     { id: "upgrade", label: "能力强化" },
     { id: "meridian", label: "经脉" },
     { id: "mercenary", label: "佣兵" },
@@ -1553,6 +2131,15 @@
     if (state.panel === "vip") {
       return "/cgi-bin/petpk?cmd=ledouvip";
     }
+    if (state.panel === "calendar") {
+      return "/cgi-bin/petpk?cmd=calender";
+    }
+    if (state.panel === "daily_task") {
+      return "/cgi-bin/petpk?cmd=dailytask";
+    }
+    if (state.panel === "task") {
+      return "/cgi-bin/petpk?cmd=task&sub=1";
+    }
     return {
       meridian: "/cgi-bin/petpk?cmd=intfmerid",
       mercenary: "/cgi-bin/petpk?cmd=newmercenary",
@@ -1613,6 +2200,8 @@
     if (state.panel === "meridian") return arrayFrom(data, ["merid_array"]);
     if (state.panel === "faction") return arrayFrom(data, ["array", "list"]);
     if (state.panel === "ranking") return arrayFrom(data, ["list"]);
+    if (state.panel === "daily_task") return arrayFrom(data, ["dailytask"]);
+    if (state.panel === "task") return arrayFrom(data, ["tasklist"]);
     if (state.panel === "world") {
       return arrayFrom(data, [
         "camps", "matchups", "lucky_warriors", "info", "list", "array"
@@ -1648,10 +2237,14 @@
   }
 
   function supportsSearch() {
-    return !["character", "meridian", "tower", "world", "vip", "unsupported"].includes(state.panel);
+    return ![
+      "character", "calendar", "task", "meridian", "tower", "world",
+      "daily_task", "vip", "unsupported"
+    ].includes(state.panel);
   }
 
   function updateToolbar() {
+    toolbar.style.display = "flex";
     searchWrap.style.display = supportsSearch() ? "block" : "none";
     countLabel.style.display = supportsSearch() ? "inline-block" : "none";
     if (!supportsSearch()) return;
@@ -1704,6 +2297,19 @@
     }
   }
 
+  async function requestFeatureData(path, allowedResults = ["0"]) {
+    try {
+      const data = parseResponse(await fetchText(path));
+      const result = scalar(data.result);
+      if (!allowedResults.includes(result)) {
+        return { ...data, error: data.msg || `接口返回 ${result || "未知错误"}` };
+      }
+      return data;
+    } catch (error) {
+      return { error: error && error.message ? error.message : "读取失败" };
+    }
+  }
+
   async function loadCharacterExtras() {
     const requests = [];
     if (state.tab === "weapons") {
@@ -1728,6 +2334,23 @@
     state.extra.shop = await requestOptionalData(
       `/cgi-bin/petpk?cmd=view&kind=0&sub=2&shop=0&page=1&type=1&selfuin=${encodeQuery(qq())}`
     );
+  }
+
+  async function loadCalendarExtras(token) {
+    const requests = [
+      ["dailyGift", "/cgi-bin/petpk?cmd=dailygift", ["0"]],
+      ["liveness", "/cgi-bin/petpk?cmd=liveness", ["0"]],
+      ["callback", "/cgi-bin/petpk?cmd=callback&subtype=3", ["0"]],
+      ["exchange", "/cgi-bin/petpk?cmd=exchange&subtype=12", ["0", "-1"]],
+      ["calendarFate", "/cgi-bin/petpk?cmd=calender&op=viewfate", ["0"]],
+      ["weekGift", "/cgi-bin/petpk?cmd=weekgiftbag&sub=0", ["0", "-2"]]
+    ];
+    await Promise.all(requests.map(async ([key, path, allowedResults]) => {
+      const data = await requestFeatureData(path, allowedResults);
+      if (token !== state.loadingToken || state.panel !== "calendar") return;
+      state.extra[key] = data;
+      renderCalendar(state.data);
+    }));
   }
 
   async function loadPanel() {
@@ -1799,6 +2422,9 @@
       state.rows = rowsForPanel(data);
       state.filteredRows = state.rows.slice();
       renderPanel();
+      if (state.panel === "calendar") {
+        loadCalendarExtras(token);
+      }
     } catch (error) {
       if (token === state.loadingToken) showError(error);
     }
@@ -1854,6 +2480,12 @@
       renderWorld(state.data);
     } else if (state.panel === "vip") {
       renderVip(state.data);
+    } else if (state.panel === "calendar") {
+      renderCalendar(state.data);
+    } else if (state.panel === "daily_task") {
+      renderDailyTasks(state.data);
+    } else if (state.panel === "task") {
+      renderTask(state.data);
     } else if (state.panel === "mercenary" && state.rows.length === 0) {
       renderSummaryState(state.data, "佣兵尚未解锁", "完成对应等级条件后，佣兵列表会显示在这里。");
     } else {
@@ -1861,8 +2493,792 @@
     }
   }
 
+  function featureMessage(data, fallback = "正在读取数据") {
+    if (data === undefined) {
+      return `<div class="inline-empty">${escapeHtml(fallback)}</div>`;
+    }
+    if (!data || data.error) {
+      return `<div class="inline-empty">${escapeHtml(
+        data && data.error ? data.error : "读取失败"
+      )}</div>`;
+    }
+    return "";
+  }
+
+  function calendarRewardCard(options) {
+    const icon = display(options.icon, "礼").slice(0, 1);
+    const titleText = display(options.title, "奖励");
+    const statusText = display(options.status, "查看");
+    return `<article class="item-card calendar-reward-card ${options.className || ""}">
+      <div class="icon-box"><span class="icon-fallback">${escapeHtml(icon)}</span></div>
+      <div class="item-copy">
+        <div class="item-name">${escapeHtml(titleText)}</div>
+        <div class="item-meta">${escapeHtml(display(options.meta, "实时状态"))}</div>
+        <div class="item-foot">
+          <span class="tag ${options.ready ? "green" : ""}">${escapeHtml(statusText)}</span>
+        </div>
+        ${options.button ? `<div class="card-actions">${options.button}</div>` : ""}
+      </div>
+    </article>`;
+  }
+
+  function calendarDailyGiftHtml() {
+    const data = state.extra.dailyGift;
+    const message = featureMessage(data, "正在读取每日礼包");
+    if (message) return message;
+    const rewards = [
+      ["login", "每日礼包", "每天登录即可领取", "包"],
+      ["meridian", "传功符礼包", "经脉传功福利", "传"],
+      ["daren", "达人礼包", "乐斗达人专属福利", "达"],
+      ["wuzitianshu", "无字天书礼包", "每日成长福利", "书"]
+    ];
+    return `<div class="card-grid">${rewards.map(([key, titleText, meta, icon], index) => {
+      const item = data[key] && typeof data[key] === "object" ? data[key] : {};
+      const statusCode = scalar(item.status);
+      const available = statusCode === "1" && scalar(item.key) !== "";
+      const claimed = statusCode === "0";
+      return calendarRewardCard({
+        icon,
+        title: display(item.name, titleText),
+        meta: display(item.cond, meta),
+        status: available ? "可以领取" : claimed ? "今日已领取" : "领取条件未满足",
+        ready: available,
+        button: `<button type="button" class="action-button"
+          onclick="calendarClaimDailyGift(${index}, event)">
+          ${available ? "领取红包" : claimed ? "已领取" : "查看条件"}
+        </button>`
+      });
+    }).join("")}</div>`;
+  }
+
+  function calendarReturningHtml() {
+    const livenessData = state.extra.liveness;
+    const callbackData = state.extra.callback;
+    const liveMessage = featureMessage(livenessData, "正在读取回流次数");
+    const callbackMessage = featureMessage(callbackData, "正在读取可召回好友");
+    if (!liveMessage && !callbackMessage) {
+      const daycall = numeric(callbackData.daycallnum ?? livenessData.daycall);
+      const remaining = Math.max(0, 3 - daycall);
+      const friends = arrayFrom(callbackData, ["canbecall"]);
+      const cards = friends.map((friend, index) => calendarRewardCard({
+        icon: "回",
+        title: display(friend.nickname || friend.name || friend.uin, `回流好友 ${index + 1}`),
+        meta: `QQ ${display(friend.uin, "-")} · 今日还可召回 ${remaining} 次`,
+        status: remaining > 0 ? "可以召回" : "今日次数已用完",
+        ready: remaining > 0,
+        button: `<button type="button" class="action-button"
+          onclick="calendarRecallFriend(${index}, event)">
+          ${remaining > 0 ? "召回好友" : "查看剩余次数"}
+        </button>`
+      })).join("");
+      return `<div class="calendar-inline-summary">
+        <span>今日已召回 <b>${escapeHtml(daycall)}</b> 次</span>
+        <span>剩余 <b>${escapeHtml(remaining)}</b> 次</span>
+        ${friends.length && remaining > 0
+          ? `<button type="button" class="action-button secondary"
+              onclick="calendarRecallAllFriends(event)">一键召回剩余次数</button>`
+          : ""}
+      </div>
+      <div class="card-grid">${cards || '<div class="inline-empty">目前没有可召回的回流好友</div>'}</div>`;
+    }
+    return `<div class="inline-empty">${escapeHtml(
+      liveMessage ? "回流次数读取失败" : "可召回好友读取失败"
+    )}</div>
+    ${liveMessage}
+    ${callbackMessage}
+    <div class="button-row">
+      <button type="button" class="action-button secondary"
+        onclick="calendarReloadFeature('callback')">重新查询回流</button>
+    </div>`;
+  }
+
+  function calendarGiftHtml() {
+    const data = state.extra.liveness;
+    const message = featureMessage(data, "正在读取活跃礼包");
+    if (message) return message;
+    const liveness = numeric(scalar(data.liveness).split("/")[0]);
+    const mark = scalar(data.giftmarkseq);
+    const gifts = [
+      [1, 20, "初露锋芒"],
+      [2, 50, "渐入佳境"],
+      [3, 80, "活跃达人"],
+      [4, 115, "满活跃礼"]
+    ];
+    const cards = gifts.map(([id, threshold, name]) => {
+      const claimed = mark.length === 32 && mark.charAt(id) === "1";
+      const eligible = liveness >= threshold;
+      const available = mark.length === 32 && claimed === false && eligible;
+      return calendarRewardCard({
+        icon: "礼",
+        title: `${name} · ${threshold} 活跃`,
+        meta: `今日活跃度 ${liveness} · 领取状态 ${claimed ? "已领取" : "未领取"}`,
+        status: available ? "达到条件可领取" : claimed ? "已领取" : `还需 ${Math.max(0, threshold - liveness)} 活跃`,
+        ready: available,
+        button: `<button type="button" class="action-button"
+          onclick="calendarClaimActivityGift(${id}, event)">
+          ${available ? "领取活跃礼包" : claimed ? "已领取" : "查看活跃条件"}
+        </button>`
+      });
+    }).join("");
+    const faction = scalar(data.facLiveness);
+    const weeklyData = state.extra.weekGift;
+    const weeklyMessage = featureMessage(weeklyData, "正在读取周周礼包");
+    let weeklyHtml = weeklyMessage;
+    if (!weeklyMessage) {
+      if (scalar(weeklyData.result) === "-2") {
+        weeklyHtml = `<div class="inline-empty">${escapeHtml(
+          cleanText(weeklyData.msg) || "周周礼包当前不在活动时间"
+        )}</div>`;
+      } else {
+        const packages = arrayFrom(weeklyData, ["package_list"]);
+        weeklyHtml = `<div class="card-grid">${packages.map((item, index) => {
+          const available = scalar(item.isawarded) === "0";
+          return calendarRewardCard({
+            icon: "周",
+            title: display(item.name || item.title, `周周礼包 ${index + 1}`),
+            meta: display(item.desc || item.tips, "每周登录福利"),
+            status: available ? "可以领取" : "已领取",
+            ready: available,
+            button: `<button type="button" class="action-button"
+              onclick="calendarClaimWeekGift(${index}, event)">
+              ${available ? "领取礼包" : "查看状态"}
+            </button>`
+          });
+        }).join("") || '<div class="inline-empty">本周暂无可领取礼包</div>'}</div>`;
+      }
+    }
+    return `<div class="card-grid">${cards}
+      ${faction ? calendarRewardCard({
+        icon: "帮",
+        title: "帮派总活跃礼包",
+        meta: `帮派活跃数据 ${faction}`,
+        status: "帮派福利",
+        ready: true,
+        button: `<button type="button" class="action-button secondary"
+          onclick="calendarClaimFactionGift(event)">领取帮派礼包</button>`
+      }) : ""}</div>
+      <div class="section-title calendar-subsection-title">周周礼包</div>
+      ${weeklyHtml}`;
+  }
+
+  function calendarExchangeHtml() {
+    const data = state.extra.exchange;
+    const message = featureMessage(data, "正在读取兑换商店");
+    if (message) return message;
+    if (scalar(data.result) === "-1") {
+      return `<div class="inline-empty">${escapeHtml(
+        cleanText(data.msg) || "兑换商店当前不在活动时间"
+      )}</div>`;
+    }
+    const values = data.values && typeof data.values === "object" ? data.values : {};
+    const score = scalar(values["8"] || data.score || "0");
+    const items = arrayFrom(data, ["items"]);
+    return `<div class="calendar-inline-summary">
+      <span>当前兑换积分 <b>${escapeHtml(score)}</b></span>
+      <span>可兑换商品 <b>${escapeHtml(items.length)}</b></span>
+    </div>
+    <div class="card-grid">${items.map((item, index) => {
+      const type = scalar(item.type || item.id);
+      const available = type !== "";
+      return calendarRewardCard({
+        icon: "兑",
+        title: display(item.name, "兑换商品"),
+        meta: display(item.desc || item.description, "使用登录积分兑换"),
+        status: available ? "可以兑换" : "暂不可兑换",
+        ready: available,
+        button: `<button type="button" class="action-button"
+          ${available ? "" : "disabled"}
+          onclick="calendarOpenExchange(${index}, event)">选择兑换</button>`
+      });
+    }).join("") || '<div class="inline-empty">当前没有可兑换商品</div>'}</div>`;
+  }
+
+  function renderCalendar(data) {
+    toolbar.style.display = "none";
+    countLabel.style.display = "inline-block";
+    countLabel.textContent = "今日福利";
+    const fate = state.extra.calendarFate;
+    const fateData = fate && !fate.error ? fate : {};
+    const fateText = scalar(fateData.fate);
+    const shellCount = scalar(fateData.num);
+    const rewardReady = scalar(data.taskStatus ?? data.taskstatus) === "1";
+    const fateLoaded = fate && !fate.error;
+    const canDraw = fateLoaded && numeric(fateData.num) > 0 && fateText === "";
+    const calendarDate = [
+      scalar(data.year),
+      scalar(data.month) ? `${scalar(data.month)}月` : "",
+      scalar(data.day) ? `${scalar(data.day)}日` : ""
+    ].filter(Boolean).join(" ");
+    const calendarBuff = scalar(data.buff);
+    const calendarTask = cleanText(data.task);
+    const dailyData = state.extra.dailyGift;
+    const dailyReady = dailyData && !dailyData.error
+      ? ["login", "meridian", "daren", "wuzitianshu"].filter(key =>
+          dailyData[key] && scalar(dailyData[key].status) === "1"
+        ).length
+      : 0;
+    content.innerHTML = `<section class="calendar-hero">
+      <div class="calendar-seal">历</div>
+      <div class="calendar-hero-copy">
+        <h2>今日乐斗黄历</h2>
+        <p>${escapeHtml(cleanText(data.desc) || cleanText(data.msg) || "每日奖励、回流好友、活跃礼包与兑换集中处理。")}</p>
+        <div class="calendar-chip-row">
+          <span>${escapeHtml(display(calendarDate, "今日黄历"))}</span>
+          <span>${escapeHtml(display(calendarBuff, "宜忌未返回"))}</span>
+          <span class="${rewardReady ? "ready" : ""}">黄历奖励 ${rewardReady ? "可领取" : "暂无可领取"}</span>
+          ${fateLoaded ? `<span>龟甲 ${escapeHtml(display(shellCount, "0"))}</span>` : ""}
+          ${fateLoaded && fateText ? `<span>今日运势 ${escapeHtml(fateText)}</span>` : ""}
+          <span>可领红包 ${escapeHtml(dailyReady)}</span>
+        </div>
+        ${calendarTask ? `<div class="calendar-task-line">
+          <b>今日必做</b><span>${escapeHtml(calendarTask)}</span>
+        </div>` : ""}
+      </div>
+      <div class="calendar-hero-actions">
+        <button type="button" class="primary-action" ${rewardReady ? "" : "disabled"}
+          onclick="calendarClaimReward()">${rewardReady ? "领取黄历奖励" : "暂无可领奖励"}</button>
+        <button type="button" class="action-button secondary" ${canDraw ? "" : "disabled"}
+          onclick="calendarDrawFate()">${
+            fateText ? "今日已占卜" : fateLoaded && numeric(fateData.num) > 0 ? "使用龟甲占卜" : "龟甲不足"
+          }</button>
+      </div>
+    </section>
+    <div class="section-title">红包</div>
+    ${calendarDailyGiftHtml()}
+    <div class="section-title calendar-subsection-title">回流好友</div>
+    ${calendarReturningHtml()}
+    <div class="section-title calendar-subsection-title">礼物</div>
+    ${calendarGiftHtml()}
+    <div class="section-title calendar-subsection-title">兑换</div>
+    ${calendarExchangeHtml()}
+    <div class="button-row">
+      <button type="button" class="action-button secondary" onclick="reloadPanel()">刷新全部福利</button>
+    </div>`;
+  }
+
+  function renderDailyTasks(data) {
+    toolbar.style.display = "none";
+    countLabel.style.display = "inline-block";
+    const tasks = arrayFrom(data || {}, ["dailytask"]);
+    state.rows = tasks;
+    const openCount = tasks.filter(item => scalar(item.isOpen) === "1").length;
+    countLabel.textContent = `${tasks.length} 项活动`;
+    const cards = tasks.map((row, index) => {
+      const statusCode = scalar(row.isOpen);
+      const status = statusCode === "1" ? "开放中"
+        : statusCode === "2" ? "等级不足" : "未开放";
+      const statusClass = statusCode === "1" ? "green" : "";
+      const name = display(row.name, `活动 ${index + 1}`);
+      return `<article class="item-card task-card">
+        <div class="icon-box"><span class="icon-fallback">${escapeHtml(name.slice(0, 1))}</span></div>
+        <div class="item-copy">
+          <div class="task-title-row">
+            <div class="item-name">${escapeHtml(name)}</div>
+            <span class="tag ${statusClass}">${escapeHtml(status)}</span>
+          </div>
+          <div class="item-meta task-description">${escapeHtml(
+            cleanText(row.intro) || "暂无活动说明"
+          )}</div>
+          <div class="item-foot">
+            <span>等级 ${escapeHtml(display(row.level, "0"))}</span>
+            <span>${escapeHtml(display(row.timeInfo, "全天"))}</span>
+          </div>
+          <div class="card-actions">
+            <button type="button" class="action-button"
+              onclick="openDailyTaskDetail(${index}, event)">
+              ${escapeHtml(display(row.linkInfo, "查看详情"))}
+            </button>
+          </div>
+        </div>
+      </article>`;
+    }).join("");
+    content.innerHTML = `<section class="calendar-hero task-hero">
+      <div class="calendar-seal">必</div>
+      <div class="calendar-hero-copy">
+        <h2>今日必做</h2>
+        <p>完整显示活动名称、开放时间、参与条件和奖励，不再加载有兼容问题的 Flash 子模块。</p>
+        <div class="calendar-chip-row">
+          <span>活动总数 ${escapeHtml(tasks.length)}</span>
+          <span class="${openCount ? "ready" : ""}">当前开放 ${escapeHtml(openCount)}</span>
+        </div>
+      </div>
+      <div class="calendar-hero-actions">
+        <button type="button" class="primary-action"
+          onclick="DldPanel.close()">返回游戏前往</button>
+        <button type="button" class="action-button secondary"
+          onclick="reloadPanel()">刷新活动</button>
+      </div>
+    </section>
+    <div class="section-title">活动列表</div>
+    <div class="card-grid">${cards || '<div class="inline-empty">当前没有今日活动数据</div>'}</div>`;
+  }
+
+  function openDailyTaskDetail(index, event) {
+    if (event) event.stopPropagation();
+    const row = state.rows[index];
+    if (!row) return;
+    const statusCode = scalar(row.isOpen);
+    const status = statusCode === "1" ? "开放中"
+      : statusCode === "2" ? "等级不足" : "未开放";
+    openDetailLayer(display(row.name, "今日必做"));
+    detailBody.innerHTML = `<div class="detail-hero">
+      <div class="icon-box"><span class="icon-fallback">${escapeHtml(
+        display(row.name, "必").slice(0, 1)
+      )}</span></div>
+      <div>
+        <div class="item-name" style="font-size:17px">${escapeHtml(display(row.name, "活动"))}</div>
+        <div class="item-meta">等级 ${escapeHtml(display(row.level, "0"))} ·
+          ${escapeHtml(display(row.timeInfo, "全天"))}</div>
+        <div class="price-row">
+          <span class="tag ${statusCode === "1" ? "green" : ""}">${escapeHtml(status)}</span>
+          <span class="tag blue">${escapeHtml(display(row.linkInfo, "参与"))}</span>
+        </div>
+      </div>
+    </div>
+    <div class="section-title">活动介绍</div>
+    <div class="detail-desc">${escapeHtml(cleanText(row.intro) || "暂无活动介绍")}</div>
+    <div class="section-title">活动奖励</div>
+    <div class="detail-desc">${escapeHtml(cleanText(row.bonus) || "暂无奖励说明")}</div>
+    <div class="button-row">
+      <button type="button" class="primary-action"
+        onclick="DldPanel.close()">返回游戏前往</button>
+      <button type="button" class="action-button secondary"
+        onclick="closeDetail(null, true)">关闭</button>
+    </div>`;
+  }
+
+  function taskStatusInfo(status) {
+    const value = scalar(status);
+    const labels = {
+      "0": ["未完成", ""],
+      "1": ["进行中", "blue"],
+      "2": ["已完成", ""],
+      "3": ["可领取", "green"],
+      "4": ["已领取", "blue"]
+    };
+    return {
+      label: labels[value] ? labels[value][0] : `状态 ${value || "-"}`,
+      className: labels[value] ? labels[value][1] : "",
+      claimable: value === "3"
+    };
+  }
+
+  function taskName(row, index) {
+    return display(
+      row.name || row.title || row.taskname || row.task_name || row.missionname,
+      `任务 ${index + 1}`
+    );
+  }
+
+  function taskDescription(row) {
+    return cleanText(
+      row.desc || row.description || row.taskdesc || row.task_desc ||
+      row.content || row.tips || row.condition || ""
+    );
+  }
+
+  function taskProgress(row) {
+    const direct = scalar(row.progress || row.schedule);
+    if (direct) return direct;
+    const current = scalar(row.current || row.finish || row.finishnum || row.num);
+    const total = scalar(row.total || row.need || row.tasknum || row.max);
+    if (current && total) return `${current}/${total}`;
+    if (current) return current;
+    return "";
+  }
+
+  function renderTask() {
+    toolbar.style.display = "none";
+    countLabel.style.display = "inline-block";
+    const tasks = state.rows;
+    const claimable = tasks.filter(item => scalar(item.status) === "3").length;
+    countLabel.textContent = `${claimable} 项可领取`;
+    const cards = tasks.map((row, index) => {
+      const status = taskStatusInfo(row.status);
+      const progress = taskProgress(row);
+      const desc = taskDescription(row);
+      const type = scalar(row.type || row.kind || row.tasktype);
+      return `<article class="item-card task-card">
+        <div class="icon-box"><span class="icon-fallback">任</span></div>
+        <div class="item-copy">
+          <div class="task-title-row">
+            <div class="item-name">${escapeHtml(taskName(row, index))}</div>
+            <span class="tag ${status.className}">${escapeHtml(status.label)}</span>
+          </div>
+          <div class="item-meta task-description">${escapeHtml(desc || "完成对应条件后可领取任务奖励。")}</div>
+          <div class="item-foot">
+            <span>${progress ? `进度 ${escapeHtml(progress)}` : `任务编号 ${escapeHtml(display(row.id, "-"))}`}</span>
+            ${type ? `<span class="tag">类型 ${escapeHtml(type)}</span>` : ""}
+          </div>
+          <div class="card-actions">
+            <button type="button" class="action-button"
+              ${status.claimable ? "" : "disabled"}
+              onclick="claimTask(${index}, event)">
+              ${status.claimable ? "领取奖励" : status.label}
+            </button>
+            <button type="button" class="action-button secondary"
+              onclick="openTaskDetail(${index}, event)">任务详情</button>
+          </div>
+        </div>
+      </article>`;
+    }).join("");
+    content.innerHTML = `<section class="calendar-hero task-hero">
+      <div class="calendar-seal">任</div>
+      <div class="calendar-hero-copy">
+        <h2>任务中心</h2>
+        <p>${escapeHtml(cleanText(state.data && state.data.msg) || "实时读取游戏任务状态，完成后可直接领取奖励。")}</p>
+        <div class="calendar-chip-row">
+          <span>任务总数 ${escapeHtml(tasks.length)}</span>
+          <span class="${claimable ? "ready" : ""}">可领取 ${escapeHtml(claimable)}</span>
+          <span>已领取 ${escapeHtml(tasks.filter(item => scalar(item.status) === "4").length)}</span>
+        </div>
+      </div>
+      <div class="calendar-hero-actions">
+        <button type="button" class="primary-action" ${claimable ? "" : "disabled"}
+          onclick="claimAllTasks()">${claimable ? `一键领取 ${claimable} 项` : "暂无可领任务"}</button>
+        <button type="button" class="action-button secondary"
+          onclick="reloadPanel()">刷新任务</button>
+      </div>
+    </section>
+    <div class="section-title">全部任务</div>
+    <div class="card-grid">${cards || '<div class="inline-empty">当前没有任务数据</div>'}</div>`;
+  }
+
+  async function calendarClaimDailyGift(index, event) {
+    if (event) event.stopPropagation();
+    const data = state.extra.dailyGift || {};
+    const keys = ["login", "meridian", "daren", "wuzitianshu"];
+    const item = data[keys[index]] || {};
+    const statusCode = scalar(item.status);
+    if (statusCode === "0") {
+      showToast("该红包今日已经领取");
+      return;
+    }
+    if (statusCode !== "1") {
+      showToast(cleanText(item.cond) || "当前领取条件尚未满足");
+      return;
+    }
+    if (!scalar(item.key)) {
+      showToast("红包凭证读取失败，请刷新后重试");
+      return;
+    }
+    if (!(await appConfirm("确认领取该红包吗？", "领取红包"))) return;
+    try {
+      await runAction(
+        `/cgi-bin/petpk?cmd=dailygift&op=draw&key=${encodeQuery(item.key)}`,
+        "红包领取成功"
+      );
+    } catch (error) {
+      showToast(error && error.message ? error.message : "红包领取失败");
+    }
+  }
+
+  async function calendarClaimReward() {
+    if (!(await appConfirm("确认领取今日黄历奖励吗？", "乐斗黄历"))) return;
+    try {
+      await runAction("/cgi-bin/petpk?cmd=calender&op=gettortsh", "黄历奖励领取成功");
+    } catch (error) {
+      showToast(error && error.message ? error.message : "黄历奖励领取失败");
+    }
+  }
+
+  async function calendarDrawFate() {
+    if (!(await appConfirm("确认消耗龟甲进行今日运势占卜吗？", "今日占卜"))) return;
+    try {
+      await runAction("/cgi-bin/petpk?cmd=calender&op=dodivination", "今日占卜完成");
+    } catch (error) {
+      showToast(error && error.message ? error.message : "今日占卜失败");
+    }
+  }
+
+  async function calendarRecallFriend(index, event) {
+    if (event) event.stopPropagation();
+    const live = state.extra.liveness || {};
+    const callback = state.extra.callback || {};
+    const daycall = numeric(callback.daycallnum ?? live.daycall);
+    const remaining = Math.max(0, 3 - daycall);
+    const friend = arrayFrom(state.extra.callback || {}, ["canbecall"])[index];
+    if (!friend || !scalar(friend.uin)) {
+      showToast("好友信息无效");
+      return;
+    }
+    if (remaining <= 0) {
+      showToast(`今日回流召回次数已用完（${daycall}/3）`);
+      return;
+    }
+    if (!(await appConfirm(
+      `确认召回好友 ${display(friend.nickname || friend.name || friend.uin)} 吗？`,
+      "回流好友召回"
+    ))) return;
+    try {
+      await runAction(
+        `/cgi-bin/petpk?cmd=callback&subtype=4&opuin=${encodeQuery(friend.uin)}`,
+        "回流好友已召回"
+      );
+    } catch (error) {
+      showToast(error && error.message ? error.message : "回流好友召回失败");
+    }
+  }
+
+  async function executeCalendarBatch(requests, successText) {
+    let completed = 0;
+    let lastMessage = "";
+    for (const request of requests) {
+      try {
+        const response = parseResponse(await fetchText(request));
+        const result = scalar(response.result);
+        lastMessage = cleanText(response.msg);
+        if (result !== "0") break;
+        completed += 1;
+      } catch (error) {
+        lastMessage = error && error.message ? error.message : "操作失败";
+        break;
+      }
+    }
+    if (completed > 0) {
+      await refreshMainCurrency();
+      await loadPanel();
+    }
+    showToast(lastMessage || `${successText}：完成 ${completed} 项`);
+    return completed;
+  }
+
+  async function calendarRecallAllFriends(event) {
+    if (event) event.stopPropagation();
+    const live = state.extra.liveness || {};
+    const callback = state.extra.callback || {};
+    const remaining = Math.max(0, 3 - numeric(callback.daycallnum ?? live.daycall));
+    const friend = arrayFrom(state.extra.callback || {}, ["canbecall"])[0];
+    if (!friend || remaining <= 0 || !scalar(friend.uin)) {
+      showToast("当前没有可用的召回次数");
+      return;
+    }
+    if (!(await appConfirm(
+      `确认召回该好友 ${remaining} 次并消耗今日剩余次数吗？`,
+      "一键召回回流好友"
+    ))) return;
+    const requests = Array.from({ length: remaining }, () =>
+      `/cgi-bin/petpk?cmd=callback&subtype=4&opuin=${encodeQuery(friend.uin)}`
+    );
+    try {
+      await executeCalendarBatch(requests, "回流好友召回完成");
+    } catch (error) {
+      showToast(error && error.message ? error.message : "回流好友召回失败");
+    }
+  }
+
+  async function calendarClaimActivityGift(id, event) {
+    if (event) event.stopPropagation();
+    const data = state.extra.liveness || {};
+    const threshold = { 1: 20, 2: 50, 3: 80, 4: 115 }[id] || 0;
+    const liveness = numeric(scalar(data.liveness).split("/")[0]);
+    const mark = scalar(data.giftmarkseq);
+    if (mark.length !== 32) {
+      showToast("活跃礼包状态读取异常，请刷新后重试");
+      return;
+    }
+    if (mark.charAt(id) === "1") {
+      showToast("该活跃礼包今日已经领取");
+      return;
+    }
+    if (liveness < threshold) {
+      showToast(`当前活跃度 ${liveness}，还需 ${threshold - liveness} 点`);
+      return;
+    }
+    if (!(await appConfirm(`确认领取 ${id} 号活跃礼包吗？`, "领取活跃礼包"))) return;
+    try {
+      await runAction(
+        `/cgi-bin/petpk?cmd=liveness&giftbagid=${encodeQuery(id)}&action=1`,
+        "活跃礼包领取成功"
+      );
+    } catch (error) {
+      showToast(error && error.message ? error.message : "活跃礼包领取失败");
+    }
+  }
+
+  async function calendarClaimWeekGift(index, event) {
+    if (event) event.stopPropagation();
+    const item = arrayFrom(state.extra.weekGift || {}, ["package_list"])[index];
+    if (!item) {
+      showToast("周周礼包数据读取失败，请刷新后重试");
+      return;
+    }
+    if (scalar(item.isawarded) !== "0" || scalar(item.id) === "") {
+      showToast("该周周礼包当前不可领取");
+      return;
+    }
+    if (!(await appConfirm("确认领取该周周礼包吗？", "周周礼包"))) return;
+    try {
+      await runAction(
+        `/cgi-bin/petpk?cmd=weekgiftbag&sub=1&id=${encodeQuery(item.id)}`,
+        "周周礼包领取成功"
+      );
+    } catch (error) {
+      showToast(error && error.message ? error.message : "周周礼包领取失败");
+    }
+  }
+
+  async function calendarClaimFactionGift(event) {
+    if (event) event.stopPropagation();
+    if (!(await appConfirm("确认领取帮派总活跃礼包吗？", "帮派福利"))) return;
+    try {
+      await runAction("/cgi-bin/petpk?cmd=factionOp&subtype=4", "帮派礼包领取完成");
+    } catch (error) {
+      showToast(error && error.message ? error.message : "帮派礼包领取失败");
+    }
+  }
+
+  async function calendarReloadFeature(feature, event) {
+    if (event) event.stopPropagation();
+    const endpoints = {
+      callback: "/cgi-bin/petpk?cmd=callback&subtype=3",
+      dailyGift: "/cgi-bin/petpk?cmd=dailygift",
+      liveness: "/cgi-bin/petpk?cmd=liveness",
+      weekGift: "/cgi-bin/petpk?cmd=weekgiftbag&sub=0"
+    };
+    const path = endpoints[feature];
+    if (!path) return;
+    showToast("正在重新查询");
+    state.extra[feature] = await requestFeatureData(path, feature === "weekGift" ? ["0", "-2"] : ["0"]);
+    if (state.panel === "calendar") renderCalendar(state.data);
+  }
+
+  function calendarOpenExchange(index, event) {
+    if (event) event.stopPropagation();
+    const data = state.extra.exchange || {};
+    const item = arrayFrom(data, ["items"])[index];
+    if (!item) {
+      showToast("兑换商品信息无效");
+      return;
+    }
+    const values = data.values && typeof data.values === "object" ? data.values : {};
+    const score = display(values["8"] || data.score, "0");
+    const fields = flattenScalars(item).filter(([key]) =>
+      !["name", "desc", "description", "type", "id"].includes(key)
+    ).slice(0, 12);
+    openDetailLayer(`兑换 · ${display(item.name, "商品")}`);
+    detailBody.innerHTML = `<div class="detail-desc">
+      当前兑换积分 ${escapeHtml(score)}。兑换次数由服务器按商品规则结算。
+    </div>
+    ${fields.length ? `<div class="detail-fields">${fields.map(([key, value]) =>
+      `<div class="detail-field"><b>${escapeHtml(prettyKey(key))}</b>
+        <span>${escapeHtml(cleanText(value))}</span></div>`
+    ).join("")}</div>` : ""}
+    <div class="purchase-form">
+      <div class="purchase-row">
+        <label for="calendarExchangeTimes">兑换数量</label>
+        <input class="quantity-input" id="calendarExchangeTimes" type="number"
+          min="1" max="9999" value="1" inputmode="numeric">
+      </div>
+    </div>
+    <div class="button-row">
+      <button type="button" class="primary-action"
+        onclick="calendarConfirmExchange(${index})">确认兑换</button>
+      <button type="button" class="action-button secondary"
+        onclick="closeDetail(null, true)">取消</button>
+    </div>`;
+  }
+
+  async function calendarConfirmExchange(index) {
+    const data = state.extra.exchange || {};
+    const item = arrayFrom(data, ["items"])[index];
+    if (!item || !scalar(item.type || item.id)) {
+      showToast("兑换商品信息无效");
+      return;
+    }
+    const input = document.getElementById("calendarExchangeTimes");
+    const times = Math.max(1, Math.min(9999, Math.floor(Number(input && input.value) || 1)));
+    if (!(await appConfirm(
+      `确认兑换《${display(item.name, "该商品")}》${times} 次吗？`,
+      "积分兑换"
+    ))) return;
+    try {
+      await runAction(
+        `/cgi-bin/petpk?cmd=exchange&subtype=2&type=${encodeQuery(item.type || item.id)}`
+        + `&times=${times}`,
+        "兑换成功"
+      );
+    } catch (error) {
+      showToast(error && error.message ? error.message : "兑换失败");
+    }
+  }
+
+  async function claimTask(index, event) {
+    if (event) event.stopPropagation();
+    const row = state.rows[index];
+    if (!row || scalar(row.status) !== "3" || !scalar(row.id)) {
+      showToast("该任务当前不可领取");
+      return;
+    }
+    if (!(await appConfirm(`确认领取任务《${taskName(row, index)}》的奖励吗？`, "任务奖励"))) {
+      return;
+    }
+    try {
+      await runAction(
+        `/cgi-bin/petpk?cmd=task&sub=4&id=${encodeQuery(row.id)}`,
+        "任务奖励领取成功"
+      );
+    } catch (error) {
+      showToast(error && error.message ? error.message : "任务奖励领取失败");
+    }
+  }
+
+  async function claimAllTasks() {
+    const rows = state.rows.filter(item =>
+      scalar(item.status) === "3" && scalar(item.id) !== ""
+    );
+    if (!rows.length) {
+      showToast("当前没有可领取的任务奖励");
+      return;
+    }
+    if (!(await appConfirm(
+      `确认一键领取 ${rows.length} 项任务奖励吗？`,
+      "一键领取任务"
+    ))) return;
+    const requests = rows.map(row =>
+      `/cgi-bin/petpk?cmd=task&sub=4&id=${encodeQuery(row.id)}`
+    );
+    try {
+      await executeCalendarBatch(requests, "任务奖励领取完成");
+    } catch (error) {
+      showToast(error && error.message ? error.message : "批量领取任务奖励失败");
+    }
+  }
+
+  function openTaskDetail(index, event) {
+    if (event) event.stopPropagation();
+    const row = state.rows[index];
+    if (!row) return;
+    const status = taskStatusInfo(row.status);
+    const fields = flattenScalars(row).filter(([key]) =>
+      ![
+        "name", "title", "taskname", "task_name", "missionname",
+        "desc", "description", "taskdesc", "task_desc", "content", "tips"
+      ].includes(key)
+    ).slice(0, 30);
+    openDetailLayer(taskName(row, index));
+    detailBody.innerHTML = `<div class="detail-hero">
+      <div class="icon-box"><span class="icon-fallback">任</span></div>
+      <div>
+        <div class="item-name" style="font-size:17px">${escapeHtml(taskName(row, index))}</div>
+        <div class="item-meta">${escapeHtml(taskDescription(row) || "完成任务条件后可领取奖励。")}</div>
+        <div class="price-row"><span class="tag ${status.className}">${escapeHtml(status.label)}</span></div>
+      </div>
+    </div>
+    <div class="detail-fields">${fields.map(([key, value]) =>
+      `<div class="detail-field"><b>${escapeHtml(prettyKey(key))}</b>
+        <span>${escapeHtml(cleanText(value))}</span></div>`
+    ).join("") || '<div class="inline-empty">该任务没有更多字段</div>'}</div>
+    <div class="button-row">
+      ${status.claimable ? `<button type="button" class="primary-action"
+        onclick="claimTask(${index}, event)">领取奖励</button>` : ""}
+      <button type="button" class="action-button secondary"
+        onclick="closeDetail(null, true)">关闭</button>
+    </div>`;
+  }
+
   function localMenuCard(title, description, action) {
-    return `<button type="button" class="item-card" ${action}>
+    return `<button type="button" class="item-card local-menu-card" ${action}>
       <div class="icon-box"><span class="icon-fallback">${escapeHtml(title.slice(0, 1))}</span></div>
       <div class="item-copy">
         <div class="item-name">${escapeHtml(title)}</div>
@@ -1894,7 +3310,7 @@
       ].join("");
       content.innerHTML = `<div class="inline-empty" style="margin-bottom:8px">
         先选择具体玩法，不会因为误点“论剑”直接发起挑战或消耗次数。
-      </div><div class="card-grid">${cards}</div>`;
+      </div><div class="local-menu-grid">${cards}</div>`;
       return;
     }
     const activityCards = [
@@ -1925,9 +3341,9 @@
       `onclick="openDynamicPanel('${escapeHtml(title)}', '${escapeHtml(path)}')"`
     )).join("");
     content.innerHTML = `<div class="section-title">活动与特殊购买</div>
-      <div class="card-grid">${activityCards}</div>
+      <div class="local-menu-grid">${activityCards}</div>
       <div class="section-title" style="margin-top:9px">副本</div>
-      <div class="card-grid">${dungeonCards}</div>`;
+      <div class="local-menu-grid">${dungeonCards}</div>`;
   }
 
   function openDynamicPanel(titleText, path) {
@@ -1951,8 +3367,9 @@
       ))
     ).slice(0, 30);
     content.innerHTML = `<div class="section-title">${escapeHtml(state.dynamicTitle)}</div>
-      <div class="summary-grid">${fields.map(([key, value]) =>
-        statCard(prettyKey(key), value)
+      ${data.msg ? `<div class="inline-empty" style="margin-bottom:8px">${escapeHtml(cleanText(data.msg))}</div>` : ""}
+      <div class="dynamic-fields">${fields.map(([key, value]) =>
+        `<div class="dynamic-field"><b>${escapeHtml(prettyKey(key))}</b><span>${escapeHtml(value)}</span></div>`
       ).join("") || '<div class="inline-empty">该功能暂未返回可显示数据</div>'}</div>`;
   }
 
@@ -1993,10 +3410,10 @@
     }
     if (options.avatar) {
       const faceId = scalar(row.faceid);
-      if (faceId) return `${HEAD_BASE}${faceId}.png`;
+      if (faceId && faceId !== "0") return `${HEAD_BASE}${faceId}.png`;
       const uin = numeric(row.uin);
       if (uin > 0 && uin < 500) return `${IMAGE_BASE}npc/npcs0${uin}.jpg`;
-      return "";
+      return uin > 0 ? `https://q1.qlogo.cn/g?b=qq&nk=${encodeQuery(uin)}&s=100` : "";
     }
     if (state.panel === "upgrade") {
       const level = numeric(row.level || row.weapon_level || row.awaken_level);
@@ -2462,7 +3879,11 @@
         </div>`
       : "";
     const economy = upgradeEconomy || mercenaryEconomy;
-    const listClass = state.panel === "ranking" ? "ranking-list" : "card-grid";
+    const listClass = state.panel === "ranking"
+      ? "ranking-list"
+      : state.panel === "mercenary"
+        ? "mercenary-list"
+        : "card-grid";
     content.innerHTML = `${economy}${sectionName ? `<div class="section-title">${escapeHtml(sectionName)}</div>` : ""}
       <div class="${listClass}">${cards}</div>
       ${pageCount > 1 ? paginationMarkup(pageCount) : ""}`;
@@ -2589,7 +4010,7 @@
   }
 
   function mercenaryAvatar(row) {
-    const stage = numeric(row.advanced) > 0 ? "advanced" : "normal";
+    const stage = numeric(row.power) >= 95 ? 2 : 1;
     return `${IMAGE_BASE}mercenary/avatar/${stage}/big/${encodeQuery(row.id)}.jpg`;
   }
 
@@ -2816,7 +4237,7 @@
       <span class="rank-number">${escapeHtml(medal)}</span>
       <span class="rank-avatar">
         <span class="icon-fallback">${escapeHtml(name.slice(0, 1))}</span>
-        ${imageTag(avatar, name)}
+        ${imageTag(avatar, name, "", true)}
       </span>
       <span class="rank-main">
         <span class="rank-name">${escapeHtml(name)}</span>
@@ -2908,46 +4329,306 @@
   }
 
   function renderMeridian(data) {
-    const attributes = arrayFrom(data, ["intf_effect"]);
-    const attributeHtml = attributes.slice(0, 16).map(item => {
-      if (typeof item !== "object") return `<div class="status-chip">${escapeHtml(item)}</div>`;
-      const label = scalar(item.name || item.title || item.type || item.desc);
-      const value = scalar(item.value || item.effect || item.num);
-      return `<div class="status-chip"><b>${escapeHtml(label)}</b>${escapeHtml(value)}</div>`;
-    }).join("");
+    const powers = arrayFrom(data, ["intf_array"]);
+    const effectHtml = arrayFrom(data, ["intf_effect"])
+      .slice(0, 12)
+      .map(item => {
+        if (typeof item !== "object") {
+          return `<div class="status-chip">${escapeHtml(item)}</div>`;
+        }
+        return `<div class="status-chip"><b>${escapeHtml(meridianAttributeName(item.attr_type))}</b>
+          ${escapeHtml(meridianAttributeValue(item.attr_type, item.attr_value))}</div>`;
+      }).join("");
     const nodes = state.rows.map((row, index) => {
+      const occupied = scalar(row.intfid) !== "" && scalar(row.intfid) !== "0";
       const current = numeric(row.cur_cult);
       const min = numeric(row.min_cult);
       const max = numeric(row.max_cult);
-      const progress = max > min ? Math.max(0, Math.min(100, (current - min) / (max - min) * 100)) : 0;
-      const effects = arrayFrom(row, ["intf_attr_array", "upgrade_attr_array"])
-        .slice(0, 3)
-        .map(item => typeof item === "object" ? scalar(item.desc || item.name) : scalar(item))
-        .filter(Boolean)
-        .join(" · ");
-      return `<button type="button" class="item-card meridian-node" onclick="openDetail(${index})">
-        <div class="icon-box"><span class="icon-fallback">脉</span></div>
+      const progress = max > min
+        ? Math.max(0, Math.min(100, (current - min) / (max - min) * 100))
+        : 0;
+      const icon = occupied
+        ? iconMarkup(row, { url: meridianImage(row, false), label: scalar(row.intf_name) })
+        : '<div class="icon-box"><span class="icon-fallback">脉</span></div>';
+      const title = occupied
+        ? scalar(row.intf_name) || scalar(row.merid_name) || "已注入内力"
+        : scalar(row.merid_name) || "经脉槽位";
+      const subtitle = occupied
+        ? `${meridianTypeName(row.type)} · ${scalar(row.level) || "0"}级 · ${current}/${max}`
+        : "空槽位，可注入丹田内力";
+      const attrs = meridianAttributes(row);
+      return `<article class="item-card meridian-node">
+        ${icon}
         <div class="item-copy">
-          <div class="item-name">${escapeHtml(display(row.merid_name || row.intf_name || row.name, "经脉节点"))}</div>
-          <div class="item-meta">${escapeHtml(effects || display(row.intf_effect, "等待注入内力"))}</div>
+          <div class="item-name">${escapeHtml(title)}</div>
+          <div class="item-meta">${escapeHtml(subtitle)}</div>
           <div class="progress-line"><span style="width:${progress}%"></span></div>
-          <div class="item-foot"><span>${escapeHtml(display(row.level, "0"))} 级</span><span>${escapeHtml(`${current}/${max}`)}</span></div>
+          <div class="item-meta">${escapeHtml(attrs || scalar(row.merid_name))}</div>
+          <div class="card-actions">
+            <button type="button" class="action-button" onclick="openMeridianInject(${index}, event)">
+              ${occupied ? "替换内力" : "注入内力"}
+            </button>
+            ${occupied ? `<button type="button" class="action-button secondary"
+              onclick="removeMeridian(${index}, event)">摘除</button>` : ""}
+          </div>
         </div>
+      </article>`;
+    }).join("");
+    const powersHtml = powers.map((power, index) => {
+      const current = numeric(power.cur_cult);
+      const min = numeric(power.min_cult);
+      const max = numeric(power.max_cult);
+      const progress = max > min
+        ? Math.max(0, Math.min(100, (current - min) / (max - min) * 100))
+        : 0;
+      return `<article class="item-card meridian-power">
+        ${iconMarkup(power, { url: meridianImage(power, true), label: scalar(power.intf_name) })}
+        <div class="item-copy">
+          <div class="item-name">${escapeHtml(display(power.intf_name, "丹田内力"))}</div>
+          <div class="item-meta">${escapeHtml(meridianTypeName(power.intf_type))} ·
+            ${escapeHtml(display(power.level, "0"))}级 · 修为 ${escapeHtml(current)}</div>
+          <div class="progress-line"><span style="width:${progress}%"></span></div>
+          <div class="item-meta">${escapeHtml(meridianAttributes(power) || "暂无属性")}</div>
+          <div class="card-actions">
+            <button type="button" class="action-button" onclick="openMeridianInjectTarget(${index}, event)">注入经脉</button>
+            <button type="button" class="action-button secondary" onclick="openMeridianMerge(${index}, event)">选择合并</button>
+          </div>
+        </div>
+      </article>`;
+    }).join("");
+    const unlocked = Math.max(0, numeric(data.slot_num));
+    const lockedSlots = Array.from({ length: Math.max(0, 20 - unlocked) }, (_, offset) => {
+      const index = unlocked + offset;
+      return `<button type="button" class="meridian-slot-empty" onclick="checkMeridianSlotUnlock(${index}, ${offset})">
+        未解锁存储位 ${index + 1}<br>点按查询费用
       </button>`;
     }).join("");
     content.innerHTML = `<div class="meridian-summary">
       ${statCard("经脉战斗力", divided(data.combat))}
-      ${statCard("经脉槽位", data.slot_num)}
-      ${statCard("已激活节点", state.rows.length)}
+      ${statCard("丹田容量", `${powers.length}/${unlocked || powers.length}`)}
+      ${statCard("经脉槽位", state.rows.length)}
     </div>
-    ${attributeHtml ? `<div class="frame" style="padding:7px"><div class="status-list">${attributeHtml}</div></div>` : ""}
-    <div class="section-title" style="margin-top:8px">经脉节点</div>
-    <div class="card-grid">${nodes || '<div class="empty">暂无经脉数据</div>'}</div>`;
-    content.innerHTML += `<div class="button-row">
-      <button type="button" class="action-button" onclick="mergeMeridian()">一键合并内力</button>
+    ${effectHtml ? `<div class="meridian-frame"><div class="status-list">${effectHtml}</div></div>` : ""}
+    <div class="section-title" style="margin-top:9px">经脉槽位</div>
+    <div class="meridian-section-note">选择内力后可替换已有内力；摘除会把内力放回丹田。</div>
+    <div class="card-grid">${nodes || '<div class="empty">暂无经脉数据</div>'}</div>
+    <div class="section-title" style="margin-top:10px">丹田内力</div>
+    <div class="meridian-section-note">“选择合并”会让服务器按等级与品质规则决定保留结果。</div>
+    <div class="card-grid">${powersHtml || '<div class="empty">丹田中没有可注入的内力</div>'}</div>
+    ${lockedSlots ? `<div class="section-title" style="margin-top:10px">扩展存储位</div>
+      <div class="card-grid">${lockedSlots}</div>` : ""}
+    <div class="button-row">
+      <button type="button" class="action-button" onclick="mergeMeridian()">一键合并丹田内力</button>
       <button type="button" class="action-button secondary" onclick="reloadPanel()">刷新经脉</button>
     </div>`;
-    countLabel.textContent = `${state.rows.length} 个节点`;
+    countLabel.textContent = `${state.rows.length} 个槽位 · ${powers.length} 个内力`;
+  }
+
+  function meridianTypeName(value) {
+    return ["未知", "阳", "阴", "阳/阴"][numeric(value)] || "未知";
+  }
+
+  function meridianAttributeName(value) {
+    const names = {
+      1: "命中", 2: "闪避", 3: "暴击几率", 4: "暴击伤害", 5: "抗暴几率",
+      6: "抗暴伤害", 7: "技能伤害", 8: "技能减伤", 9: "大型武器伤害",
+      10: "大型武器减伤", 11: "中型武器伤害", 12: "中型武器减伤",
+      13: "小型武器伤害", 14: "小型武器减伤", 15: "生命", 16: "力量",
+      17: "速度", 18: "敏捷", 32: "技能穿透", 33: "大型武器穿透",
+      34: "中型武器穿透", 35: "小型武器穿透", 36: "空手伤害", 37: "空手减伤"
+    };
+    return names[numeric(value)] || `属性 ${scalar(value)}`;
+  }
+
+  function meridianAttributeValue(type, value) {
+    const typeId = numeric(type);
+    const raw = numeric(value);
+    return typeId <= 6 || (typeId >= 20 && typeId < 38) || typeId > 100
+      ? `${raw / 10}%`
+      : String(raw);
+  }
+
+  function meridianAttributes(row) {
+    return arrayFrom(row, ["intf_attr_array"])
+      .slice(0, 4)
+      .map(item => `${meridianAttributeName(item.attr_type)} +${meridianAttributeValue(item.attr_type, item.attr_value)}`)
+      .join(" · ");
+  }
+
+  function meridianImage(row, available) {
+    const level = numeric(row.level);
+    const quality = level >= 9 ? 4 : level >= 7 ? 3 : level >= 4 ? 2 : 1;
+    const size = available ? "b" : "s";
+    const id = scalar(row.intfid);
+    return id && id !== "0"
+      ? `${IMAGE_BASE}jinmai/${size}/l${quality}/${encodeQuery(id)}.png`
+      : "";
+  }
+
+  function openMeridianInjectTarget(powerIndex, event) {
+    if (event) event.stopPropagation();
+    openDetailLayer("注入经脉");
+    const slots = state.rows.map((slot, index) => {
+      const occupied = scalar(slot.intfid) !== "" && scalar(slot.intfid) !== "0";
+      return `<option value="${index}">${escapeHtml(slot.merid_name || `槽位 ${index + 1}`)}${
+        occupied ? `（当前：${escapeHtml(slot.intf_name || "已有内力")}）` : "（空）"
+      }</option>`;
+    }).join("");
+    detailBody.innerHTML = `<div class="inline-empty">选择要注入的经脉槽位。若槽位已有内力，会被替换并回到丹田。</div>
+      <select class="meridian-target-select" id="meridianSlotSelect">${slots}</select>
+      <div class="button-row">
+        <button type="button" class="primary-action" onclick="injectMeridianIntoSlot(${powerIndex})">确认注入</button>
+        <button type="button" class="action-button secondary" onclick="closeDetail(null, true)">取消</button>
+      </div>`;
+  }
+
+  function openMeridianInject(slotIndex, event) {
+    if (event) event.stopPropagation();
+    const powers = arrayFrom(state.data, ["intf_array"]);
+    if (!powers.length) {
+      showToast("丹田中没有可注入的内力");
+      return;
+    }
+    openDetailLayer("选择丹田内力");
+    const options = powers.map((power, index) =>
+      `<option value="${index}">${escapeHtml(power.intf_name || "内力")} · ${
+        escapeHtml(meridianTypeName(power.intf_type))
+      } · ${escapeHtml(display(power.level, "0"))}级</option>`
+    ).join("");
+    detailBody.innerHTML = `<div class="inline-empty">选择要注入“${escapeHtml(
+      state.rows[slotIndex] && state.rows[slotIndex].merid_name || "当前槽位"
+    )}”的内力。</div>
+      <select class="meridian-target-select" id="meridianPowerSelect">${options}</select>
+      <div class="button-row">
+        <button type="button" class="primary-action" onclick="injectMeridianPower(${slotIndex})">确认替换</button>
+        <button type="button" class="action-button secondary" onclick="closeDetail(null, true)">取消</button>
+      </div>`;
+  }
+
+  async function injectMeridianIntoSlot(powerIndex) {
+    const select = document.getElementById("meridianSlotSelect");
+    const slotIndex = numeric(select && select.value);
+    await injectMeridianPower(slotIndex, powerIndex);
+  }
+
+  async function injectMeridianPower(slotIndex, explicitPowerIndex = -1) {
+    const slot = state.rows[slotIndex];
+    const powers = arrayFrom(state.data, ["intf_array"]);
+    let powerIndex = explicitPowerIndex;
+    if (powerIndex < 0) {
+      const select = document.getElementById("meridianPowerSelect");
+      powerIndex = numeric(select && select.value);
+    }
+    const power = powers[powerIndex];
+    if (!slot || !power) return;
+    const occupied = scalar(slot.intfid) !== "" && scalar(slot.intfid) !== "0";
+    if (!(await appConfirm(
+      occupied
+        ? `确认用“${power.intf_name}”替换“${slot.intf_name}”吗？`
+        : `确认把“${power.intf_name}”注入经脉槽位吗？`,
+      "经脉注入"
+    ))) return;
+    try {
+      await runAction(
+        `/cgi-bin/petpk?cmd=intfmerid&sub=8&merid=${encodeQuery(slot.id)}`
+        + `&id=${encodeQuery(power.intfid)}&idx=${encodeQuery(powerIndex)}`
+        + `&cult=${encodeQuery(power.cur_cult)}`,
+        occupied ? "内力替换完成" : "内力注入完成"
+      );
+    } catch (error) {
+      showToast(error && error.message ? error.message : "经脉注入失败");
+    }
+  }
+
+  async function removeMeridian(slotIndex, event) {
+    if (event) event.stopPropagation();
+    const slot = state.rows[slotIndex];
+    if (!slot) return;
+    if (!(await appConfirm(`确认摘除“${slot.intf_name || "当前内力"}”并放回丹田吗？`, "摘除内力"))) return;
+    try {
+      await runAction(
+        `/cgi-bin/petpk?cmd=intfmerid&sub=9&merid=${encodeQuery(slot.id)}`,
+        "内力已摘除"
+      );
+    } catch (error) {
+      showToast(error && error.message ? error.message : "摘除失败");
+    }
+  }
+
+  function openMeridianMerge(sourceIndex, event) {
+    if (event) event.stopPropagation();
+    const powers = arrayFrom(state.data, ["intf_array"]);
+    const source = powers[sourceIndex];
+    if (!source || powers.length < 2) {
+      showToast("至少需要两个丹田内力才能合并");
+      return;
+    }
+    openDetailLayer("选择合并目标");
+    const options = powers.map((power, index) => index === sourceIndex ? "" :
+      `<option value="${index}">${escapeHtml(power.intf_name || "内力")} · ${
+        escapeHtml(display(power.level, "0"))
+      }级 · 修为 ${escapeHtml(display(power.cur_cult, "0"))}</option>`
+    ).join("");
+    detailBody.innerHTML = `<div class="inline-empty">
+      将“${escapeHtml(source.intf_name || "当前内力")}”作为被吸收内力。服务器会按等级和品质决定最终保留结果。
+    </div>
+    <select class="meridian-target-select" id="meridianMergeTarget">${options}</select>
+    <div class="button-row">
+      <button type="button" class="primary-action" onclick="mergeMeridianPowers(${sourceIndex})">确认合并</button>
+      <button type="button" class="action-button secondary" onclick="closeDetail(null, true)">取消</button>
+    </div>`;
+  }
+
+  async function mergeMeridianPowers(sourceIndex) {
+    const powers = arrayFrom(state.data, ["intf_array"]);
+    const select = document.getElementById("meridianMergeTarget");
+    const targetIndex = numeric(select && select.value);
+    const target = powers[targetIndex];
+    const source = powers[sourceIndex];
+    if (!target || !source) return;
+    if (!(await appConfirm(
+      `确认让“${target.intf_name}”吸收“${source.intf_name}”吗？`,
+      "合并内力"
+    ))) return;
+    try {
+      await runAction(
+        `/cgi-bin/petpk?cmd=intfmerid&sub=1&id=${encodeQuery(target.intfid)}`
+        + `&cult=${encodeQuery(target.cur_cult)}&idx=${encodeQuery(targetIndex)}`
+        + `&beid=${encodeQuery(source.intfid)}&beidx=${encodeQuery(sourceIndex)}`
+        + `&becult=${encodeQuery(source.cur_cult)}`,
+        "内力合并完成"
+      );
+    } catch (error) {
+      showToast(error && error.message ? error.message : "内力合并失败");
+    }
+  }
+
+  async function checkMeridianSlotUnlock(slotIndex, lockedIndex) {
+    try {
+      const quote = parseResponse(await fetchText(
+        `/cgi-bin/petpk?cmd=intfmerid&sub=11&slot_idx=${encodeQuery(slotIndex)}`
+      ));
+      if (scalar(quote.result) !== "0") {
+        showToast(cleanText(quote.msg) || "无法查询该存储位");
+        return;
+      }
+      const cost = display(quote.cost || quote.doudou || "0", "0");
+      if (!(await appConfirm(
+        `开启第 ${lockedIndex + 1} 个扩展存储位需要 ${cost} 斗豆，确认继续吗？`,
+        "解锁丹田存储位"
+      ))) return;
+      await runAction(
+        `/cgi-bin/petpk?cmd=intfmerid&sub=10&slot_idx=${encodeQuery(slotIndex)}`,
+        "存储位解锁成功"
+      );
+    } catch (error) {
+      showToast(error && error.message ? error.message : "解锁存储位失败");
+    }
+  }
+
+  function openDetailLayer(titleText) {
+    detailTitle.textContent = titleText;
+    detailLayer.classList.remove("hidden");
   }
 
   function renderTower(data) {
@@ -2956,41 +4637,56 @@
     const attrHtml = flattenScalars(attrs.slice(0, 12)).map(([key, value]) =>
       `<div class="status-chip"><b>${escapeHtml(prettyKey(key))}</b>${escapeHtml(value)}</div>`
     ).join("");
-    content.innerHTML = `<div class="summary-grid">
-      ${statCard("当前层数", data.cur_layer)}
-      ${statCard("本周剩余", `${display(data.week_left_times, "0")}/${display(data.week_max_times, "0")}`)}
-      ${statCard("今日剩余", data.day_left_times)}
-      ${statCard("当前积分", data.cur_score)}
-      ${statCard("最高层数", data.max_layer)}
-      ${statCard("战斗力", data.power_show || divided(data.power))}
+    const autoFight = String(data.is_auto_fight) === "1";
+    const autoDeduct = String(data.is_auto_deduct) === "1";
+    content.innerHTML = `<div class="tower-hero">
+      <section class="tower-panel">
+        <h2>第 ${escapeHtml(display(data.cur_layer, "0"))} 层</h2>
+        <p>最高 ${escapeHtml(display(data.max_layer, "0"))} 层 · 当前积分
+          ${escapeHtml(display(data.cur_score, "0"))}</p>
+        <div class="tower-metrics">
+          <div class="tower-metric"><b>今日剩余</b><span>${escapeHtml(display(data.day_left_times, "0"))}</span></div>
+          <div class="tower-metric"><b>本周剩余</b><span>${escapeHtml(display(data.week_left_times, "0"))}/${escapeHtml(display(data.week_max_times, "0"))}</span></div>
+          <div class="tower-metric"><b>复活次数</b><span>${escapeHtml(display(data.left_revive_times, "0"))}</span></div>
+          <div class="tower-metric"><b>战斗力</b><span>${escapeHtml(data.power_show || divided(data.power))}</span></div>
+        </div>
+      </section>
+      <section class="tower-panel">
+        <p>下一场对手</p>
+        <h2>${escapeHtml(display(data.npc_name, "未知对手"))}</h2>
+        <p>等级 ${escapeHtml(display(data.npc_level, "-"))} ·
+          上次结果 ${escapeHtml(display(data.last_fight_result, "-"))}</p>
+        <div class="tower-metrics" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+          <div class="tower-metric"><b>自动挑战</b><span>${autoFight ? "开" : "关"}</span></div>
+          <div class="tower-metric"><b>属性药</b><span>${autoDeduct ? "开" : "关"}</span></div>
+        </div>
+      </section>
     </div>
-    <div class="section-title" style="margin-top:8px">下一场对手</div>
-    <div class="frame">
-      <div class="summary-grid">
-        ${statCard("对手", data.npc_name)}
-        ${statCard("对手等级", data.npc_level)}
-        ${statCard("自动挑战", String(data.is_auto_fight) === "1" ? "已开启" : "未开启")}
-        ${statCard("复活次数", data.left_revive_times)}
-        ${statCard("技能数量", data.towerspellnum)}
-        ${statCard("上次结果", data.last_fight_result)}
+    <div class="button-row">
+      <button type="button" class="primary-action"
+        onclick="startTowerFight()">${numeric(data.status) === 0 ? "开始挑战" : "挑战下一层"}</button>
+      <button type="button" class="action-button secondary"
+        onclick="towerAction(10, '自动挑战斗神塔')">${autoFight ? "关闭自动挑战" : "开启自动挑战"}</button>
+      <button type="button" class="action-button secondary"
+        onclick="towerAction(${autoDeduct ? 9 : 8},
+          '${autoDeduct ? "关闭属性药消耗" : "开启属性药消耗"}')">
+        ${autoDeduct ? "关闭属性药" : "开启属性药"}
+      </button>
+      <button type="button" class="action-button secondary" onclick="reloadPanel()">刷新状态</button>
+    </div>
+    <details class="tower-advanced">
+      <summary>扩展状态与技能资料</summary>
+      <div>
+        ${skill.name ? `<div class="item-meta" style="margin-bottom:6px">
+          <span class="tag blue">${escapeHtml(skill.name)}</span>
+          ${escapeHtml(cleanText(skill.desc || ""))}</div>` : ""}
+        <div class="summary-grid">
+          ${statCard("技能数量", data.towerspellnum)}
+          ${statCard("本周上限", data.week_max_times)}
+        </div>
+        ${attrHtml ? `<div class="status-list">${attrHtml}</div>` : '<div class="inline-empty">暂无额外状态</div>'}
       </div>
-      ${skill.name ? `<div class="item-meta" style="margin-top:7px">
-        <span class="tag blue">${escapeHtml(skill.name)}</span>
-        ${escapeHtml(cleanText(skill.desc || ""))}</div>` : ""}
-      ${attrHtml ? `<div class="status-list">${attrHtml}</div>` : ""}
-      <div class="button-row">
-        <button type="button" class="action-button"
-          onclick="startTowerFight()">${numeric(data.status) === 0 ? "开始挑战" : "挑战下一层"}</button>
-        <button type="button" class="action-button"
-          onclick="towerAction(10, '自动挑战斗神塔')">自动挑战</button>
-        <button type="button" class="action-button secondary"
-          onclick="towerAction(${scalar(data.is_auto_deduct) === "1" ? 9 : 8},
-            '${scalar(data.is_auto_deduct) === "1" ? "关闭属性药消耗" : "开启属性药消耗"}')">
-          ${scalar(data.is_auto_deduct) === "1" ? "关闭属性药" : "开启属性药"}
-        </button>
-        <button type="button" class="action-button secondary" onclick="reloadPanel()">刷新状态</button>
-      </div>
-    </div>`;
+    </details>`;
     countLabel.textContent = "斗神塔";
   }
 
@@ -3458,7 +5154,7 @@
     if (!(await appConfirm(message, "佣兵操作"))) return;
     try {
       await runAction(
-        `/cgi-bin/petpk?cmd=newmercenary&sub=${encodeQuery(subtype)}`
+        `/cgi-bin/petpk?cmd=mercenary&sub=${encodeQuery(subtype)}`
         + `&id=${encodeQuery(row.id)}&get_time=${encodeQuery(row.get_time || "")}${extra}`,
         "佣兵操作完成"
       );
@@ -3690,9 +5386,8 @@
         [path]
       ));
       if (scalar(response.result) === "0") {
-        refreshMainCurrency();
         showToast("战斗数据已载入，正在返回主画面");
-        setTimeout(() => DldPanel.close(), 180);
+        return;
       } else {
         showToast(cleanText(response.msg) || "战斗未能开始");
       }
@@ -4053,7 +5748,22 @@
     }
   });
 
-  setTimeout(loadPanel, 30);
+  async function initializePanel() {
+    try {
+      if (document.fonts && document.fonts.load) {
+        await Promise.all([
+          document.fonts.load('400 14px "Dld Sans"', "大乐斗"),
+          document.fonts.load('700 17px "Dld Serif"', "大乐斗")
+        ]);
+        await document.fonts.ready;
+      }
+    } catch (error) {
+      console.warn("DldPanel font preload failed", error);
+    }
+    requestAnimationFrame(loadPanel);
+  }
+
+  initializePanel();
 </script>
 </body>
 </html>
