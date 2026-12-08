@@ -8,6 +8,20 @@
 
 [GitHub 仓库](https://github.com/budaLi/daledou-ruffle) · [Releases](https://github.com/budaLi/daledou-ruffle/releases) · [宣传动画](https://budali.github.io/daledou-ruffle/)
 
+## 界面预览
+
+主界面汇总登录状态、开始游戏与材料库存；游戏内保留右侧社交面板和底部功能面板，所有请求都由玩家主动触发。
+
+| 主界面 | 材料汇总 | 账号与登录 |
+| --- | --- | --- |
+| <img src="promo/screens/home-top.png" alt="主界面" width="230"> | <img src="promo/screens/home-materials.png" alt="材料汇总" width="320"> | <img src="promo/screens/home-account.png" alt="账号与登录" width="320"> |
+
+| 游戏主界面 | 功能面板 | 游戏内页面 |
+| --- | --- | --- |
+| <img src="promo/screens/game-main.png" alt="游戏主界面" width="360"> | <img src="promo/screens/game-panel.png" alt="功能面板" width="360"> | <img src="promo/screens/game-huangli.png" alt="乐斗黄历页面" width="360"> |
+
+> 截图中的 QQ 号已脱敏，仅用于界面展示。
+
 ## 为什么单独维护这个仓库
 
 自动化能力容易被滥用，也会提高账号风控和维护成本。因此项目采用两条隔离的产品线：
@@ -27,6 +41,7 @@
 - 主界面「开始游戏」按钮启动独立的 Android 原生 Ruffle 渲染进程。
 - 返回主界面后可重新登录或移除账号。
 - 游戏内保留右侧社交面板和底部交互面板，所有请求均由玩家主动触发。
+- 首页「材料汇总」按玩法分类整理兑换材料，可读取背包实际数量并按天统计净增。
 - 不包含自动化任务引擎，也不提供批量完成任务入口。
 
 ## 使用方式
