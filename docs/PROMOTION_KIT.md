@@ -57,7 +57,7 @@ godot android ruffle flash qq daledou emulator frontend
 ## 宣传注意事项
 
 - 明确标注“非官方项目”。
-- 不展示真实 QQ 号、Cookie 或账号数据。
+- 截图仅作界面演示，不展示 Cookie、accessToken 等登录凭据。
 - 不宣称能够绕过游戏限制或保证账号安全。
-- 不把本地增强版的自动化功能写进公开版宣传。
+- 不把本地增强版的自动化能力描述为公开版功能，截图仅作界面演示。
 - 下载页同时提供 SHA256，提醒用户核对来源。
