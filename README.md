@@ -10,17 +10,15 @@
 
 ## 界面预览
 
-主界面汇总登录状态、开始游戏与材料库存；游戏内保留右侧社交面板和底部功能面板，所有请求都由玩家主动触发。
+主界面汇总登录状态、材料库存与一键登录；任务中心可检索本地任务库；每日收益按天统计任务结果；查人页展示角色公开资料；游戏内保留右侧社交入口与底部功能面板。
 
-| 主界面 | 材料汇总 | 账号与登录 |
-| --- | --- | --- |
-| <img src="promo/screens/home-top.png" alt="主界面" width="230"> | <img src="promo/screens/home-materials.png" alt="材料汇总" width="320"> | <img src="promo/screens/home-account.png" alt="账号与登录" width="320"> |
+| 主界面 | 任务中心 | 每日收益 | 玩家资料 |
+| --- | --- | --- | --- |
+| <img src="promo/screens/home.png" alt="主界面" width="200"> | <img src="promo/screens/task-center.png" alt="任务中心" width="200"> | <img src="promo/screens/daily-report.png" alt="每日收益" width="200"> | <img src="promo/screens/player-profile.png" alt="玩家资料" width="200"> |
 
-| 游戏主界面 | 功能面板 | 游戏内页面 |
-| --- | --- | --- |
-| <img src="promo/screens/game-main.png" alt="游戏主界面" width="360"> | <img src="promo/screens/game-panel.png" alt="功能面板" width="360"> | <img src="promo/screens/game-huangli.png" alt="乐斗黄历页面" width="360"> |
-
-> 截图中的 QQ 号已脱敏，仅用于界面展示。
+| 游戏内功能面板 |
+| --- |
+| <img src="promo/screens/game-panel.png" alt="游戏内功能面板" width="1000"> |
 
 ## 为什么单独维护这个仓库
 
