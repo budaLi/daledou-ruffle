@@ -7,33 +7,58 @@ extends RefCounted
 ## 1. Godot 与 Rust 共用数据目录，原生日志位于 `user://logs/<qq>/<日期>.log`
 ## 2. 应用在每次原生任务结束后追加运行记录到 `user://reports/<qq>/<日期>.jsonl`
 ##
-## 日志行格式为 `HH:MM:SS | 任务名称：结果`，这里负责解析、提取收益并按任务汇总
+## 日志行格式为 `HH:MM:SS | 任务名称：结果`。
+## 收益按结构化写法提取（物品*数量、N 点经验/积分），再按名称累加，
+## 避免把整段战报当成一条「收益」，也避免把「未找到相关内容」这类轮询结果当成异常。
+
+const MaterialCatalogScript = preload("res://scripts/core/material_catalog.gd")
+const MaterialStockScript = preload("res://scripts/core/material_stock.gd")
 
 const LOG_ROOT := "user://logs"
 const REPORT_ROOT := "user://reports"
 
-## 命中这些词的消息不算收益（例如「已领取」「没有奖励」）
-const NEGATIVE_KEYWORDS := [
-	"失败", "没有", "上限", "已领取", "不足", "无法", "未找到", "维护",
-	"已结束", "冷却", "不能", "不存在", "未获得", "未开启", "尚未", "已满",
+## 「物品名*数量」，名称向右扫描到分隔符为止，前缀随后清洗
+const ITEM_REGEX := "([^\\s，,。；;！!、：:／/「」【】\\[\\]（）()*]{1,16})\\*(\\d+)"
+## 「38 点经验值」这类纯数值写法（只在有收益语境的句子里生效）
+const STAT_REGEX := "(\\d+)\\s*点\\s*(经验值|元婴经验|经验|贡献度|帮贡|门贡|亲密度|威望|声望|活力|体力|阅历|修为|积分|斗豆)"
+
+## 收益语境，纯数值统计必须先命中其中之一
+const GAIN_CONTEXT := ["获得", "奖励", "领取", "得到", "赢取", "战利品"]
+
+## 名称前缀，按长度从长到短反复剥离
+const ITEM_PREFIXES := [
+	"恭喜您成功领取了", "恭喜你成功领取了", "恭喜您获得了", "恭喜你获得了",
+	"恭喜您领取了", "恭喜你领取了", "恭喜您获得", "恭喜你获得",
+	"恭喜获得", "恭喜领取", "领取成功！获得", "领取成功,获得", "领取成功",
+	"偶遇宝藏获得了", "宝藏获得了", "奇遇宝藏获得了",
+	"你获得了", "您获得了", "获得了", "获得道具", "获得奖励", "额外获得",
+	"获得", "截得了", "领取了", "领取", "得到了", "得到", "消耗了", "消耗",
+	"花费了", "花费", "购买了", "购买", "道具", "奖励", "了",
 ]
 
-## 异常关键词，用于「异常记录」区域
+## 这些名字是数值而不是物品，单独统计
+const STAT_NAMES := [
+	"经验", "经验值", "元婴经验", "斗豆", "斗币", "钻石", "点券",
+	"贡献度", "帮贡", "门贡", "威望", "声望", "活力", "体力",
+	"阅历", "修为", "亲密度",
+]
+
+## 这些消息属于正常流程 / 轮询结果，不进入异常列表
+const ISSUE_IGNORE := [
+	"未找到相关内容", "符合条件侠士数量不足", "满足要求的佣兵数量不足",
+	"耐久不足", "尚未结拜", "战败", "挑战失败", "战斗失败", "惜败", "憾负", "未能抢占",
+	"已领取", "上限", "冷却", "已结束", "未开启", "已满",
+	"没有可领取", "无需",
+]
+
+## 真正的异常关键词
 const ISSUE_KEYWORDS := [
-	"失败", "错误", "异常", "超时", "失效", "维护", "不足", "无法", "未找到相关",
+	"失败", "异常", "错误", "超时", "失效", "维护",
+	"无响应", "断开", "无法连接", "请求失败", "为空",
 ]
 
-## 收益分类规则，按顺序匹配，先命中先归类
-const GAIN_RULES := [
-	{"category": "经验", "keywords": ["经验", "阅历", "修为"]},
-	{"category": "银两", "keywords": ["银两", "斗币", "金币"]},
-	{"category": "点券", "keywords": ["点券", "Q币", "Q点"]},
-	{"category": "活力", "keywords": ["活力", "体力"]},
-	{"category": "道具", "keywords": [
-		"获得", "领取", "得到", "奖励", "礼包", "宝箱", "福袋", "碎片",
-		"魂珠", "符石", "宝石", "药", "丹", "卡", "券",
-	]},
-]
+static var _item_re: RegEx
+static var _stat_re: RegEx
 
 
 static func today_string() -> String:
@@ -186,36 +211,163 @@ static func record_run(
 	file.close()
 
 
-static func is_negative(message: String) -> bool:
-	for word in NEGATIVE_KEYWORDS:
+# ------------------------------------------------------------------ 收益提取
+
+static func _item_regex() -> RegEx:
+	if _item_re == null:
+		_item_re = RegEx.new()
+		_item_re.compile(ITEM_REGEX)
+	return _item_re
+
+
+static func _stat_regex() -> RegEx:
+	if _stat_re == null:
+		_stat_re = RegEx.new()
+		_stat_re.compile(STAT_REGEX)
+	return _stat_re
+
+
+static func clean_item_name(raw: String) -> String:
+	var cleaned := raw.strip_edges()
+	# 任意主语 + 「获得了」都剥掉（偶遇宝藏获得了投掷武器符文石…）
+	var obtain_at := cleaned.rfind("获得")
+	if obtain_at > 0 and obtain_at <= 6:
+		cleaned = cleaned.substr(obtain_at + 2)
+		if cleaned.begins_with("了"):
+			cleaned = cleaned.substr(1)
+	for _pass in range(6):
+		var changed := false
+		for prefix in ITEM_PREFIXES:
+			if cleaned.begins_with(prefix) and cleaned.length() > prefix.length():
+				cleaned = cleaned.substr(prefix.length())
+				changed = true
+		while not cleaned.is_empty():
+			var head := cleaned.substr(0, 1)
+			if head in ["：", ":", "，", ",", "。", ".", "、", "！", "!", " ", "　", "和", "及", "与"]:
+				cleaned = cleaned.substr(1)
+				changed = true
+			else:
+				break
+		if not changed:
+			break
+	# 「大力丸(赠)」这类后缀只保留本体
+	for suffix in ["(赠)", "（赠）", "(绑)", "（绑）"]:
+		if cleaned.ends_with(suffix):
+			cleaned = cleaned.substr(0, cleaned.length() - suffix.length())
+	return cleaned.strip_edges()
+
+
+static func is_stat_name(name: String) -> bool:
+	if name in STAT_NAMES:
+		return true
+	# 以这些词结尾才是数值；「微型浓缩经验药剂」「经验木简」仍是物品
+	return name.ends_with("经验") or name.ends_with("经验值") or name.ends_with("积分") or name.ends_with("贡献度")
+
+
+static func _has_gain_context(message: String) -> bool:
+	for word in GAIN_CONTEXT:
 		if message.contains(word):
 			return true
 	return false
 
 
-static func is_gain(message: String) -> bool:
-	if is_negative(message):
-		return false
-	for rule in GAIN_RULES:
-		for keyword in rule.keywords:
-			if message.contains(keyword):
-				return true
-	return false
+## 从一条日志正文中提取收益：
+##   items  {物品名: 数量}
+##   stats  {数值名: 数量}（经验、积分、帮贡……）
+##   costs  {物品名: 数量}（消耗类，例如报名消耗玄铁令）
+static func extract_gains(message: String) -> Dictionary:
+	var items := {}
+	var stats := {}
+	var costs := {}
+	if message.is_empty():
+		return {"items": items, "stats": stats, "costs": costs}
+
+	var is_cost := message.contains("消耗") and not _has_gain_context(message)
+
+	for match in _item_regex().search_all(message):
+		var name := clean_item_name(match.get_string(1))
+		var amount := int(match.get_string(2))
+		if name.is_empty() or amount <= 0:
+			continue
+		if name.is_valid_int():
+			continue
+		if is_stat_name(name):
+			stats[name] = int(stats.get(name, 0)) + amount
+		elif is_cost:
+			costs[name] = int(costs.get(name, 0)) + amount
+		else:
+			items[name] = int(items.get(name, 0)) + amount
+
+	if _has_gain_context(message):
+		for match in _stat_regex().search_all(message):
+			var amount := int(match.get_string(1))
+			if amount <= 0:
+				continue
+			var unit := match.get_string(2)
+			if unit == "经验值":
+				unit = "经验"
+			stats[unit] = int(stats.get(unit, 0)) + amount
+
+	return {"items": items, "stats": stats, "costs": costs}
 
 
-static func category_of(message: String) -> String:
-	for rule in GAIN_RULES:
-		for keyword in rule.keywords:
-			if message.contains(keyword):
-				return str(rule.category)
-	return "其他"
-
-
+## 是否属于真正的异常（正常战败、条件不足、轮询未命中都不算）
 static func is_issue(message: String) -> bool:
+	for word in ISSUE_IGNORE:
+		if message.contains(word):
+			return false
 	for word in ISSUE_KEYWORDS:
 		if message.contains(word):
 			return true
 	return false
+
+
+# ------------------------------------------------------------------ 材料对照
+
+## 把今日获得的物品按材料目录分组，返回每个系统的已获得 / 未获得清单
+static func material_progress(item_counts: Dictionary) -> Array:
+	var groups: Array = []
+	for group in MaterialCatalogScript.GROUPS:
+		var gained: Array = []
+		var missing: Array = []
+		for section in group.get("sections", []):
+			for item in section.get("items", []):
+				var catalog_name := MaterialCatalogScript.item_name(item)
+				if catalog_name.is_empty():
+					continue
+				var amount := gain_amount(catalog_name, item_counts)
+				if amount > 0:
+					gained.append({
+						"name": catalog_name,
+						"note": MaterialCatalogScript.item_note(item),
+						"amount": amount,
+					})
+				else:
+					missing.append(catalog_name)
+		if gained.is_empty() and missing.is_empty():
+			continue
+		groups.append({
+			"name": str(group.get("name", "")),
+			"gained": gained,
+			"missing": missing,
+			"total": gained.size() + missing.size(),
+		})
+	groups.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var a_size := (a["gained"] as Array).size()
+		var b_size := (b["gained"] as Array).size()
+		if a_size == b_size:
+			return str(a["name"]) < str(b["name"])
+		return a_size > b_size
+	)
+	return groups
+
+
+## 目录物品名在今日收益里对应的数量（处理别名 / 顿号 / 分级 / 符文石写法）
+static func gain_amount(catalog_name: String, item_counts: Dictionary) -> int:
+	var total := 0
+	for name in MaterialStockScript.resolve_bag_names(catalog_name, item_counts):
+		total += int(item_counts.get(name, 0))
+	return total
 
 
 ## 由日志推导任务时间线，用于没有运行记录的旧日期
@@ -265,40 +417,87 @@ static func timeline_rows(entries: Array, runs: Array) -> Array:
 	return _timeline_from_entries(entries)
 
 
+static func _push_issue(map: Dictionary, order: Array, task: String, message: String, time_text: String) -> void:
+	var key := task + "|" + message
+	if map.has(key):
+		map[key].count += 1
+		return
+	map[key] = {"task": task, "message": message, "time": time_text, "count": 1}
+	order.append(key)
+
+
+static func _sorted_counts(counts: Dictionary) -> Array:
+	var rows: Array = []
+	for name in counts.keys():
+		rows.append({"name": str(name), "count": int(counts[name])})
+	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if int(a["count"]) == int(b["count"]):
+			return str(a["name"]) < str(b["name"])
+		return int(a["count"]) > int(b["count"])
+	)
+	return rows
+
+
 static func load_day(qq: String, date: String) -> Dictionary:
 	var entries := read_log(qq, date)
 	var runs := load_runs(qq, date)
-	var gains: Array = []
-	var issues: Array = []
+	var item_counts := {}
+	var stat_counts := {}
+	var cost_counts := {}
 	var task_names: Array = []
 	var task_stats := {}
-	var categories := {}
+	var issue_map := {}
+	var issue_order: Array = []
 
 	for entry in entries:
 		var task := str(entry.get("task", ""))
 		var message := str(entry.get("message", ""))
 		if not task.is_empty() and not task_stats.has(task):
-			task_stats[task] = {"task": task, "entries": 0, "gains": 0}
+			task_stats[task] = {"task": task, "entries": 0, "item_map": {}, "stat_count": 0}
 			task_names.append(task)
 		if task_stats.has(task):
 			task_stats[task].entries += 1
 
-		if is_gain(message):
-			var enriched: Dictionary = entry.duplicate()
-			enriched["category"] = category_of(message)
-			gains.append(enriched)
+		var gains := extract_gains(message)
+		var gained_items: Dictionary = gains["items"]
+		for name in gained_items.keys():
+			item_counts[name] = int(item_counts.get(name, 0)) + int(gained_items[name])
 			if task_stats.has(task):
-				task_stats[task].gains += 1
-			var category := str(enriched.category)
-			categories[category] = int(categories.get(category, 0)) + 1
+				var task_item_map: Dictionary = task_stats[task].item_map
+				task_item_map[name] = true
+		var gained_stats: Dictionary = gains["stats"]
+		for name in gained_stats.keys():
+			stat_counts[name] = int(stat_counts.get(name, 0)) + int(gained_stats[name])
+		var spent: Dictionary = gains["costs"]
+		for name in spent.keys():
+			cost_counts[name] = int(cost_counts.get(name, 0)) + int(spent[name])
+
 		if is_issue(message):
-			issues.append(entry)
+			_push_issue(issue_map, issue_order, task, message, str(entry.get("time", "")))
+
+	for run in runs:
+		if bool(run.get("ok", true)):
+			continue
+		var run_message := str(run.get("message", "")).strip_edges()
+		if run_message.is_empty():
+			run_message = "任务执行失败"
+		_push_issue(issue_map, issue_order, str(run.get("task", "任务")), run_message, str(run.get("time", "")))
 
 	var task_rows: Array = []
 	for task in task_names:
 		if task == "汇总" or task == "系统":
 			continue
-		task_rows.append(task_stats[task])
+		var stats_row: Dictionary = task_stats[task]
+		task_rows.append({
+			"task": task,
+			"entries": int(stats_row.entries),
+			"items": (stats_row.item_map as Dictionary).size(),
+			"stats": int(stats_row.stat_count),
+		})
+
+	var issues: Array = []
+	for key in issue_order:
+		issues.append(issue_map[key])
 
 	var total_ms := 0
 	var failed_runs := 0
@@ -307,18 +506,28 @@ static func load_day(qq: String, date: String) -> Dictionary:
 		if not bool(run.get("ok", true)):
 			failed_runs += 1
 
+	var items := _sorted_counts(item_counts)
+	var stats := _sorted_counts(stat_counts)
+	var costs := _sorted_counts(cost_counts)
+
 	return {
 		"qq": qq,
 		"date": date,
 		"entries": entries,
 		"runs": runs,
-		"gains": gains,
+		"items": items,
+		"stats": stats,
+		"costs": costs,
+		"item_map": item_counts,
 		"issues": issues,
 		"task_rows": task_rows,
-		"categories": categories,
+		"material_groups": material_progress(item_counts),
 		"timeline": timeline_rows(entries, runs),
 		"entry_count": entries.size(),
-		"gain_count": gains.size(),
+		"gain_count": items.size(),
+		"item_kind_count": items.size(),
+		"stat_kind_count": stats.size(),
+		"issue_count": issues.size(),
 		"task_count": task_rows.size(),
 		"run_count": runs.size(),
 		"failed_runs": failed_runs,

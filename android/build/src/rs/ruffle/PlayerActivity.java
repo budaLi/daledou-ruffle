@@ -6,8 +6,13 @@ import android.media.AudioFocusRequest;
 import android.media.AudioManager;
 import android.os.Build;
 import android.os.Bundle;
-import android.graphics.Color;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.net.Uri;
 import android.util.Log;
 import android.view.Gravity;
@@ -17,7 +22,7 @@ import android.view.SurfaceView;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
-import android.widget.HorizontalScrollView;
+import android.widget.GridLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -48,8 +53,6 @@ import java.security.MessageDigest;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.function.BiConsumer;
-import java.util.function.BooleanSupplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -63,12 +66,9 @@ public class PlayerActivity extends GameActivity {
     private long eventLoopHandle = 0;
     private FrameLayout gamePanelOverlay;
     private WebView gamePanelWebView;
-    private HorizontalScrollView bottomNavigation;
-    private TextView bottomNavigationHandle;
-    private LinearLayout friendRail;
-    private TextView friendRailHandle;
-    private boolean bottomNavigationExpanded;
-    private boolean friendRailExpanded;
+    private FrameLayout functionDock;
+    private FrameLayout functionSheet;
+    private int functionTileWidth;
     private static boolean webViewDataDirectoryConfigured;
     private final ExecutorService gamePanelExecutor = Executors.newSingleThreadExecutor();
     private AudioManager audioManager;
@@ -142,6 +142,10 @@ public class PlayerActivity extends GameActivity {
 
     @Override
     public void onBackPressed() {
+        if (functionSheet != null) {
+            closeFunctionSheet();
+            return;
+        }
         WebView panel = gamePanelWebView;
         if (panel != null) {
             panel.evaluateJavascript(
@@ -160,6 +164,7 @@ public class PlayerActivity extends GameActivity {
     @Override
     protected void onDestroy() {
         getWindow().getDecorView().removeCallbacks(revealGameShell);
+        closeFunctionSheet();
         closeGamePanel();
         abandonGameAudioFocus();
         gamePanelExecutor.shutdownNow();
@@ -214,27 +219,21 @@ public class PlayerActivity extends GameActivity {
     }
 
     private void addGameShell() {
-        reserveBottomNavigationSpace(false);
-        addBottomNavigation();
-        addFriendRail();
+        addFunctionDock();
         setGameShellVisible(false, false);
         View anchor = mSurfaceView != null ? mSurfaceView : getWindow().getDecorView();
         anchor.postDelayed(revealGameShell, GAME_SHELL_REVEAL_DELAY_MS);
     }
 
     private void setGameShellVisible(boolean visible, boolean animate) {
-        View[] shellViews = {
-                bottomNavigation,
-                bottomNavigationHandle,
-                friendRail,
-                friendRailHandle
-        };
+        View[] shellViews = {functionDock};
         for (View view : shellViews) {
             if (view == null) {
                 continue;
             }
             view.animate().cancel();
             if (!visible) {
+                view.removeCallbacks(fadeFunctionDock);
                 view.setAlpha(0f);
                 view.setVisibility(View.INVISIBLE);
                 continue;
@@ -246,7 +245,10 @@ public class PlayerActivity extends GameActivity {
                 view.animate()
                         .alpha(1f)
                         .setDuration(220L)
+                        .withEndAction(this::resetFunctionDockIdle)
                         .start();
+            } else {
+                resetFunctionDockIdle();
             }
         }
     }
@@ -284,287 +286,308 @@ public class PlayerActivity extends GameActivity {
         });
     }
 
-    private void reserveBottomNavigationSpace(boolean expanded) {
-        if (mSurfaceView == null) {
-            return;
-        }
-        ViewGroup.LayoutParams params = mSurfaceView.getLayoutParams();
-        if (params instanceof ViewGroup.MarginLayoutParams margins) {
-            margins.bottomMargin = expanded ? dp(50) : 0;
-            mSurfaceView.setLayoutParams(margins);
-        }
+    private void addFunctionDock() {
+        FrameLayout dock = new FrameLayout(this);
+        functionDock = dock;
+        dock.setBackground(functionDockBackground());
+        dock.setElevation(dp(12));
+        dock.setClickable(true);
+        dock.setFocusable(true);
+        dock.setContentDescription("\u529F\u80FD");
+        dock.addView(new DockIconView(), new FrameLayout.LayoutParams(
+                dp(22),
+                dp(22),
+                Gravity.CENTER
+        ));
+        dock.setOnClickListener(view -> showFunctionSheet());
+        dock.setOnTouchListener((view, event) -> {
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                resetFunctionDockIdle();
+            }
+            return false;
+        });
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+                dp(54),
+                dp(54),
+                Gravity.BOTTOM | Gravity.END
+        );
+        params.setMargins(0, 0, dp(16), dp(18));
+        getWindow().addContentView(dock, params);
+        dock.bringToFront();
     }
 
-    private void addBottomNavigation() {
-        HorizontalScrollView scroll = new HorizontalScrollView(this);
-        bottomNavigation = scroll;
-        scroll.setHorizontalScrollBarEnabled(false);
-        GradientDrawable navigationBackground = new GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0xf215273f, 0xf20b1626, 0xf2070f1c}
-        );
-        navigationBackground.setStroke(dp(1), 0x99f0bd5a);
-        scroll.setBackground(navigationBackground);
-        scroll.setElevation(dp(10));
+    private Drawable functionDockBackground() {
+        GradientDrawable normal = new GradientDrawable();
+        normal.setShape(GradientDrawable.OVAL);
+        normal.setColor(0xd90b1626);
+        normal.setStroke(dp(1), 0x99ffd166);
+        GradientDrawable pressed = new GradientDrawable();
+        pressed.setShape(GradientDrawable.OVAL);
+        pressed.setColor(0xf0182c47);
+        pressed.setStroke(dp(1), 0xddffd166);
+        StateListDrawable states = new StateListDrawable();
+        states.addState(new int[]{android.R.attr.state_pressed}, pressed);
+        states.addState(new int[]{}, normal);
+        return states;
+    }
 
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(6), 0, dp(6), 0);
-        scroll.addView(row, new HorizontalScrollView.LayoutParams(
+    private final Runnable fadeFunctionDock = () -> {
+        if (functionDock != null && functionSheet == null) {
+            functionDock.animate().alpha(0.45f).setDuration(320L).start();
+        }
+    };
+
+    private void resetFunctionDockIdle() {
+        FrameLayout dock = functionDock;
+        if (dock == null) {
+            return;
+        }
+        dock.removeCallbacks(fadeFunctionDock);
+        dock.animate().cancel();
+        dock.setAlpha(1f);
+        dock.postDelayed(fadeFunctionDock, 3200L);
+    }
+
+    private void showFunctionSheet() {
+        if (functionSheet != null) {
+            closeFunctionSheet();
+            return;
+        }
+        int screenWidth = getResources().getDisplayMetrics().widthPixels;
+        int sheetWidth = Math.min(screenWidth - dp(10), dp(560));
+        int columns = sheetWidth >= dp(500) ? 6 : 4;
+        functionTileWidth = (sheetWidth - dp(24)) / columns - dp(6);
+
+        FrameLayout overlay = new FrameLayout(this);
+        functionSheet = overlay;
+        overlay.setClickable(true);
+        overlay.setBackgroundColor(0x73000000);
+        overlay.setAlpha(0f);
+        overlay.setOnClickListener(view -> closeFunctionSheet());
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setClickable(true);
+        card.setPadding(dp(12), dp(6), dp(12), dp(16));
+        GradientDrawable background = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0xf516283f, 0xf50b1626}
+        );
+        background.setCornerRadii(new float[]{
+                dp(18), dp(18), dp(18), dp(18), 0, 0, 0, 0
+        });
+        background.setStroke(dp(1), 0x66ffd166);
+        card.setBackground(background);
+        card.setElevation(dp(16));
+
+        View grabber = new View(this);
+        GradientDrawable grabberBackground = new GradientDrawable();
+        grabberBackground.setColor(0x66ffd166);
+        grabberBackground.setCornerRadius(dp(2));
+        grabber.setBackground(grabberBackground);
+        LinearLayout.LayoutParams grabberParams = new LinearLayout.LayoutParams(dp(36), dp(4));
+        grabberParams.gravity = Gravity.CENTER_HORIZONTAL;
+        grabberParams.topMargin = dp(2);
+        card.addView(grabber, grabberParams);
+
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(dp(4), dp(4), 0, dp(2));
+        TextView title = new TextView(this);
+        title.setText("\u529F\u80FD");
+        title.setTextColor(0xffffe287);
+        title.setTextSize(14);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setLetterSpacing(0.14f);
+        header.addView(title, new LinearLayout.LayoutParams(
+                0,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
+                1f
+        ));
+        TextView close = new TextView(this);
+        close.setText("\u2715");
+        close.setTextColor(0xffd8b98f);
+        close.setTextSize(14);
+        close.setGravity(Gravity.CENTER);
+        close.setPadding(dp(12), dp(4), dp(12), dp(4));
+        close.setOnClickListener(view -> closeFunctionSheet());
+        header.addView(close);
+        card.addView(header, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        ));
+
+        GridLayout grid = new GridLayout(this);
+        grid.setColumnCount(columns);
+        String[][] items = {
+                {"\uD83C\uDFE0", "\u8FD4\u56DE\u52A9\u624B", ""},
+                {"\uD83D\uDC64", "\u89D2\u8272", "character"},
+                {"\uD83D\uDED2", "\u5546\u5E97", "shop"},
+                {"\uD83C\uDF92", "\u80CC\u5305", "bag"},
+                {"\uD83D\uDCC5", "\u9EC4\u5386", "calendar"},
+                {"\u2705", "\u5FC5\u505A", "daily_task"},
+                {"\uD83D\uDCCB", "\u4EFB\u52A1", "task"},
+                {"\u2694\uFE0F", "\u80FD\u529B\u5F3A\u5316", "upgrade"},
+                {"\uD83C\uDF00", "\u7ECF\u8109", "meridian"},
+                {"\uD83D\uDEE1\uFE0F", "\u4F63\u5175", "mercenary"},
+                {"\uD83D\uDDFC", "\u6597\u795E\u5854", "tower"},
+                {"\uD83C\uDFEF", "\u5E2E\u6D3E", "faction"},
+                {"\uD83C\uDFC6", "\u6392\u884C", "ranking"},
+                {"\uD83C\uDF0A", "\u4E50\u6597\u6C5F\u6E56", "world"},
+                {"\uD83D\uDC65", "\u597D\u53CB", "friends"},
+                {"\uD83E\uDD1D", "\u5E2E\u53CB", "faction_friends"},
+                {"\uD83E\uDD4A", "\u6597\u53CB", "fight_friends"}
+        };
+        for (String[] item : items) {
+            String panel = item[2];
+            String label = item[1];
+            addFunctionTile(grid, item[0], label, view -> {
+                if (panel.isEmpty()) {
+                    closeFunctionSheet();
+                    finish();
+                } else {
+                    openPanelFromSheet(panel, label);
+                }
+            });
+        }
+        card.addView(grid, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        ));
+
+        overlay.addView(card, new FrameLayout.LayoutParams(
+                sheetWidth,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL
+        ));
+        getWindow().addContentView(overlay, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
         ));
-
-        addMenuButton(row, "返回助手", view -> finish());
-        String[][] actions = {
-                {"角色", "character"},
-                {"商店", "shop"},
-                {"背包", "bag"},
-                {"黄历", "calendar"},
-                {"必做", "daily_task"},
-                {"任务", "task"},
-                {"能力强化", "upgrade"},
-                {"经脉", "meridian"},
-                {"佣兵", "mercenary"},
-                {"斗神塔", "tower"},
-                {"帮派", "faction"},
-                {"排行", "ranking"},
-                {"乐斗江湖", "world"}
-        };
-        for (String[] action : actions) {
-            addMenuButton(
-                    row,
-                    action[0],
-                    view -> openPanelFromDrawer(action[1], action[0])
-            );
-        }
-        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                dp(50),
-                Gravity.BOTTOM
-        );
-        getWindow().addContentView(scroll, params);
-        scroll.bringToFront();
-        addBottomNavigationHandle();
-        scroll.post(() -> setBottomNavigationExpanded(false, false));
+        overlay.bringToFront();
+        overlay.animate().alpha(1f).setDuration(180L).start();
+        card.post(() -> {
+            card.setTranslationY(card.getHeight());
+            card.animate().translationY(0f).setDuration(200L).start();
+        });
+        resetFunctionDockIdle();
     }
 
-    private void addBottomNavigationHandle() {
-        TextView handle = createDrawerHandle("功能 ▲", false);
-        bottomNavigationHandle = handle;
-        handle.setOnTouchListener(createSwipeHandleListener(
-                false,
-                true,
-                () -> bottomNavigationExpanded,
-                this::setBottomNavigationExpanded
-        ));
-        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
-                dp(76),
-                dp(26),
-                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL
-        );
-        getWindow().addContentView(handle, params);
-        handle.bringToFront();
-    }
-
-    private void addFriendRail() {
-        LinearLayout rail = new LinearLayout(this);
-        friendRail = rail;
-        rail.setOrientation(LinearLayout.VERTICAL);
-        rail.setGravity(Gravity.CENTER);
-        rail.setPadding(dp(2), dp(3), dp(2), dp(3));
-        GradientDrawable background = new GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{0xee1b3658, 0xe6102035, 0xee070f1c}
-        );
-        background.setCornerRadius(dp(12));
-        background.setStroke(dp(1), 0xccffd76a);
-        rail.setBackground(background);
-        rail.setElevation(dp(9));
-
-        String[][] friends = {
-                {"好友", "friends"},
-                {"帮友", "faction_friends"},
-                {"斗友", "fight_friends"}
-        };
-        for (String[] friend : friends) {
-            addMenuButton(
-                    rail,
-                    friend[0],
-                    view -> openPanelFromDrawer(friend[1], friend[0])
-            );
-        }
-        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
-                dp(58),
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.END | Gravity.CENTER_VERTICAL
-        );
-        params.setMargins(0, 0, dp(7), dp(50));
-        getWindow().addContentView(rail, params);
-        rail.bringToFront();
-        addFriendRailHandle();
-        rail.post(() -> setFriendRailExpanded(false, false));
-    }
-
-    private void addFriendRailHandle() {
-        TextView handle = createDrawerHandle("社\n交", true);
-        friendRailHandle = handle;
-        handle.setOnTouchListener(createSwipeHandleListener(
-                true,
-                true,
-                () -> friendRailExpanded,
-                this::setFriendRailExpanded
-        ));
-        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
-                dp(30),
-                dp(66),
-                Gravity.END | Gravity.CENTER_VERTICAL
-        );
-        getWindow().addContentView(handle, params);
-        handle.bringToFront();
-    }
-
-    private TextView createDrawerHandle(String text, boolean compact) {
-        TextView handle = new TextView(this);
-        handle.setText(text);
-        handle.setTextColor(0xffffd98a);
-        handle.setTextSize(compact ? 11 : 12);
-        handle.setGravity(Gravity.CENTER);
-        handle.setPadding(dp(compact ? 2 : 6), dp(3), dp(compact ? 2 : 6), dp(3));
-        handle.setClickable(true);
-        handle.setFocusable(true);
-        handle.setElevation(dp(13));
-        handle.setShadowLayer(dp(1), 0, dp(1), Color.BLACK);
-        GradientDrawable background = new GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0xf01f3c60, 0xf0122439, 0xf0091220}
-        );
-        background.setCornerRadius(compact ? dp(9) : dp(10));
-        background.setStroke(dp(1), 0xddffd66a);
-        handle.setBackground(background);
-        return handle;
-    }
-
-    private View.OnTouchListener createSwipeHandleListener(
-            boolean horizontal,
-            boolean negativeOpens,
-            BooleanSupplier expandedSupplier,
-            BiConsumer<Boolean, Boolean> setter
+    private void addFunctionTile(
+            GridLayout grid,
+            String icon,
+            String label,
+            View.OnClickListener listener
     ) {
-        return new View.OnTouchListener() {
-            private float downX;
-            private float downY;
+        LinearLayout tile = new LinearLayout(this);
+        tile.setOrientation(LinearLayout.VERTICAL);
+        tile.setGravity(Gravity.CENTER);
+        tile.setBackground(functionTileBackground());
+        tile.setClickable(true);
+        tile.setFocusable(true);
+        tile.setOnClickListener(listener);
 
-            @Override
-            public boolean onTouch(View view, MotionEvent event) {
-                switch (event.getActionMasked()) {
-                    case MotionEvent.ACTION_DOWN:
-                        downX = event.getX();
-                        downY = event.getY();
-                        view.setPressed(true);
-                        return true;
-                    case MotionEvent.ACTION_MOVE:
-                        return true;
-                    case MotionEvent.ACTION_UP:
-                        view.setPressed(false);
-                        float dx = event.getX() - downX;
-                        float dy = event.getY() - downY;
-                        if (horizontal && Math.abs(dx) >= dp(12)) {
-                            setter.accept(negativeOpens ? dx < 0 : dx > 0, true);
-                        } else if (!horizontal && Math.abs(dy) >= dp(12)) {
-                            setter.accept(negativeOpens ? dy < 0 : dy > 0, true);
-                        } else {
-                            view.performClick();
-                            setter.accept(!expandedSupplier.getAsBoolean(), true);
-                        }
-                        return true;
-                    case MotionEvent.ACTION_CANCEL:
-                        view.setPressed(false);
-                        return true;
-                    default:
-                        return false;
-                }
+        TextView iconView = new TextView(this);
+        iconView.setText(icon);
+        iconView.setTextSize(19);
+        iconView.setGravity(Gravity.CENTER);
+        iconView.setIncludeFontPadding(false);
+        tile.addView(iconView, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        ));
+
+        TextView labelView = new TextView(this);
+        labelView.setText(label);
+        labelView.setTextColor(0xffffe3a0);
+        labelView.setTextSize(12);
+        labelView.setGravity(Gravity.CENTER);
+        labelView.setSingleLine(true);
+        LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        labelParams.topMargin = dp(3);
+        tile.addView(labelView, labelParams);
+
+        GridLayout.LayoutParams params = new GridLayout.LayoutParams();
+        params.width = functionTileWidth;
+        params.height = dp(68);
+        params.setMargins(dp(3), dp(3), dp(3), dp(3));
+        grid.addView(tile, params);
+    }
+
+    private Drawable functionTileBackground() {
+        GradientDrawable normal = new GradientDrawable();
+        normal.setColor(0x14ffffff);
+        normal.setCornerRadius(dp(10));
+        normal.setStroke(dp(1), 0x26ffd166);
+        GradientDrawable pressed = new GradientDrawable();
+        pressed.setColor(0x33ffd166);
+        pressed.setCornerRadius(dp(10));
+        pressed.setStroke(dp(1), 0x99ffd166);
+        StateListDrawable states = new StateListDrawable();
+        states.addState(new int[]{android.R.attr.state_pressed}, pressed);
+        states.addState(new int[]{}, normal);
+        return states;
+    }
+
+    private void closeFunctionSheet() {
+        FrameLayout overlay = functionSheet;
+        if (overlay == null) {
+            return;
+        }
+        functionSheet = null;
+        overlay.animate().cancel();
+        overlay.setOnClickListener(null);
+        overlay.animate().alpha(0f).setDuration(150L).withEndAction(() -> {
+            if (overlay.getParent() instanceof ViewGroup parent) {
+                parent.removeView(overlay);
             }
-        };
-    }
-
-    private void setBottomNavigationExpanded(boolean expanded, boolean animate) {
-        if (bottomNavigation == null || bottomNavigationHandle == null) {
-            return;
+        }).start();
+        if (overlay.getChildCount() > 0) {
+            View card = overlay.getChildAt(0);
+            card.animate().translationY(card.getHeight()).setDuration(150L).start();
         }
-        bottomNavigationExpanded = expanded;
-        bottomNavigation.animate()
-                .translationY(expanded ? 0 : dp(52))
-                .setDuration(animate ? 180 : 0)
-                .start();
-        bottomNavigationHandle.setText(expanded ? "收起 ▼" : "功能 ▲");
-        bottomNavigationHandle.animate()
-                .translationY(expanded ? -dp(52) : 0)
-                .setDuration(animate ? 180 : 0)
-                .start();
-        bottomNavigation.bringToFront();
-        bottomNavigationHandle.bringToFront();
+        resetFunctionDockIdle();
     }
 
-    private void setFriendRailExpanded(boolean expanded, boolean animate) {
-        if (friendRail == null || friendRailHandle == null) {
-            return;
-        }
-        friendRailExpanded = expanded;
-        friendRail.animate()
-                .translationX(expanded ? 0 : dp(60))
-                .setDuration(animate ? 180 : 0)
-                .start();
-        friendRailHandle.setText(expanded ? "收\n起" : "社\n交");
-        friendRailHandle.animate()
-                .translationX(expanded ? -dp(60) : 0)
-                .setDuration(animate ? 180 : 0)
-                .start();
-        friendRail.bringToFront();
-        friendRailHandle.bringToFront();
-    }
-
-    private void openPanelFromDrawer(String panel, String title) {
-        setBottomNavigationExpanded(false, true);
-        setFriendRailExpanded(false, true);
+    private void openPanelFromSheet(String panel, String title) {
+        closeFunctionSheet();
         showGamePanel(panel, title);
     }
 
-    private void addMenuButton(
-            LinearLayout parent,
-            String text,
-            View.OnClickListener listener
-    ) {
-        TextView button = new TextView(this);
-        button.setText(text);
-        button.setTextColor(0xffffe3a0);
-        button.setTextSize(parent.getOrientation() == LinearLayout.VERTICAL ? 12 : 13);
-        button.setGravity(Gravity.CENTER);
-        button.setPadding(dp(10), dp(5), dp(10), dp(5));
-        button.setShadowLayer(dp(1), 0, dp(1), Color.BLACK);
-        button.setClickable(true);
-        button.setFocusable(true);
-        button.setOnClickListener(listener);
+    private final class DockIconView extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF rect = new RectF();
 
-        GradientDrawable background = new GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0x9f1d3a5c, 0x9f122539, 0x9f0a1424}
-        );
-        background.setCornerRadius(dp(5));
-        background.setStroke(dp(1), 0x88e2ae52);
-        button.setBackground(background);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        );
-        if (parent.getOrientation() == LinearLayout.VERTICAL) {
-            params.width = dp(52);
-            params.setMargins(0, dp(2), 0, dp(2));
-        } else {
-            params.setMargins(dp(1), 0, dp(1), 0);
+        private DockIconView() {
+            super(PlayerActivity.this);
         }
-        parent.addView(button, params);
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            int width = getWidth();
+            int height = getHeight();
+            if (width <= 0 || height <= 0) {
+                return;
+            }
+            float cellX = width / 3f;
+            float cellY = height / 3f;
+            float size = Math.min(cellX, cellY) * 0.52f;
+            float gapX = (cellX - size) / 2f;
+            float gapY = (cellY - size) / 2f;
+            paint.setColor(0xffffd98a);
+            for (int row = 0; row < 3; row++) {
+                for (int col = 0; col < 3; col++) {
+                    float left = col * cellX + gapX;
+                    float top = row * cellY + gapY;
+                    rect.set(left, top, left + size, top + size);
+                    canvas.drawRoundRect(rect, size * 0.3f, size * 0.3f, paint);
+                }
+            }
+        }
     }
 
     private void showGamePanel(String panel, String title) {
@@ -572,6 +595,10 @@ public class PlayerActivity extends GameActivity {
     }
 
     private void showGamePanel(String panel, String title, String tab) {
+        showGamePanel(panel, title, tab, "");
+    }
+
+    private void showGamePanel(String panel, String title, String tab, String path) {
         closeGamePanel();
         FrameLayout overlay = new FrameLayout(this);
         overlay.setBackgroundColor(0x99000000);
@@ -630,6 +657,12 @@ public class PlayerActivity extends GameActivity {
                 + Uri.encode(panel);
         if (tab != null && !tab.isEmpty()) {
             panelUrl += "&tab=" + Uri.encode(tab);
+        }
+        if (path != null && !path.isEmpty()) {
+            panelUrl += "&path=" + Uri.encode(path);
+            if (title != null && !title.isEmpty()) {
+                panelUrl += "&title=" + Uri.encode(title);
+            }
         }
         webView.loadUrl(panelUrl);
         card.addView(webView, new LinearLayout.LayoutParams(
@@ -1007,10 +1040,19 @@ public class PlayerActivity extends GameActivity {
             runOnUiThread(() -> showGamePanelResolved(resolved, label));
             return;
         }
+        Log.w(
+                "DldPanel",
+                "Unresolved web panel: expression=" + expression
+                        + " label=" + label + " page=" + pageUrl
+        );
         runOnUiThread(() -> showGamePanel("unsupported", label));
     }
 
     private void showGamePanelResolved(String panel, String label) {
+        if (panel.startsWith("dynamic:")) {
+            showGamePanel("dynamic", label, "", panel.substring("dynamic:".length()));
+            return;
+        }
         int separator = panel.indexOf(':');
         if (separator < 0) {
             showGamePanel(panel, label);
@@ -1088,6 +1130,9 @@ public class PlayerActivity extends GameActivity {
             return "";
         }
         String url = pageUrl.toLowerCase();
+        if (url.contains("buydoudou") || url.contains("chongdoudou")) {
+            return "dynamic:/cgi-bin/petpk?cmd=monthcard";
+        }
         if (url.contains("vip.html")
                 || url.contains("buy.html?id=3108")
                 || url.contains("buy.html?id=3109")
@@ -1117,20 +1162,17 @@ public class PlayerActivity extends GameActivity {
 
     @SuppressWarnings("unused")
     private byte[] getCompatAlibabaRegularBytes() {
-        return null;
+        return readAsset("fonts/AlibabaPuHuiTi-3-55-Regular.ttf");
     }
 
     @SuppressWarnings("unused")
     private byte[] getCompatAlibabaBoldBytes() {
-        return null;
+        return readAsset("fonts/AlibabaPuHuiTi-3-85-Bold.ttf");
     }
 
     @SuppressWarnings("unused")
     private byte[] getSwfBytes() {
-        // Private test builds can provide the patched music-loop SWF without
-        // tracking the copyrighted game asset in the public Git repository.
-        byte[] bundled = readAsset("PetFunFight-music-loop.swf");
-        return bundled != null && bundled.length > 0 ? bundled : null;
+        return readAsset("PetFunFight-music-loop.swf");
     }
 
     @SuppressWarnings("unused")
