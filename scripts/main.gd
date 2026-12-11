@@ -10,15 +10,174 @@ const TimelineViewScript = preload("res://scripts/ui/timeline_view.gd")
 const MaterialCatalogScript = preload("res://scripts/core/material_catalog.gd")
 const MaterialStockScript = preload("res://scripts/core/material_stock.gd")
 
+## 「全部任务」内部沿用原调度器 ID；它与其他单项任务互斥
+const PLANNER_TASK_ID := "zhi_neng_ri_chang"
 const DEFAULT_NATIVE_TASK_IDS := [
-	"zhi_neng_ri_chang",
+	PLANNER_TASK_ID,
 ]
 
 ## 单个原生任务的默认等待上限：180 秒
 const NATIVE_TASK_TIMEOUT_MS := 180_000
-## 智能日常要串行执行全部玩法，按 45 分钟上限等待
+## 全部任务要串行执行全部玩法，按 45 分钟上限等待
 const NATIVE_PLANNER_TIMEOUT_MS := 2_700_000
 const MAX_LOG_ENTRIES := 2000
+
+## 江湖长梦副本，顺序与原生配置字段一致
+const CHANGMENG_COPIES := [
+	"柒承的忙碌日常",
+	"倚天屠龙归我心",
+	"绝世秘籍之争",
+	"桃花自古笑春风",
+	"战乱襄阳",
+	"天涯浪子",
+	"全真古墓意难平",
+	"南海有岛名侠客",
+]
+## 每个副本单日次数上限（与原生 validate 的范围一致）
+const CHANGMENG_MAX_LIMIT := 200
+## 可手动指定场景的玩法：配置段名 -> 界面显示名
+const SCENE_FIELDS := {
+	"十二宫": "十二宫场景",
+	"幻境": "幻境阶段",
+}
+## 十二宫场景名称与推荐等级，来源官方 PVEXML-v4.7900.xml（id 即接口 scene_id）
+const SCENE_ZODIAC := [
+	{"id": 1000, "name": "白羊宫", "level": "50-55"},
+	{"id": 1001, "name": "金牛宫", "level": "55-60"},
+	{"id": 1002, "name": "双子宫", "level": "60-65"},
+	{"id": 1003, "name": "巨蟹宫", "level": "65-70"},
+	{"id": 1004, "name": "狮子宫", "level": "70-75"},
+	{"id": 1005, "name": "处女宫", "level": "75-80"},
+	{"id": 1006, "name": "天秤宫", "level": "80-85"},
+	{"id": 1007, "name": "天蝎宫", "level": "85-90"},
+	{"id": 1008, "name": "射手宫", "level": "90-95"},
+	{"id": 1009, "name": "摩羯宫", "level": "95-100"},
+	{"id": 1010, "name": "水瓶宫", "level": "101-110"},
+	{"id": 1011, "name": "双鱼宫", "level": "111-120"},
+]
+## 幻境阶段名称与推荐等级，来源官方 piaomiao-v5.7400.xml（index 即接口 stage_id）
+const SCENE_MISTY := [
+	{"id": 1, "name": "乐斗村", "level": "50-58"},
+	{"id": 2, "name": "林松郊外", "level": "60-68"},
+	{"id": 3, "name": "林松城", "level": "70-78"},
+	{"id": 4, "name": "东海龙宫", "level": "80-88"},
+	{"id": 5, "name": "踏云镇", "level": "90-98"},
+	{"id": 6, "name": "摩云山", "level": "100-108"},
+	{"id": 7, "name": "洞庭湖", "level": "110-118"},
+	{"id": 8, "name": "苍莽山", "level": "120-128"},
+	{"id": 9, "name": "玉龙湿地", "level": "130-138"},
+	{"id": 10, "name": "玉龙雪山", "level": "140-148"},
+	{"id": 11, "name": "狂沙台地", "level": "150-158"},
+	{"id": 12, "name": "回声遗迹", "level": "160-168"},
+	{"id": 13, "name": "悲叹沙丘", "level": "170-178"},
+	{"id": 14, "name": "黄沙漩涡", "level": "180-188"},
+	{"id": 15, "name": "炎之洞窟", "level": "190-198"},
+	{"id": 16, "name": "程管小镇", "level": "200-208"},
+	{"id": 17, "name": "花果山", "level": "210-218"},
+	{"id": 18, "name": "藏剑山庄", "level": "220-228"},
+	{"id": 19, "name": "桃花剑冢", "level": "230-238"},
+	{"id": 20, "name": "鹅王的试炼", "level": "240-248"},
+]
+
+## 任务分类标签，顺序与原生 task.category 一致
+const TASK_CATEGORIES := [
+	"全部",
+	"日常收益",
+	"个人养成",
+	"社交互动",
+	"帮派门派",
+	"副本挑战",
+	"节日活动",
+	"工具/其它",
+]
+
+## 常用任务设置：字段路径与原生 AccountConfig 一致，写入 config/<QQ>.json
+const YI_SHOU_BOSSES := [
+	"异兽幼崽", "异兽战士", "异兽将领", "异兽元帅", "异兽母巢",
+	"王级异兽幼崽", "王级异兽战士", "王级异兽将领", "王级异兽元帅", "王级异兽母巢",
+	"皇级异兽幼崽", "皇级异兽战士", "皇级异兽将领", "皇级异兽元帅", "皇级异兽母巢",
+	"帝级异兽幼崽", "帝级异兽战士", "帝级异兽将领", "帝级异兽元帅", "帝级异兽母巢",
+]
+const TASK_SETTING_GROUPS := [
+	{
+		"title": "副本与挑战",
+		"fields": [
+			{"label": "矿洞 · 层数", "path": ["矿洞", "开启副本", "层数"], "type": "enum",
+				"options": ["第一层", "第二层", "第三层", "第四层", "第五层"], "default": "第一层"},
+			{"label": "矿洞 · 模式", "path": ["矿洞", "开启副本", "模式"], "type": "enum",
+				"options": ["简单", "普通", "困难"], "default": "简单"},
+			{"label": "时空遗迹 · 异兽洞窟 BOSS", "path": ["时空遗迹", "异兽洞窟", "最多打到哪个BOSS"],
+				"type": "enum", "options": YI_SHOU_BOSSES, "default": "王级异兽母巢"},
+			{"label": "梦想之旅 · 最多消耗机票", "path": ["梦想之旅", "最多消耗梦幻机票数量"],
+				"type": "choice", "default": 3, "options": [
+					["0 张（不消耗）", 0], ["1 张", 1], ["2 张", 2],
+					["3 张（默认）", 3], ["5 张", 5], ["9 张（上限）", 9]]},
+		],
+	},
+	{
+		"title": "社交与门派",
+		"fields": [
+			{"label": "掠夺 · 目标战力", "path": ["掠夺", "目标战力"],
+				"type": "choice", "default": 1000, "options": [
+					["1000（默认）", 1000], ["3000", 3000], ["5000", 5000],
+					["10000", 10000], ["20000", 20000]]},
+			{"label": "掠夺 · 战力增量", "path": ["掠夺", "战力增量"],
+				"type": "choice", "default": 0, "options": [
+					["0（默认）", 0], ["100", 100], ["200", 200], ["500", 500], ["1000", 1000]]},
+			{"label": "竞技场 · 兑换河图洛书", "path": ["竞技场", "兑换河图洛书"],
+				"type": "bool", "default": false},
+			{"label": "会武 · 兑换真黄金卷轴", "path": ["会武", "兑换真黄金卷轴数量"],
+				"type": "choice", "default": 0, "options": [
+					["0（不兑换）", 0], ["1", 1], ["2", 2], ["5", 5], ["10", 10]]},
+			{"label": "门派 · 付费高香香炉", "path": ["门派", "万年寺", "付费高香香炉"],
+				"type": "bool", "default": false},
+			{"label": "门派 · 付费同门切磋", "path": ["门派", "八叶堂", "付费同门切磋"],
+				"type": "bool", "default": false},
+			{"label": "门派邀请赛 · 兑换炼气石", "path": ["门派邀请赛", "兑换", "炼气石"],
+				"type": "choice", "default": 0, "options": [
+					["0（不兑换）", 0], ["5", 5], ["10", 10], ["20（上限）", 20]]},
+			{"label": "门派邀请赛 · 兑换强化书", "path": ["门派邀请赛", "兑换", "门派强化书"],
+				"type": "choice", "default": 0, "options": [
+					["0（不兑换）", 0], ["5", 5], ["10", 10], ["20（上限）", 20]]},
+		],
+	},
+	{
+		"title": "帮派与兑换",
+		"fields": [
+			{"label": "问鼎天下 · 攻占区域", "path": ["问鼎天下", "攻占区域"], "type": "enum",
+				"options": ["东海", "南荒", "西泽", "北寒"], "default": "东海"},
+			{"label": "问鼎天下 · 付费攻占", "path": ["问鼎天下", "付费攻占"],
+				"type": "bool", "default": false},
+			{"label": "问鼎天下 · 兑换碎片", "path": ["问鼎天下", "兑换碎片"],
+				"type": "bool", "default": false},
+			{"label": "龙凰之境 · 兑换凰髓", "path": ["龙凰之境", "兑换上限", "凰髓"],
+				"type": "choice", "default": 100, "options": [
+					["0（不兑换）", 0], ["30", 30], ["50", 50], ["100（上限，全兑换）", 100]]},
+			{"label": "龙凰之境 · 兑换凰火", "path": ["龙凰之境", "兑换上限", "凰火"],
+				"type": "choice", "default": 16, "options": [
+					["0（不兑换）", 0], ["4", 4], ["8", 8], ["16（上限，全兑换）", 16]]},
+			{"label": "龙凰之境 · 兑换龙玉", "path": ["龙凰之境", "兑换上限", "龙玉"],
+				"type": "choice", "default": 100, "options": [
+					["0（不兑换）", 0], ["30", 30], ["50", 50], ["100（上限，全兑换）", 100]]},
+			{"label": "龙凰之境 · 兑换论武券", "path": ["龙凰之境", "兑换上限", "论武券"],
+				"type": "choice", "default": 40, "options": [
+					["0（不兑换）", 0], ["10", 10], ["20", 20], ["40（上限，全兑换）", 40]]},
+			{"label": "深渊之潮 · 兑换", "path": ["深渊之潮", "深渊秘境", "兑换"],
+				"type": "bool", "default": false},
+		],
+	},
+	{
+		"title": "节日福利",
+		"fields": [
+			{"label": "斗神塔 · 自动挑战次数", "path": ["节日福利", "斗神塔", "count"],
+				"type": "choice", "default": 16, "options": [
+					["0（不挑战）", 0], ["8", 8], ["16（默认）", 16], ["24", 24],
+					["32", 32], ["50（上限）", 50]]},
+			{"label": "节日福利 · 反向历练", "path": ["节日福利", "历练", "enabled"],
+				"type": "bool", "default": true},
+		],
+	},
+]
 
 const COLOR_BG := Color("#04070d")
 const COLOR_BG_TOP := Color("#0d1d36")
@@ -72,11 +231,43 @@ var save_button: Button
 var cookie_login_button: Button
 var delete_button: Button
 var select_daily_button: Button
-var select_all_button: Button
 var clear_tasks_button: Button
 var task_search: LineEdit
 var task_grid: GridContainer
 var task_count_label: Label
+var changmeng_panel: VBoxContainer
+var changmeng_toggle: Button
+var changmeng_summary: Label
+var changmeng_status: Label
+var changmeng_edits := {}
+var changmeng_open := false
+var scene_panel: VBoxContainer
+var scene_toggle: Button
+var scene_summary: Label
+var scene_status: Label
+var scene_pickers := {}
+var scene_open := false
+var time_task_panel: VBoxContainer
+var time_task_list: VBoxContainer
+var time_task_toggle: Button
+var time_task_summary: Label
+var time_task_open := false
+var time_task_timer: Timer
+var time_task_remind_button: Button
+var time_task_remind_on := true
+var time_task_notified_keys := {}
+var time_task_notify_date := ""
+var time_task_remind_baseline := true
+var time_task_perm_asked := false
+var task_category_row: HFlowContainer
+var task_category_buttons := {}
+var task_category_filter := "日常收益"
+var settings_overlay: Control
+var settings_panel: VBoxContainer
+var settings_summary: Label
+var settings_status: Label
+var settings_controls := {}
+var settings_open := false
 var main_tabs: TabContainer
 var view_logs_button: Button
 var log_count_label: Label
@@ -84,14 +275,22 @@ var nav_buttons: Array[Button] = []
 var log_history: Array[Dictionary] = []
 
 var report_date := ""
+var report_date_option: OptionButton
 var report_date_label: Label
 var report_summary_grid: GridContainer
 var report_timeline: Control
+var report_timeline_title: Label
+var report_daily_box: VBoxContainer
 var report_gains_box: VBoxContainer
 var report_material_box: VBoxContainer
 var report_task_box: VBoxContainer
 var report_issue_box: VBoxContainer
 var report_date_hint: Label
+## 日 / 周 / 月视图，周视图按周一~周日、月视图按自然月汇总
+var report_view_mode := "day"
+var report_view_buttons := {}
+## 日期下拉框当前展开的月份（"YYYY-MM"），空串表示折叠为最近 7 天 + 月份列表
+var report_date_scope := ""
 
 var player_input: LineEdit
 var player_query_button: Button
@@ -114,6 +313,9 @@ var material_stock_state := "idle"
 var material_stock_error := ""
 var material_stock_loading := false
 var material_stock_qq := ""
+var material_task_box: VBoxContainer
+var material_task_toggle: Button
+var material_task_detail_open := false
 
 
 func _ready() -> void:
@@ -546,6 +748,7 @@ func _build_ui() -> void:
 
 	column.add_child(_build_bottom_nav())
 	_update_nav(0)
+	_build_settings_overlay()
 
 
 func _make_page(page_name: String) -> VBoxContainer:
@@ -582,6 +785,7 @@ func _build_material_card(body: VBoxContainer) -> void:
 
 	inner.add_child(_make_muted_label("系统商店可兑换材料，按玩法分类，点击分类查看明细。"))
 	_build_material_stock_panel(inner)
+	_build_material_task_panel(inner)
 
 	var chips := HFlowContainer.new()
 	chips.add_theme_constant_override("h_separation", 8)
@@ -669,6 +873,177 @@ func _build_material_stock_panel(parent: VBoxContainer) -> void:
 	material_summary_box.add_theme_constant_override("separation", 6)
 	box.add_child(material_summary_box)
 	_refresh_material_stock_ui()
+
+
+func _build_material_task_panel(parent: VBoxContainer) -> void:
+	var panel := PanelContainer.new()
+	var style := _panel_style(Color("#0a1322"), Color(COLOR_CARD_BORDER, 0.9), 12, 1)
+	style.content_margin_left = 14
+	style.content_margin_right = 14
+	style.content_margin_top = 10
+	style.content_margin_bottom = 10
+	panel.add_theme_stylebox_override("panel", style)
+	parent.add_child(panel)
+
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	panel.add_child(box)
+
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 10)
+	box.add_child(head)
+
+	var title := Label.new()
+	title.text = "今日任务"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.add_theme_font_size_override("font_size", 15)
+	title.add_theme_color_override("font_color", COLOR_TEXT)
+	head.add_child(title)
+
+	material_task_toggle = _make_button("展开明细", 34, 13)
+	material_task_toggle.size_flags_horizontal = Control.SIZE_SHRINK_END
+	material_task_toggle.custom_minimum_size = Vector2(92, 34)
+	material_task_toggle.visible = false
+	_apply_small_button(material_task_toggle)
+	material_task_toggle.pressed.connect(_on_material_task_toggle_pressed)
+	head.add_child(material_task_toggle)
+
+	material_task_box = VBoxContainer.new()
+	material_task_box.add_theme_constant_override("separation", 6)
+	box.add_child(material_task_box)
+	_refresh_material_task_ui()
+
+
+func _on_material_task_toggle_pressed() -> void:
+	material_task_detail_open = not material_task_detail_open
+	_refresh_material_task_ui()
+
+
+## 依据今日日志与运行记录，汇总每个玩法任务的完成状态
+func _refresh_material_task_ui() -> void:
+	if material_task_box == null:
+		return
+	for child in material_task_box.get_children():
+		material_task_box.remove_child(child)
+		child.queue_free()
+
+	if material_task_toggle != null:
+		material_task_toggle.text = "收起明细" if material_task_detail_open else "展开明细"
+
+	if active_qq.is_empty():
+		if material_task_toggle != null:
+			material_task_toggle.visible = false
+		material_task_box.add_child(_make_muted_label("登录账号后显示今日任务执行情况。"))
+		return
+
+	var today := DailyReportScript.today_string()
+	var entries: Array = DailyReportScript.read_log(active_qq, today)
+	var runs: Array = DailyReportScript.load_runs(active_qq, today)
+	var status: Dictionary = DailyReportScript.task_status(task_catalog, entries, runs)
+	if not bool(status.get("has_activity", false)):
+		if material_task_toggle != null:
+			material_task_toggle.visible = false
+		material_task_box.add_child(_make_muted_label("今日还没有任务记录，执行「全部任务」后会在这里汇总。"))
+		return
+
+	if material_task_toggle != null:
+		material_task_toggle.visible = true
+
+	var done: Array = status.get("done", [])
+	var failed: Array = status.get("failed", [])
+	var skipped: Array = status.get("skipped", [])
+	var not_run: Array = status.get("not_run", [])
+	var total := int(status.get("total", 0))
+
+	var stats := HBoxContainer.new()
+	stats.add_theme_constant_override("separation", 6)
+	material_task_box.add_child(stats)
+	stats.add_child(_make_stock_stat(str(done.size()), "已完成", COLOR_SUCCESS))
+	stats.add_child(_make_stock_stat(
+		str(failed.size()),
+		"失败",
+		COLOR_ERROR if not failed.is_empty() else COLOR_MUTED
+	))
+	stats.add_child(_make_stock_stat(str(skipped.size()), "已跳过", COLOR_WARNING))
+	stats.add_child(_make_stock_stat(str(not_run.size()), "未运行", COLOR_MUTED))
+
+	var summary := Label.new()
+	summary.text = _material_task_summary(done.size(), failed.size(), skipped.size(), not_run.size(), total)
+	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	summary.add_theme_font_size_override("font_size", 12)
+	summary.add_theme_color_override("font_color", COLOR_TEXT)
+	material_task_box.add_child(summary)
+
+	if not failed.is_empty():
+		material_task_box.add_child(_make_alert_label("失败：%s" % _join_task_reasons(failed, 8)))
+	if not not_run.is_empty():
+		material_task_box.add_child(_make_muted_label("未运行：%s（可在任务页单独执行）" % _join_task_names(not_run, 20)))
+
+	if not material_task_detail_open:
+		return
+
+	if not not_run.is_empty():
+		_add_task_detail_group("未运行", COLOR_MUTED, _join_task_names(not_run, not_run.size()))
+	if not failed.is_empty():
+		_add_task_detail_group("失败", COLOR_ERROR, _join_task_reasons(failed, failed.size()))
+	if not skipped.is_empty():
+		_add_task_detail_group("已跳过", COLOR_WARNING, _join_task_reasons(skipped, skipped.size()))
+	if not done.is_empty():
+		_add_task_detail_group("已完成", COLOR_SUCCESS, _join_task_names(done, done.size()))
+
+
+func _material_task_summary(
+	done_count: int,
+	failed_count: int,
+	skipped_count: int,
+	not_run_count: int,
+	total: int
+) -> String:
+	if not_run_count > 0:
+		return "今日已执行 %d/%d 项，还有 %d 项未运行。" % [done_count + failed_count, total, not_run_count]
+	if failed_count > 0:
+		return "今日任务已执行完（共 %d 项），其中 %d 项失败。" % [total, failed_count]
+	if skipped_count > 0:
+		return "今日 %d 项任务已全部执行，%d 项因活动未开放或条件不满足跳过。" % [total, skipped_count]
+	return "今日 %d 项任务已全部完成。" % total
+
+
+func _add_task_detail_group(title: String, title_color: Color, body: String) -> void:
+	var label := Label.new()
+	label.text = title
+	label.add_theme_font_size_override("font_size", 12)
+	label.add_theme_color_override("font_color", title_color)
+	material_task_box.add_child(label)
+	material_task_box.add_child(_make_muted_label(body))
+
+
+func _join_task_names(names: Array, limit: int) -> String:
+	var text := ""
+	var count := mini(names.size(), limit)
+	for i in range(count):
+		if i > 0:
+			text += "、"
+		text += str(names[i])
+	if names.size() > count:
+		text += " 等 %d 项" % names.size()
+	return text
+
+
+func _join_task_reasons(rows: Array, limit: int) -> String:
+	var text := ""
+	var count := mini(rows.size(), limit)
+	for i in range(count):
+		if i > 0:
+			text += "、"
+		var row: Dictionary = rows[i]
+		var reason := str(row.get("reason", ""))
+		if reason.is_empty():
+			text += str(row.get("name", ""))
+		else:
+			text += "%s（%s）" % [row.get("name", ""), reason]
+	if rows.size() > count:
+		text += " 等 %d 项" % rows.size()
+	return text
 
 
 func _on_material_refresh_pressed() -> void:
@@ -763,6 +1138,7 @@ func _refresh_material_stock(force := false) -> void:
 func _refresh_material_stock_ui() -> void:
 	if material_summary_box == null:
 		return
+	_refresh_material_task_ui()
 	for child in material_summary_box.get_children():
 		material_summary_box.remove_child(child)
 		child.queue_free()
@@ -1244,21 +1620,22 @@ func _build_tasks_page(body: VBoxContainer) -> void:
 	title_hint.add_theme_color_override("font_color", COLOR_MUTED)
 	title_row.add_child(title_hint)
 
+	var settings_button := _make_button("设置", 34, 13)
+	settings_button.size_flags_horizontal = Control.SIZE_SHRINK_END
+	settings_button.custom_minimum_size = Vector2(64, 34)
+	_apply_small_button(settings_button)
+	settings_button.pressed.connect(_open_settings)
+	title_row.add_child(settings_button)
+
 	var preset_row := HBoxContainer.new()
 	preset_row.add_theme_constant_override("separation", 8)
 	body.add_child(preset_row)
 
-	select_daily_button = _make_button("默认任务", 44, 15)
+	select_daily_button = _make_button("全部任务", 44, 15)
 	select_daily_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_apply_small_button(select_daily_button)
 	select_daily_button.pressed.connect(_on_select_daily)
 	preset_row.add_child(select_daily_button)
-
-	select_all_button = _make_button("全选", 44, 15)
-	select_all_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_apply_small_button(select_all_button)
-	select_all_button.pressed.connect(_on_select_all)
-	preset_row.add_child(select_all_button)
 
 	clear_tasks_button = _make_button("清空", 44, 15)
 	clear_tasks_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1276,6 +1653,12 @@ func _build_tasks_page(body: VBoxContainer) -> void:
 	_apply_gold_button(run_button)
 	run_button.pressed.connect(_on_run_tasks)
 	body.add_child(run_button)
+
+	_build_changmeng_card(body)
+	_build_scene_card(body)
+	if native_mode:
+		_build_time_task_card(body)
+	_build_task_category_tabs(body)
 
 	task_search = LineEdit.new()
 	task_search.placeholder_text = "搜索任务名称或 ID"
@@ -1304,7 +1687,1408 @@ func _build_tasks_page(body: VBoxContainer) -> void:
 	task_grid.add_theme_constant_override("h_separation", 10)
 	task_grid.add_theme_constant_override("v_separation", 8)
 	task_scroll.add_child(task_grid)
+	if native_mode:
+		_apply_category_selection(task_category_filter)
 	_render_task_checks("")
+
+
+## 江湖长梦副本每天的次数直接写在 config/<QQ>.json 里，
+## 与原生运行时读取的是同一份文件，因此这里用 FileAccess 直接读写。
+func _build_changmeng_card(parent: VBoxContainer) -> void:
+	var panel := PanelContainer.new()
+	var style := _panel_style(Color("#0a1322"), Color(COLOR_CARD_BORDER, 0.9), 12, 1)
+	style.content_margin_left = 14
+	style.content_margin_right = 14
+	style.content_margin_top = 10
+	style.content_margin_bottom = 10
+	panel.add_theme_stylebox_override("panel", style)
+	parent.add_child(panel)
+
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	panel.add_child(box)
+
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 10)
+	box.add_child(head)
+
+	var title := Label.new()
+	title.text = "江湖长梦 · 副本次数"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.add_theme_font_size_override("font_size", 15)
+	title.add_theme_color_override("font_color", COLOR_GOLD)
+	head.add_child(title)
+
+	changmeng_summary = Label.new()
+	changmeng_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	changmeng_summary.add_theme_font_size_override("font_size", 12)
+	changmeng_summary.add_theme_color_override("font_color", COLOR_MUTED)
+	head.add_child(changmeng_summary)
+
+	changmeng_toggle = _make_button("展开", 34, 13)
+	changmeng_toggle.size_flags_horizontal = Control.SIZE_SHRINK_END
+	changmeng_toggle.custom_minimum_size = Vector2(76, 34)
+	_apply_small_button(changmeng_toggle)
+	changmeng_toggle.pressed.connect(_on_changmeng_toggle)
+	head.add_child(changmeng_toggle)
+
+	changmeng_panel = VBoxContainer.new()
+	changmeng_panel.add_theme_constant_override("separation", 8)
+	changmeng_panel.visible = changmeng_open
+	box.add_child(changmeng_panel)
+
+	changmeng_panel.add_child(_make_muted_label("每个副本每天最多执行几次，0 表示不执行；香炉不足时按实际数量执行。"))
+
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 8)
+	changmeng_panel.add_child(grid)
+
+	changmeng_edits.clear()
+	for copy_name in CHANGMENG_COPIES:
+		var label := Label.new()
+		label.text = copy_name
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		label.add_theme_font_size_override("font_size", 14)
+		label.add_theme_color_override("font_color", COLOR_TEXT)
+		grid.add_child(label)
+
+		var edit := LineEdit.new()
+		edit.custom_minimum_size = Vector2(88, 44)
+		edit.max_length = 3
+		edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		edit.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
+		edit.select_all_on_focus = true
+		_apply_line_edit(edit)
+		grid.add_child(edit)
+		changmeng_edits[copy_name] = edit
+
+	var save := _make_button("保存副本次数", 46, 16)
+	_apply_gold_button(save)
+	save.pressed.connect(_on_changmeng_save)
+	changmeng_panel.add_child(save)
+
+	changmeng_status = Label.new()
+	changmeng_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	changmeng_status.add_theme_font_size_override("font_size", 12)
+	changmeng_status.add_theme_color_override("font_color", COLOR_MUTED)
+	changmeng_panel.add_child(changmeng_status)
+
+	_refresh_changmeng_ui()
+	_refresh_scene_ui()
+
+
+func _on_changmeng_toggle() -> void:
+	changmeng_open = not changmeng_open
+	changmeng_panel.visible = changmeng_open
+	changmeng_toggle.text = "收起" if changmeng_open else "展开"
+	_refresh_changmeng_ui()
+	_refresh_scene_ui()
+
+
+func _account_config_path() -> String:
+	return "user://config/%s.json" % active_qq
+
+
+func _config_to_int(value: Variant) -> int:
+	match typeof(value):
+		TYPE_INT:
+			return int(value)
+		TYPE_FLOAT:
+			return int(value)
+		TYPE_STRING:
+			var text := str(value).strip_edges()
+			return int(text) if text.is_valid_int() else 0
+	return 0
+
+
+func _load_changmeng_limits() -> Dictionary:
+	var limits := {}
+	for copy_name in CHANGMENG_COPIES:
+		limits[copy_name] = 0
+	if active_qq.is_empty():
+		return limits
+
+	var path := _account_config_path()
+	if not FileAccess.file_exists(path):
+		return limits
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return limits
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	file.close()
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return limits
+
+	var section: Variant = parsed.get("江湖长梦", {})
+	if typeof(section) != TYPE_DICTIONARY:
+		return limits
+	var copies: Variant = section.get("副本", {})
+	if typeof(copies) != TYPE_DICTIONARY:
+		return limits
+
+	for copy_name in CHANGMENG_COPIES:
+		limits[copy_name] = clampi(_config_to_int(copies.get(copy_name, 0)), 0, CHANGMENG_MAX_LIMIT)
+	return limits
+
+
+func _refresh_changmeng_ui() -> void:
+	if changmeng_panel == null:
+		return
+	var limits := _load_changmeng_limits()
+	var enabled_count := 0
+	for copy_name in CHANGMENG_COPIES:
+		var value := int(limits.get(copy_name, 0))
+		if value > 0:
+			enabled_count += 1
+		var edit: LineEdit = changmeng_edits.get(copy_name)
+		if edit != null:
+			if not edit.has_focus():
+				edit.text = str(value)
+			edit.editable = not active_qq.is_empty()
+	if changmeng_summary != null:
+		if active_qq.is_empty():
+			changmeng_summary.text = "请先登录账号"
+			changmeng_summary.add_theme_color_override("font_color", COLOR_MUTED)
+		elif enabled_count == 0:
+			changmeng_summary.text = "未配置"
+			changmeng_summary.add_theme_color_override("font_color", COLOR_WARNING)
+		else:
+			changmeng_summary.text = "%d / %d 已启用" % [enabled_count, CHANGMENG_COPIES.size()]
+			changmeng_summary.add_theme_color_override("font_color", COLOR_SUCCESS)
+
+
+func _set_changmeng_status(text: String, ok: bool) -> void:
+	if changmeng_status == null:
+		return
+	changmeng_status.text = text
+	changmeng_status.add_theme_color_override("font_color", COLOR_SUCCESS if ok else COLOR_ERROR)
+
+
+## JSON 解析后所有数字都是 float，直接写回会变成 3.0，Rust 侧 serde 解析 u32 会报错。
+## 因此把整数值的 float 转回 int。
+func _config_json_integers(value: Variant) -> Variant:
+	match typeof(value):
+		TYPE_FLOAT:
+			var number := float(value)
+			if is_equal_approx(number, round(number)):
+				return int(number)
+			return number
+		TYPE_ARRAY:
+			var items := []
+			for item in value:
+				items.append(_config_json_integers(item))
+			return items
+		TYPE_DICTIONARY:
+			var mapped := {}
+			for key in value:
+				mapped[key] = _config_json_integers(value[key])
+			return mapped
+	return value
+
+
+func _on_changmeng_save() -> void:
+	if active_qq.is_empty():
+		_set_changmeng_status("请先登录 QQ 账号", false)
+		return
+	if task_running or busy:
+		_set_changmeng_status("任务运行中，结束后再保存", false)
+		return
+
+	var limits := {}
+	for copy_name in CHANGMENG_COPIES:
+		var edit: LineEdit = changmeng_edits.get(copy_name)
+		var raw := "0" if edit == null else edit.text.strip_edges()
+		if raw.is_empty():
+			raw = "0"
+		if not raw.is_valid_int():
+			_set_changmeng_status("「%s」不是有效数字" % copy_name, false)
+			return
+		var value := int(raw)
+		if value < 0 or value > CHANGMENG_MAX_LIMIT:
+			_set_changmeng_status("「%s」需在 0~%d 之间" % [copy_name, CHANGMENG_MAX_LIMIT], false)
+			return
+		limits[copy_name] = value
+
+	var path := _account_config_path()
+	var config: Variant = {}
+	if FileAccess.file_exists(path):
+		var reader := FileAccess.open(path, FileAccess.READ)
+		if reader == null:
+			_set_changmeng_status("读取配置失败：%s" % error_string(FileAccess.get_open_error()), false)
+			return
+		config = JSON.parse_string(reader.get_as_text())
+		reader.close()
+		if typeof(config) != TYPE_DICTIONARY:
+			_set_changmeng_status("配置文件格式异常，为避免覆盖已放弃保存", false)
+			return
+
+	var section: Variant = config.get("江湖长梦", {})
+	if typeof(section) != TYPE_DICTIONARY:
+		section = {}
+	var copies: Variant = section.get("副本", {})
+	if typeof(copies) != TYPE_DICTIONARY:
+		copies = {}
+	for copy_name in CHANGMENG_COPIES:
+		copies[copy_name] = int(limits[copy_name])
+	section["副本"] = copies
+	config["江湖长梦"] = section
+
+	var dir := DirAccess.open("user://")
+	if dir != null and not dir.dir_exists("config"):
+		dir.make_dir("config")
+
+	var writer := FileAccess.open(path, FileAccess.WRITE)
+	if writer == null:
+		_set_changmeng_status("写入配置失败：%s" % error_string(FileAccess.get_open_error()), false)
+		return
+	writer.store_string(JSON.stringify(_config_json_integers(config), "\t", false))
+	writer.close()
+
+	_refresh_changmeng_ui()
+	_refresh_scene_ui()
+	_set_changmeng_status("已保存，下次运行「江湖长梦」时生效", true)
+	_append_log("江湖长梦", "副本次数已保存：%d 个副本启用" % limits.values().filter(func(v): return int(v) > 0).size(), "success")
+
+
+## 十二宫 / 幻境的挑战场景同样写在 config/<QQ>.json 里，
+## 与原生运行时读取的是同一份文件；id 为 0 时保持原来自动选择最高进度的行为。
+func _build_scene_card(parent: VBoxContainer) -> void:
+	var panel := PanelContainer.new()
+	var style := _panel_style(Color("#0a1322"), Color(COLOR_CARD_BORDER, 0.9), 12, 1)
+	style.content_margin_left = 14
+	style.content_margin_right = 14
+	style.content_margin_top = 10
+	style.content_margin_bottom = 10
+	panel.add_theme_stylebox_override("panel", style)
+	parent.add_child(panel)
+
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	panel.add_child(box)
+
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 10)
+	box.add_child(head)
+
+	var title := Label.new()
+	title.text = "十二宫 / 幻境 · 场景选择"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.add_theme_font_size_override("font_size", 15)
+	title.add_theme_color_override("font_color", COLOR_GOLD)
+	head.add_child(title)
+
+	scene_summary = Label.new()
+	scene_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	scene_summary.add_theme_font_size_override("font_size", 12)
+	scene_summary.add_theme_color_override("font_color", COLOR_MUTED)
+	head.add_child(scene_summary)
+
+	scene_toggle = _make_button("展开", 34, 13)
+	scene_toggle.size_flags_horizontal = Control.SIZE_SHRINK_END
+	scene_toggle.custom_minimum_size = Vector2(76, 34)
+	_apply_small_button(scene_toggle)
+	scene_toggle.pressed.connect(_on_scene_toggle)
+	head.add_child(scene_toggle)
+
+	scene_panel = VBoxContainer.new()
+	scene_panel.add_theme_constant_override("separation", 8)
+	scene_panel.visible = scene_open
+	box.add_child(scene_panel)
+
+	scene_panel.add_child(_make_muted_label("从列表选择要挑战的场景，已按推荐等级从低到高排列。「自动」＝跟随当前最高进度；配置超过进度时会自动退回最高场景。"))
+
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 8)
+	scene_panel.add_child(grid)
+
+	scene_pickers.clear()
+	for section_name in SCENE_FIELDS:
+		var label := Label.new()
+		label.text = SCENE_FIELDS[section_name]
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.add_theme_font_size_override("font_size", 14)
+		label.add_theme_color_override("font_color", COLOR_TEXT)
+		grid.add_child(label)
+
+		var picker := OptionButton.new()
+		picker.custom_minimum_size = Vector2(160, 44)
+		picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		picker.clip_text = true
+		_apply_option_button(picker)
+		grid.add_child(picker)
+		scene_pickers[section_name] = picker
+
+	var save := _make_button("保存场景选择", 46, 16)
+	_apply_gold_button(save)
+	save.pressed.connect(_on_scene_save)
+	scene_panel.add_child(save)
+
+	scene_status = Label.new()
+	scene_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	scene_status.add_theme_font_size_override("font_size", 12)
+	scene_status.add_theme_color_override("font_color", COLOR_MUTED)
+	scene_panel.add_child(scene_status)
+
+	_refresh_scene_ui()
+
+
+func _on_scene_toggle() -> void:
+	scene_open = not scene_open
+	scene_panel.visible = scene_open
+	scene_toggle.text = "收起" if scene_open else "展开"
+	_refresh_scene_ui()
+
+
+func _load_scene_ids() -> Dictionary:
+	var ids := {}
+	for section_name in SCENE_FIELDS:
+		ids[section_name] = 0
+	if active_qq.is_empty():
+		return ids
+
+	var path := _account_config_path()
+	if not FileAccess.file_exists(path):
+		return ids
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return ids
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	file.close()
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return ids
+
+	for section_name in SCENE_FIELDS:
+		var section: Variant = parsed.get(section_name, {})
+		if typeof(section) != TYPE_DICTIONARY:
+			continue
+		ids[section_name] = maxi(_config_to_int(section.get("id", 0)), 0)
+	return ids
+
+
+## 玩法对应的场景表（已按等级从低到高排列）
+func _scene_table(section_name: String) -> Array:
+	if section_name == "十二宫":
+		return SCENE_ZODIAC
+	if section_name == "幻境":
+		return SCENE_MISTY
+	return []
+
+
+## 场景 id 对应的显示名称
+func _scene_name(section_name: String, scene_id: int) -> String:
+	if scene_id <= 0:
+		return "自动"
+	for row in _scene_table(section_name):
+		if int(row["id"]) == scene_id:
+			return str(row["name"])
+	return "id %d" % scene_id
+
+
+## 用场景表重建下拉框，并选中已保存的 id
+func _fill_scene_picker(section_name: String, picker: OptionButton, scene_id: int) -> void:
+	picker.clear()
+	picker.add_item("自动 · 当前最高进度", 0)
+	for row in _scene_table(section_name):
+		picker.add_item("%s · %s级" % [row["name"], row["level"]], int(row["id"]))
+
+	var selected := -1
+	for index in picker.item_count:
+		if picker.get_item_id(index) == scene_id:
+			selected = index
+			break
+	# 手工改过配置、id 不在场景表里时保留原值，避免保存时被重置
+	if selected < 0 and scene_id > 0:
+		picker.add_item("自定义 id %d" % scene_id, scene_id)
+		selected = picker.item_count - 1
+	picker.select(maxi(selected, 0))
+	picker.disabled = active_qq.is_empty()
+
+
+func _refresh_scene_ui() -> void:
+	if scene_panel == null:
+		return
+	var ids := _load_scene_ids()
+	var names := PackedStringArray()
+	for section_name in SCENE_FIELDS:
+		var value := int(ids.get(section_name, 0))
+		names.append("%s %s" % [section_name, _scene_name(section_name, value)])
+		var picker: OptionButton = scene_pickers.get(section_name)
+		if picker != null:
+			_fill_scene_picker(section_name, picker, value)
+	if scene_summary == null:
+		return
+	if active_qq.is_empty():
+		scene_summary.text = "请先登录账号"
+		scene_summary.add_theme_color_override("font_color", COLOR_MUTED)
+	else:
+		scene_summary.text = " · ".join(names)
+		var all_auto := ids.values().all(func(value): return int(value) == 0)
+		scene_summary.add_theme_color_override("font_color", COLOR_MUTED if all_auto else COLOR_SUCCESS)
+
+
+func _set_scene_status(text: String, ok: bool) -> void:
+	if scene_status == null:
+		return
+	scene_status.text = text
+	scene_status.add_theme_color_override("font_color", COLOR_SUCCESS if ok else COLOR_ERROR)
+
+
+func _on_scene_save() -> void:
+	if active_qq.is_empty():
+		_set_scene_status("请先登录 QQ 账号", false)
+		return
+	if task_running or busy:
+		_set_scene_status("任务运行中，结束后再保存", false)
+		return
+
+	var ids := {}
+	for section_name in SCENE_FIELDS:
+		var picker: OptionButton = scene_pickers.get(section_name)
+		var value := 0
+		if picker != null:
+			value = maxi(picker.get_selected_id(), 0)
+		ids[section_name] = value
+
+	var path := _account_config_path()
+	var config: Variant = {}
+	if FileAccess.file_exists(path):
+		var reader := FileAccess.open(path, FileAccess.READ)
+		if reader == null:
+			_set_scene_status("读取配置失败：%s" % error_string(FileAccess.get_open_error()), false)
+			return
+		config = JSON.parse_string(reader.get_as_text())
+		reader.close()
+		if typeof(config) != TYPE_DICTIONARY:
+			_set_scene_status("配置文件格式异常，为避免覆盖已放弃保存", false)
+			return
+
+	for section_name in SCENE_FIELDS:
+		var section: Variant = config.get(section_name, {})
+		if typeof(section) != TYPE_DICTIONARY:
+			section = {}
+		section["id"] = int(ids[section_name])
+		config[section_name] = section
+
+	var dir := DirAccess.open("user://")
+	if dir != null and not dir.dir_exists("config"):
+		dir.make_dir("config")
+
+	var writer := FileAccess.open(path, FileAccess.WRITE)
+	if writer == null:
+		_set_scene_status("写入配置失败：%s" % error_string(FileAccess.get_open_error()), false)
+		return
+	writer.store_string(JSON.stringify(_config_json_integers(config), "\t", false))
+	writer.close()
+
+	_refresh_scene_ui()
+	var picked := PackedStringArray()
+	for section_name in SCENE_FIELDS:
+		picked.append("%s %s" % [section_name, _scene_name(section_name, int(ids[section_name]))])
+	_set_scene_status("已保存：%s，下次运行「十二宫」「幻境」时生效" % " · ".join(picked), true)
+
+
+# ------------------------------------------------------ 限时任务提示
+
+## 限时任务条目，门槛与原生任务源码逐一核对过：
+## kind hourly＝每天固定时段；weekday＝仅指定星期（1=周一…7=周日）；
+## refresh＝帮派巡礼（深渊之潮内，每天 6:00/18:00 刷新）；longhuang＝龙凰之境按月循环
+const TIME_TASK_ENTRIES := [
+	{"label": "帮派巡礼", "task_id": "shen_yuan_zhi_chao", "kind": "refresh"},
+	{"label": "群侠报名", "task_id": "qun_xia", "kind": "hourly", "from": 13, "to": 22},
+	{"label": "抢地盘", "task_id": "qiang_di_pan", "kind": "hourly", "from": 6, "to": 23},
+	{"label": "职业挑战", "task_id": "zhi_ye_tiao_zhan", "kind": "hourly", "from": 12, "to": 23},
+	{"label": "龙凰之境", "task_id": "long_huang_zhi_jing", "kind": "longhuang"},
+	{"label": "兵法助威", "task_id": "bing_fa", "kind": "weekday", "day": 4},
+	{"label": "兵法冠军奖励", "task_id": "bing_fa", "kind": "weekday", "day": 6},
+	{"label": "踢馆排行奖励", "task_id": "ti_guan", "kind": "weekday", "day": 6},
+	{"label": "帮战报名", "task_id": "wo_de_bang_pai", "kind": "weekday", "day": 7},
+	{"label": "星盘", "task_id": "xing_pan", "kind": "weekday", "day": 4},
+	{"label": "镶嵌", "task_id": "xiang_qian", "kind": "weekday", "day": 4},
+	{"label": "神匠坊", "task_id": "shen_jiang_fang", "kind": "weekday", "day": 4},
+	{"label": "梦想之旅", "task_id": "meng_xiang_zhi_lv", "kind": "weekday", "day": 4},
+	{"label": "江湖长梦 · 周四兑换", "task_id": "jiang_hu_chang_meng", "kind": "weekday", "day": 4},
+	{"label": "挑战领奖", "task_id": "tiao_zhan_ling_jiang", "kind": "weekday", "day": 4},
+	{"label": "回忆录", "task_id": "hui_yi_lu", "kind": "weekday", "day": 4},
+	{"label": "兑换码", "task_id": "dui_huan_ma", "kind": "weekday", "day": 4},
+	{"label": "生肖福卡", "task_id": "sheng_xiao_fu_ka", "kind": "weekday", "day": 4},
+	{"label": "周年巡礼", "task_id": "zhou_nian_xun_li", "kind": "weekday", "day": 4},
+]
+
+const WEEKDAY_NAMES := ["", "周一", "周二", "周三", "周四", "周五", "周六", "周日"]
+
+const TIME_TASK_NOTIFY_PATH := "user://time_task_notify.json"
+
+
+func _build_time_task_card(parent: VBoxContainer) -> void:
+	_load_time_task_notify_state()
+
+	var panel := PanelContainer.new()
+	var style := _panel_style(Color("#0a1322"), Color(COLOR_CARD_BORDER, 0.9), 12, 1)
+	style.content_margin_left = 14
+	style.content_margin_right = 14
+	style.content_margin_top = 10
+	style.content_margin_bottom = 10
+	panel.add_theme_stylebox_override("panel", style)
+	parent.add_child(panel)
+
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	panel.add_child(box)
+
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 10)
+	box.add_child(head)
+
+	var title := Label.new()
+	title.text = "限时任务"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.add_theme_font_size_override("font_size", 15)
+	title.add_theme_color_override("font_color", COLOR_GOLD)
+	head.add_child(title)
+
+	time_task_summary = Label.new()
+	time_task_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	time_task_summary.add_theme_font_size_override("font_size", 12)
+	time_task_summary.add_theme_color_override("font_color", COLOR_MUTED)
+	head.add_child(time_task_summary)
+
+	time_task_remind_button = _make_button("提醒：开", 34, 13)
+	time_task_remind_button.size_flags_horizontal = Control.SIZE_SHRINK_END
+	time_task_remind_button.custom_minimum_size = Vector2(92, 34)
+	_apply_small_button(time_task_remind_button)
+	time_task_remind_button.pressed.connect(_on_time_task_remind_toggle)
+	head.add_child(time_task_remind_button)
+	_update_time_task_remind_button()
+
+	time_task_toggle = _make_button("展开", 34, 13)
+	time_task_toggle.size_flags_horizontal = Control.SIZE_SHRINK_END
+	time_task_toggle.custom_minimum_size = Vector2(76, 34)
+	_apply_small_button(time_task_toggle)
+	time_task_toggle.pressed.connect(_on_time_task_toggle)
+	head.add_child(time_task_toggle)
+
+	time_task_panel = VBoxContainer.new()
+	time_task_panel.add_theme_constant_override("separation", 6)
+	time_task_panel.visible = time_task_open
+	box.add_child(time_task_panel)
+
+	time_task_panel.add_child(_make_muted_label("有时限的任务一览，状态每分钟自动更新。绿＝开放中，黄＝等待开放，灰＝今日无窗口。窗口开放时会推送通知栏提醒（应用需保持运行）。"))
+
+	var test_row := HBoxContainer.new()
+	test_row.add_theme_constant_override("separation", 8)
+	time_task_panel.add_child(test_row)
+
+	var test_button := _make_button("测试提醒", 34, 13)
+	test_button.custom_minimum_size = Vector2(110, 34)
+	_apply_small_button(test_button)
+	test_button.pressed.connect(_on_time_task_test_notify)
+	test_row.add_child(test_button)
+
+	var test_hint := Label.new()
+	test_hint.text = "点一下试试通知栏效果"
+	test_hint.add_theme_font_size_override("font_size", 12)
+	test_hint.add_theme_color_override("font_color", COLOR_MUTED)
+	test_row.add_child(test_hint)
+
+	time_task_list = VBoxContainer.new()
+	time_task_list.add_theme_constant_override("separation", 4)
+	time_task_panel.add_child(time_task_list)
+
+	# 每分钟刷新一次状态并检查提醒；折叠时只更新头部摘要，展开时才重建列表
+	time_task_timer = Timer.new()
+	time_task_timer.wait_time = 60.0
+	time_task_timer.autostart = true
+	time_task_timer.timeout.connect(_on_time_task_timer)
+	add_child(time_task_timer)
+
+	_refresh_time_task_card()
+	_check_time_task_reminders()
+
+
+func _on_time_task_toggle() -> void:
+	time_task_open = not time_task_open
+	time_task_panel.visible = time_task_open
+	time_task_toggle.text = "收起" if time_task_open else "展开"
+	if time_task_open:
+		_refresh_time_task_card()
+
+
+func _refresh_time_task_card() -> void:
+	if time_task_summary == null:
+		return
+	var now := Time.get_datetime_dict_from_system()
+
+	var open_count := 0
+	for entry in TIME_TASK_ENTRIES:
+		if str(_time_task_status(entry, now).get("state", "")) == "open":
+			open_count += 1
+	if open_count > 0:
+		time_task_summary.text = "%d 项开放中" % open_count
+		time_task_summary.add_theme_color_override("font_color", COLOR_SUCCESS)
+	else:
+		time_task_summary.text = "暂无开放窗口"
+		time_task_summary.add_theme_color_override("font_color", COLOR_MUTED)
+
+	if not time_task_open:
+		return
+
+	for child in time_task_list.get_children():
+		child.queue_free()
+
+	# 按状态分组展示：开放中在前，其次等待开放，最后今日无窗口
+	var groups := {"open": [], "wait": [], "off": []}
+	for entry in TIME_TASK_ENTRIES:
+		var status := _time_task_status(entry, now)
+		var bucket: Array = groups.get(str(status.get("state", "off")), groups["off"])
+		bucket.append([entry, status])
+	for state in ["open", "wait", "off"]:
+		for pair in groups[state]:
+			time_task_list.add_child(_build_time_task_row(pair[0], pair[1]))
+
+
+func _build_time_task_row(entry: Dictionary, status: Dictionary) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+
+	var color := _time_task_state_color(str(status.get("state", "off")))
+	var dot := Label.new()
+	dot.text = "●"
+	dot.add_theme_font_size_override("font_size", 12)
+	dot.add_theme_color_override("font_color", color)
+	row.add_child(dot)
+
+	var name_label := Label.new()
+	name_label.text = str(entry.get("label", ""))
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_label.clip_text = true
+	name_label.add_theme_font_size_override("font_size", 13)
+	name_label.add_theme_color_override("font_color", COLOR_TEXT)
+	row.add_child(name_label)
+
+	var status_label := Label.new()
+	status_label.text = str(status.get("text", ""))
+	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	status_label.add_theme_font_size_override("font_size", 12)
+	status_label.add_theme_color_override("font_color", color)
+	row.add_child(status_label)
+	return row
+
+
+## 返回 {"state": "open"|"wait"|"off", "text": "..."}，门槛与原生任务保持一致
+func _time_task_status(entry: Dictionary, now: Dictionary) -> Dictionary:
+	var kind := str(entry.get("kind", ""))
+	var hour := int(now.get("hour", 0))
+	var minute := int(now.get("minute", 0))
+	var weekday := int(now.get("weekday", 1))
+	var day := int(now.get("day", 1))
+
+	if kind == "hourly":
+		var from_hour := int(entry.get("from", 0))
+		var to_hour := int(entry.get("to", 23))
+		if hour >= from_hour and hour <= to_hour:
+			return {"state": "open", "text": "开放至 %d:59" % to_hour}
+		if hour < from_hour:
+			var remain := (from_hour - hour) * 60 - minute
+			return {"state": "wait", "text": "%d:00 开放 · 还有 %s" % [from_hour, _format_duration(remain)]}
+		return {"state": "off", "text": "明日 %d:00 开放" % from_hour}
+
+	if kind == "weekday":
+		var target := int(entry.get("day", 0))
+		var day_name := _weekday_name(target)
+		if weekday == target:
+			return {"state": "open", "text": "今日开放 · %s" % day_name}
+		return {"state": "off", "text": "仅%s" % day_name}
+
+	if kind == "refresh":
+		# 帮派巡礼每天 6:00/18:00 刷新，当前一轮刷新后领取即可；
+		# 0~5 点算「今天 6 点」之前，18 点以后下次刷新是明天 6 点
+		var next_hour := 6
+		if hour >= 6 and hour < 18:
+			next_hour = 18
+		elif hour >= 18:
+			next_hour = 30
+		var remain := (next_hour - hour) * 60 - minute
+		return {"state": "open", "text": "下次刷新 %d:00 · 还有 %s" % [next_hour % 24, _format_duration(remain)]}
+
+	if kind == "longhuang":
+		if day >= 1 and day <= 3:
+			return {"state": "open", "text": "报名期 · 每月 1–3 日"}
+		if day >= 4 and day <= 25:
+			if hour >= 8 and hour <= 21:
+				return {"state": "open", "text": "开放至 21:59"}
+			if hour < 8:
+				var remain := (8 - hour) * 60 - minute
+				return {"state": "wait", "text": "8:00 开放 · 还有 %s" % _format_duration(remain)}
+			return {"state": "off", "text": "明日 8:00 开放"}
+		if day == 26:
+			return {"state": "off", "text": "休息日 · 每月 26 日"}
+		return {"state": "open", "text": "奖励兑换期 · 27 日起"}
+
+	return {"state": "off", "text": ""}
+
+
+func _weekday_name(day: int) -> String:
+	if day >= 1 and day <= 7:
+		return str(WEEKDAY_NAMES[day])
+	return "未知"
+
+
+func _format_duration(total_minutes: int) -> String:
+	var hours := int(total_minutes / 60)
+	var minutes := total_minutes % 60
+	if hours > 0 and minutes > 0:
+		return "%d 小时 %d 分" % [hours, minutes]
+	if hours > 0:
+		return "%d 小时" % hours
+	return "%d 分" % minutes
+
+
+func _time_task_state_color(state: String) -> Color:
+	if state == "open":
+		return COLOR_SUCCESS
+	if state == "wait":
+		return COLOR_WARNING
+	return COLOR_MUTED
+
+
+# ------------------------------------------------------ 限时任务通知栏提醒
+
+func _on_time_task_timer() -> void:
+	_refresh_time_task_card()
+	_check_time_task_reminders()
+
+
+func _on_time_task_remind_toggle() -> void:
+	time_task_remind_on = not time_task_remind_on
+	_update_time_task_remind_button()
+	if time_task_remind_on:
+		time_task_perm_asked = false
+		native_bridge.request_notification_permission()
+		# 重新开启后把当前开放窗口汇总成一条通知，而不是逐条轰炸
+		time_task_remind_baseline = true
+		_check_time_task_reminders()
+	else:
+		_save_time_task_notify_state()
+
+
+func _update_time_task_remind_button() -> void:
+	if time_task_remind_button == null:
+		return
+	time_task_remind_button.text = "提醒：开" if time_task_remind_on else "提醒：关"
+
+
+func _on_time_task_test_notify() -> void:
+	if not native_bridge.available:
+		_append_log("限时任务", "通知提醒仅在 Android 版可用", "warning")
+		return
+	if not native_bridge.has_notification_permission():
+		time_task_perm_asked = false
+		native_bridge.request_notification_permission()
+		_append_log("限时任务", "请先允许通知权限，再点一次测试", "warning")
+		return
+	if native_bridge.notify_time_task("限时任务提醒（测试）", "通知正常！到点窗口开放时会这样提醒你"):
+		_append_log("限时任务", "测试通知已发送到通知栏", "success")
+	else:
+		var reason := native_bridge.error
+		_append_log("限时任务", "测试通知发送失败" + ("：" + reason if not reason.is_empty() else ""), "error")
+
+
+## 检查限时任务提醒：启动/跨天发一条当日汇总，之后每有一个新开放窗口推送一条
+func _check_time_task_reminders() -> void:
+	if not native_bridge.available or not time_task_remind_on:
+		return
+	var now := Time.get_datetime_dict_from_system()
+	var today := "%04d-%02d-%02d" % [int(now.get("year", 0)), int(now.get("month", 0)), int(now.get("day", 0))]
+	if time_task_notify_date != today:
+		# 跨天：清空已提醒记录，重新基线并发当日汇总
+		time_task_notified_keys = {}
+		time_task_notify_date = today
+		time_task_remind_baseline = true
+
+	var open_entries: Array = []
+	for entry in TIME_TASK_ENTRIES:
+		var status := _time_task_status(entry, now)
+		if str(status.get("state", "")) != "open":
+			continue
+		var key := _time_task_window_key(entry, now)
+		if key.is_empty():
+			continue
+		open_entries.append({"key": key, "entry": entry, "status": status})
+
+	if time_task_remind_baseline:
+		# 启动时已开放的窗口不逐条推送（由当日汇总覆盖），避免一次性轰炸
+		for item in open_entries:
+			time_task_notified_keys[str(item.get("key", ""))] = true
+		time_task_remind_baseline = false
+		var summary_key := "summary|%s" % today
+		if not open_entries.is_empty() and not time_task_notified_keys.has(summary_key):
+			if _send_time_task_notification("限时任务提醒", _time_task_summary_text(open_entries)):
+				time_task_notified_keys[summary_key] = true
+		_save_time_task_notify_state()
+		return
+
+	for item in open_entries:
+		var key := str(item.get("key", ""))
+		if time_task_notified_keys.has(key):
+			continue
+		var label := str(item.get("entry", {}).get("label", "限时任务"))
+		var text := str(item.get("status", {}).get("text", ""))
+		if _send_time_task_notification(label, "%s\n窗口已开放，记得上线完成" % text):
+			time_task_notified_keys[key] = true
+	_save_time_task_notify_state()
+
+
+## 当前开放窗口的唯一键；窗口变化（新一天/开放整点/刷新点）时键随之变化
+func _time_task_window_key(entry: Dictionary, now: Dictionary) -> String:
+	var kind := str(entry.get("kind", ""))
+	var task_id := str(entry.get("task_id", ""))
+	var hour := int(now.get("hour", 0))
+	var day := int(now.get("day", 0))
+	var date := "%04d-%02d-%02d" % [int(now.get("year", 0)), int(now.get("month", 0)), day]
+
+	if kind == "hourly":
+		return "%s|%s|%d" % [task_id, date, int(entry.get("from", 0))]
+
+	if kind == "weekday":
+		return "%s|%d|%s" % [task_id, int(entry.get("day", 0)), date]
+
+	if kind == "refresh":
+		# 帮派巡礼每天 6:00/18:00 刷新，键跟随当前这一轮刷新
+		if hour >= 18:
+			return "%s|%s|18" % [task_id, date]
+		if hour >= 6:
+			return "%s|%s|6" % [task_id, date]
+		# 凌晨 0–5 点属于前一天 18:00 那一轮
+		var yesterday := Time.get_datetime_dict_from_unix_time(int(Time.get_unix_time_from_system()) - 86400)
+		var ydate := "%04d-%02d-%02d" % [int(yesterday.get("year", 0)), int(yesterday.get("month", 0)), int(yesterday.get("day", 0))]
+		return "%s|%s|18" % [task_id, ydate]
+
+	if kind == "longhuang":
+		if day >= 1 and day <= 3:
+			return "%s|%s|signup" % [task_id, date]
+		if day >= 4 and day <= 25:
+			if hour >= 8 and hour <= 21:
+				return "%s|%s|day" % [task_id, date]
+			return ""
+		if day == 26:
+			return ""
+		return "%s|%s|reward" % [task_id, date]
+
+	return ""
+
+
+func _time_task_summary_text(open_entries: Array) -> String:
+	var lines: PackedStringArray = []
+	lines.append("今日 %d 项窗口开放中：" % open_entries.size())
+	for item in open_entries:
+		lines.append("%s · %s" % [
+			str(item.get("entry", {}).get("label", "")),
+			str(item.get("status", {}).get("text", "")),
+		])
+	return "\n".join(lines)
+
+
+func _send_time_task_notification(title: String, content: String) -> bool:
+	if not native_bridge.has_notification_permission():
+		if not time_task_perm_asked:
+			time_task_perm_asked = true
+			native_bridge.request_notification_permission()
+		return false
+	return native_bridge.notify_time_task(title, content)
+
+
+func _load_time_task_notify_state() -> void:
+	if not FileAccess.file_exists(TIME_TASK_NOTIFY_PATH):
+		return
+	var file := FileAccess.open(TIME_TASK_NOTIFY_PATH, FileAccess.READ)
+	if file == null:
+		return
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	file.close()
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return
+	time_task_remind_on = bool(parsed.get("enabled", true))
+	time_task_notify_date = str(parsed.get("date", ""))
+	var keys: Variant = parsed.get("keys", [])
+	if typeof(keys) == TYPE_ARRAY:
+		for key in keys:
+			time_task_notified_keys[str(key)] = true
+
+
+func _save_time_task_notify_state() -> void:
+	var file := FileAccess.open(TIME_TASK_NOTIFY_PATH, FileAccess.WRITE)
+	if file == null:
+		return
+	file.store_string(JSON.stringify({
+		"date": time_task_notify_date,
+		"enabled": time_task_remind_on,
+		"keys": time_task_notified_keys.keys(),
+	}))
+	file.close()
+
+
+# ------------------------------------------------------ 任务分类 / 常用设置
+
+## 顶部类别标签：自动换行的筛选按钮，默认停在「日常收益」
+## 内置基础任务没有分类字段，此时不显示标签行
+func _build_task_category_tabs(parent: VBoxContainer) -> void:
+	if not native_mode:
+		return
+
+	task_category_row = HFlowContainer.new()
+	task_category_row.add_theme_constant_override("h_separation", 6)
+	task_category_row.add_theme_constant_override("v_separation", 6)
+	parent.add_child(task_category_row)
+
+	var counts := {}
+	for task in task_catalog:
+		var category := str(task.get("category", ""))
+		counts[category] = int(counts.get(category, 0)) + 1
+
+	task_category_buttons.clear()
+	for category in TASK_CATEGORIES:
+		var chip := Button.new()
+		var count: int = task_catalog.size() if category == "全部" else int(counts.get(category, 0))
+		chip.text = "%s %d" % [category, count]
+		chip.toggle_mode = true
+		chip.button_pressed = category == task_category_filter
+		chip.focus_mode = Control.FOCUS_NONE
+		chip.custom_minimum_size = Vector2(0, 36)
+		chip.add_theme_font_size_override("font_size", 13)
+		_apply_task_chip_style(chip)
+		chip.toggled.connect(_on_task_category_toggled.bind(category))
+		task_category_row.add_child(chip)
+		task_category_buttons[category] = chip
+
+
+func _on_task_category_toggled(pressed: bool, category: String) -> void:
+	# 再次点击当前标签会触发 unpressed，保持原筛选不变
+	if not pressed:
+		return
+	task_category_filter = category
+	for key in task_category_buttons:
+		var chip: Button = task_category_buttons[key]
+		chip.set_pressed_no_signal(key == category)
+	_apply_category_selection(category)
+	_render_task_checks(task_search.text if task_search != null else "")
+
+
+## 分类页默认全选该类任务
+##
+## 切换分类时以当前分类为准，清掉其它分类的勾选，避免看不见的已选项
+## 被一起执行。「全部」标签不自动全选，跨分类搭配时在「全部」里逐项勾选；
+## 一键全量仍走顶部「全部任务」按钮。
+func _apply_category_selection(category: String) -> void:
+	if category == "全部":
+		return
+	var selected_any := false
+	for task in task_catalog:
+		var task_id := str(task.get("id", ""))
+		if task_id == PLANNER_TASK_ID:
+			continue
+		var in_category := str(task.get("category", "")) == category
+		task_selection[task_id] = in_category
+		if in_category:
+			selected_any = true
+	if selected_any:
+		# 与「全部任务」互斥
+		task_selection[PLANNER_TASK_ID] = false
+
+
+## 常用任务设置弹层：直接改 config/<QQ>.json，与原生运行时读同一份文件
+## 做成全屏浮层，参数列表可滚动，不再挤占任务列表的位置
+func _build_settings_overlay() -> void:
+	settings_overlay = Control.new()
+	settings_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	settings_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	settings_overlay.visible = false
+	add_child(settings_overlay)
+
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.62)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.gui_input.connect(_on_settings_dim_input)
+	settings_overlay.add_child(dim)
+
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 14)
+	margin.add_theme_constant_override("margin_right", 14)
+	margin.add_theme_constant_override("margin_top", 28)
+	margin.add_theme_constant_override("margin_bottom", 28)
+	settings_overlay.add_child(margin)
+
+	var panel := PanelContainer.new()
+	var style := _panel_style(Color("#0a1322"), Color(COLOR_CARD_BORDER, 0.9), 16, 1)
+	style.content_margin_left = 14
+	style.content_margin_right = 14
+	style.content_margin_top = 12
+	style.content_margin_bottom = 12
+	panel.add_theme_stylebox_override("panel", style)
+	margin.add_child(panel)
+
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 10)
+	panel.add_child(box)
+
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 10)
+	box.add_child(head)
+
+	var title := Label.new()
+	title.text = "任务设置 · 常用参数"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.add_theme_font_size_override("font_size", 18)
+	title.add_theme_color_override("font_color", COLOR_GOLD)
+	head.add_child(title)
+
+	settings_summary = Label.new()
+	settings_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	settings_summary.add_theme_font_size_override("font_size", 12)
+	settings_summary.add_theme_color_override("font_color", COLOR_MUTED)
+	head.add_child(settings_summary)
+
+	var close := _make_button("关闭", 34, 13)
+	close.custom_minimum_size = Vector2(64, 34)
+	_apply_small_button(close)
+	close.pressed.connect(_close_settings)
+	head.add_child(close)
+
+	box.add_child(_make_muted_label("与原生任务共用本账号配置文件，保存后下次运行生效。下拉选项已标注推荐值和上限，直接选即可。"))
+
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_apply_touch_scrollbar(scroll)
+	box.add_child(scroll)
+
+	settings_panel = VBoxContainer.new()
+	settings_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	settings_panel.add_theme_constant_override("separation", 12)
+	scroll.add_child(settings_panel)
+
+	for group in TASK_SETTING_GROUPS:
+		var gap := Control.new()
+		gap.custom_minimum_size = Vector2(0, 4)
+		settings_panel.add_child(gap)
+		var group_title := Label.new()
+		group_title.text = str(group.get("title", ""))
+		group_title.add_theme_font_size_override("font_size", 14)
+		group_title.add_theme_color_override("font_color", COLOR_GOLD)
+		settings_panel.add_child(group_title)
+		for field in group.get("fields", []):
+			settings_panel.add_child(_build_setting_row(field))
+
+	var footer := VBoxContainer.new()
+	footer.add_theme_constant_override("separation", 6)
+	box.add_child(footer)
+
+	var save := _make_button("保存任务设置", 48, 16)
+	_apply_gold_button(save)
+	save.pressed.connect(_on_settings_save)
+	footer.add_child(save)
+
+	settings_status = Label.new()
+	settings_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	settings_status.add_theme_font_size_override("font_size", 12)
+	settings_status.add_theme_color_override("font_color", COLOR_MUTED)
+	footer.add_child(settings_status)
+
+	_refresh_settings_ui()
+
+
+func _open_settings() -> void:
+	if settings_overlay == null:
+		return
+	settings_open = true
+	settings_overlay.visible = true
+	settings_overlay.move_to_front()
+	_set_settings_status("", true)
+	_refresh_settings_ui()
+
+
+func _close_settings() -> void:
+	settings_open = false
+	if settings_overlay != null:
+		settings_overlay.visible = false
+
+
+func _on_settings_dim_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_close_settings()
+
+
+func _build_setting_row(field: Dictionary) -> Control:
+	# 标签与控件上下两行：窄屏下长标签换行不会再挤压右侧控件，
+	# 所有行左边缘与控件宽度保持一致
+	var row := VBoxContainer.new()
+	row.add_theme_constant_override("separation", 5)
+
+	var label := Label.new()
+	label.text = str(field.get("label", ""))
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_font_size_override("font_size", 13)
+	label.add_theme_color_override("font_color", COLOR_TEXT)
+	row.add_child(label)
+
+	var type := str(field.get("type", "int"))
+	var control: Control
+	if type == "enum":
+		var picker := OptionButton.new()
+		picker.custom_minimum_size = Vector2(0, 44)
+		picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		picker.clip_text = true
+		_apply_option_button(picker)
+		for option in field.get("options", []):
+			picker.add_item(str(option))
+		control = picker
+	elif type == "choice":
+		var picker := OptionButton.new()
+		picker.custom_minimum_size = Vector2(0, 44)
+		picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		picker.clip_text = true
+		picker.add_theme_font_size_override("font_size", 13)
+		_apply_option_button(picker)
+		for option in field.get("options", []):
+			picker.add_item(str(option[0]))
+			picker.set_item_metadata(picker.item_count - 1, int(option[1]))
+		control = picker
+	elif type == "bool":
+		var toggle := Button.new()
+		toggle.toggle_mode = true
+		toggle.custom_minimum_size = Vector2(88, 40)
+		toggle.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		toggle.focus_mode = Control.FOCUS_NONE
+		_apply_task_chip_style(toggle)
+		toggle.toggled.connect(_on_setting_bool_toggled.bind(toggle))
+		control = toggle
+	else:
+		var edit := LineEdit.new()
+		edit.custom_minimum_size = Vector2(0, 44)
+		edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		edit.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
+		edit.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		edit.tooltip_text = "范围 %d~%d" % [int(field.get("min", 0)), int(field.get("max", 0))]
+		_apply_line_edit(edit)
+		control = edit
+
+	row.add_child(control)
+	settings_controls[str(field.get("label", ""))] = control
+	return row
+
+
+func _on_setting_bool_toggled(pressed: bool, toggle: Button) -> void:
+	toggle.text = "开启" if pressed else "关闭"
+
+
+func _set_settings_status(text: String, ok: bool) -> void:
+	if settings_status == null:
+		return
+	settings_status.text = text
+	settings_status.add_theme_color_override("font_color", COLOR_SUCCESS if ok else COLOR_ERROR)
+
+
+## 读取当前账号配置；未登录返回 null，文件不存在返回空字典
+func _load_account_config_dict() -> Variant:
+	if active_qq.is_empty():
+		return null
+	var path := _account_config_path()
+	if not FileAccess.file_exists(path):
+		return {}
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return null
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	file.close()
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return null
+	return parsed
+
+
+func _config_path_get(config: Dictionary, path: Array, default_value: Variant) -> Variant:
+	var node: Variant = config
+	for key in path:
+		if typeof(node) != TYPE_DICTIONARY or not node.has(str(key)):
+			return default_value
+		node = node[str(key)]
+	return node
+
+
+func _config_path_set(config: Dictionary, path: Array, value: Variant) -> void:
+	if path.is_empty():
+		return
+	var node := config
+	for index in range(path.size() - 1):
+		var key := str(path[index])
+		var next: Variant = node.get(key, {})
+		if typeof(next) != TYPE_DICTIONARY:
+			next = {}
+		node[key] = next
+		node = next
+	node[str(path[path.size() - 1])] = value
+
+
+func _config_to_bool(value: Variant) -> bool:
+	match typeof(value):
+		TYPE_BOOL:
+			return bool(value)
+		TYPE_INT, TYPE_FLOAT:
+			return int(value) != 0
+		TYPE_STRING:
+			var text := str(value).strip_edges().to_lower()
+			return text == "true" or text == "1"
+		_:
+			return false
+
+
+## 用配置文件回填控件，并统计与默认值不同的项数
+func _refresh_settings_ui() -> void:
+	if settings_panel == null:
+		return
+	var config: Variant = _load_account_config_dict()
+	var editable := not active_qq.is_empty()
+	var customized := 0
+	for group in TASK_SETTING_GROUPS:
+		for field in group.get("fields", []):
+			var control: Control = settings_controls.get(str(field.get("label", "")))
+			if control == null:
+				continue
+			control.disabled = not editable
+			var default_value: Variant = field.get("default", 0)
+			var value: Variant = default_value
+			if typeof(config) == TYPE_DICTIONARY:
+				value = _config_path_get(config, field.get("path", []), default_value)
+			var type := str(field.get("type", "int"))
+			if type == "enum":
+				var picker := control as OptionButton
+				var target := str(value)
+				picker.select(0)
+				for index in picker.item_count:
+					if picker.get_item_text(index) == target:
+						picker.select(index)
+						break
+				if target != str(default_value):
+					customized += 1
+			elif type == "choice":
+				var picker := control as OptionButton
+				var target := _config_to_int(value)
+				# 先清掉上次追加的自定义项，避免重复堆积
+				for index in range(picker.item_count - 1, -1, -1):
+					if picker.get_item_text(index).begins_with("当前 "):
+						picker.remove_item(index)
+				var selected := -1
+				for index in picker.item_count:
+					if int(picker.get_item_metadata(index)) == target:
+						selected = index
+						break
+				if selected < 0:
+					picker.add_item("当前 %d（自定义）" % target)
+					picker.set_item_metadata(picker.item_count - 1, target)
+					selected = picker.item_count - 1
+				picker.select(selected)
+				if target != _config_to_int(default_value):
+					customized += 1
+			elif type == "bool":
+				var toggle := control as Button
+				var enabled := _config_to_bool(value)
+				toggle.set_pressed_no_signal(enabled)
+				toggle.text = "开启" if enabled else "关闭"
+				if enabled != _config_to_bool(default_value):
+					customized += 1
+			else:
+				var edit := control as LineEdit
+				var number := _config_to_int(value)
+				edit.text = str(number)
+				if number != int(default_value):
+					customized += 1
+
+	if settings_summary == null:
+		return
+	if active_qq.is_empty():
+		settings_summary.text = "请先登录账号"
+		settings_summary.add_theme_color_override("font_color", COLOR_MUTED)
+	elif customized == 0:
+		settings_summary.text = "默认参数"
+		settings_summary.add_theme_color_override("font_color", COLOR_MUTED)
+	else:
+		settings_summary.text = "已自定义 %d 项" % customized
+		settings_summary.add_theme_color_override("font_color", COLOR_SUCCESS)
+
+
+func _on_settings_save() -> void:
+	if active_qq.is_empty():
+		_set_settings_status("请先登录 QQ 账号", false)
+		return
+	if task_running or busy:
+		_set_settings_status("任务运行中，结束后再保存", false)
+		return
+
+	var path := _account_config_path()
+	var config: Variant = {}
+	if FileAccess.file_exists(path):
+		var reader := FileAccess.open(path, FileAccess.READ)
+		if reader == null:
+			_set_settings_status("读取配置失败：%s" % error_string(FileAccess.get_open_error()), false)
+			return
+		config = JSON.parse_string(reader.get_as_text())
+		reader.close()
+		if typeof(config) != TYPE_DICTIONARY:
+			_set_settings_status("配置文件格式异常，为避免覆盖已放弃保存", false)
+			return
+
+	for group in TASK_SETTING_GROUPS:
+		for field in group.get("fields", []):
+			var label_text := str(field.get("label", ""))
+			var control: Control = settings_controls.get(label_text)
+			if control == null:
+				continue
+			var path_keys: Array = field.get("path", [])
+			var type := str(field.get("type", "int"))
+			if type == "enum":
+				var picker := control as OptionButton
+				if picker.selected < 0:
+					continue
+				_config_path_set(config, path_keys, picker.get_item_text(picker.selected))
+			elif type == "choice":
+				var picker := control as OptionButton
+				if picker.selected < 0:
+					continue
+				_config_path_set(config, path_keys, int(picker.get_item_metadata(picker.selected)))
+			elif type == "bool":
+				_config_path_set(config, path_keys, (control as Button).button_pressed)
+			else:
+				var raw := (control as LineEdit).text.strip_edges()
+				if not raw.is_valid_int():
+					_set_settings_status("「%s」不是有效数字" % label_text, false)
+					return
+				var number := int(raw)
+				var min_value := int(field.get("min", 0))
+				var max_value := int(field.get("max", 0))
+				if number < min_value or number > max_value:
+					_set_settings_status("「%s」需在 %d~%d 之间" % [label_text, min_value, max_value], false)
+					return
+				_config_path_set(config, path_keys, number)
+
+	var dir := DirAccess.open("user://")
+	if dir != null and not dir.dir_exists("config"):
+		dir.make_dir("config")
+
+	var writer := FileAccess.open(path, FileAccess.WRITE)
+	if writer == null:
+		_set_settings_status("写入配置失败：%s" % error_string(FileAccess.get_open_error()), false)
+		return
+	writer.store_string(JSON.stringify(_config_json_integers(config), "\t", false))
+	writer.close()
+
+	_refresh_settings_ui()
+	_set_settings_status("已保存，下次运行对应任务时生效", true)
+	_append_log("任务设置", "常用参数已保存到本账号配置", "success")
 
 
 func _build_log_page(body: VBoxContainer) -> void:
@@ -1391,29 +3175,35 @@ func _build_report_page(body: VBoxContainer) -> void:
 	date_row.add_theme_constant_override("separation", 8)
 	body.add_child(date_row)
 
-	var prev_button := _make_button("前一天", 40, 14)
-	prev_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_apply_small_button(prev_button)
-	prev_button.pressed.connect(_on_report_shift.bind(-1))
-	date_row.add_child(prev_button)
-
-	var today_button := _make_button("今天", 40, 14)
-	today_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_apply_small_button(today_button)
-	today_button.pressed.connect(_on_report_today)
-	date_row.add_child(today_button)
-
-	var next_button := _make_button("后一天", 40, 14)
-	next_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_apply_small_button(next_button)
-	next_button.pressed.connect(_on_report_shift.bind(1))
-	date_row.add_child(next_button)
+	report_date_option = OptionButton.new()
+	report_date_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	report_date_option.custom_minimum_size = Vector2(0, 40)
+	report_date_option.focus_mode = Control.FOCUS_NONE
+	_apply_option_button(report_date_option)
+	report_date_option.item_selected.connect(_on_report_date_selected)
+	date_row.add_child(report_date_option)
 
 	var refresh_button := _make_button("刷新", 40, 14)
 	refresh_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_apply_small_button(refresh_button)
 	refresh_button.pressed.connect(_refresh_report)
 	date_row.add_child(refresh_button)
+
+	var view_row := HBoxContainer.new()
+	view_row.add_theme_constant_override("separation", 8)
+	body.add_child(view_row)
+	for mode in [["day", "日"], ["week", "周"], ["month", "月"]]:
+		var mode_button := Button.new()
+		mode_button.text = str(mode[1])
+		mode_button.toggle_mode = true
+		mode_button.focus_mode = Control.FOCUS_NONE
+		mode_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mode_button.custom_minimum_size = Vector2(0, 38)
+		mode_button.add_theme_font_size_override("font_size", 14)
+		_apply_task_chip_style(mode_button)
+		mode_button.pressed.connect(_on_report_view_mode.bind(str(mode[0])))
+		view_row.add_child(mode_button)
+		report_view_buttons[str(mode[0])] = mode_button
 
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -1437,14 +3227,19 @@ func _build_report_page(body: VBoxContainer) -> void:
 	timeline_box.add_theme_constant_override("separation", 4)
 	timeline_panel.add_child(timeline_box)
 
-	var timeline_title := Label.new()
-	timeline_title.text = "任务时间线"
-	timeline_title.add_theme_font_size_override("font_size", 16)
-	timeline_title.add_theme_color_override("font_color", COLOR_TEXT)
-	timeline_box.add_child(timeline_title)
+	report_timeline_title = Label.new()
+	report_timeline_title.text = "任务时间线"
+	report_timeline_title.add_theme_font_size_override("font_size", 16)
+	report_timeline_title.add_theme_color_override("font_color", COLOR_TEXT)
+	timeline_box.add_child(report_timeline_title)
 
 	report_timeline = TimelineViewScript.new()
 	timeline_box.add_child(report_timeline)
+
+	report_daily_box = VBoxContainer.new()
+	report_daily_box.visible = false
+	report_daily_box.add_theme_constant_override("separation", 6)
+	timeline_box.add_child(report_daily_box)
 
 	report_summary_grid = GridContainer.new()
 	report_summary_grid.columns = 2
@@ -1460,7 +3255,7 @@ func _build_report_page(body: VBoxContainer) -> void:
 	content.add_child(report_date_hint)
 
 	report_gains_box = _make_report_section(content, "收益明细")
-	report_material_box = _make_report_section(content, "今日材料")
+	report_material_box = _make_report_section(content, "材料产出")
 	report_task_box = _make_report_section(content, "任务产出")
 	report_issue_box = _make_report_section(content, "异常记录")
 
@@ -1642,16 +3437,131 @@ func _scroll_to_logs() -> void:
 
 # ------------------------------------------------------------------- report
 
-func _on_report_shift(days: int) -> void:
-	if report_date.is_empty():
-		report_date = DailyReportScript.today_string()
-	report_date = DailyReportScript.shift_date(report_date, days)
+func _on_report_date_selected(index: int) -> void:
+	if report_date_option == null:
+		return
+	var meta := str(report_date_option.get_item_metadata(index))
+	if meta == "back":
+		report_date_scope = ""
+		call_deferred("_refresh_report")
+		return
+	if meta.begins_with("date|"):
+		var date := meta.substr(5)
+		if date.is_empty():
+			return
+		report_date = date
+		# 月视图里点具体日期，说明想看某一天
+		if report_view_mode == "month":
+			report_view_mode = "day"
+		call_deferred("_refresh_report")
+		return
+	if meta.begins_with("month|"):
+		var month := meta.substr(6)
+		if month.length() != 7:
+			return
+		var today := DailyReportScript.today_string()
+		report_date = today if today.begins_with(month) else month + "-01"
+		report_view_mode = "month"
+		report_date_scope = month
+		call_deferred("_refresh_report")
+
+
+func _on_report_view_mode(mode: String) -> void:
+	if report_view_mode == mode:
+		_update_report_view_buttons()
+		return
+	report_view_mode = mode
 	_refresh_report()
 
 
-func _on_report_today() -> void:
-	report_date = DailyReportScript.today_string()
-	_refresh_report()
+func _update_report_view_buttons() -> void:
+	for mode in report_view_buttons.keys():
+		var button: Button = report_view_buttons[mode]
+		if is_instance_valid(button):
+			button.set_pressed_no_signal(str(mode) == report_view_mode)
+
+
+## 日期下拉框：最近 7 天逐日列出，更早的按月折叠，点月份再展开该月日期
+func _sync_report_date_option(today: String) -> void:
+	if report_date_option == null:
+		return
+	var dates: Array = DailyReportScript.available_dates(active_qq)
+	var recent_cutoff := DailyReportScript.shift_date(today, -6)
+	if not report_date_scope.is_empty():
+		var scope_has_date := false
+		for raw_date in dates:
+			if str(raw_date).begins_with(report_date_scope + "-"):
+				scope_has_date = true
+				break
+		if not scope_has_date:
+			report_date_scope = ""
+
+	report_date_option.clear()
+	var selected := -1
+	if report_date_scope.is_empty():
+		var months: Dictionary = {}
+		var month_order: Array = []
+		for raw_date in dates:
+			var date := str(raw_date)
+			if date >= recent_cutoff:
+				var date_index := report_date_option.item_count
+				report_date_option.add_item(_report_date_text(date, today))
+				report_date_option.set_item_metadata(date_index, "date|" + date)
+				if date == report_date:
+					selected = date_index
+			else:
+				var month := date.substr(0, 7)
+				if not months.has(month):
+					months[month] = 0
+					month_order.append(month)
+				months[month] = int(months[month]) + 1
+		for month in month_order:
+			report_date_option.add_separator()
+			var month_index := report_date_option.item_count
+			report_date_option.add_item(
+				"%s · %d 天记录 ▶" % [_report_month_text(str(month)), int(months[month])]
+			)
+			report_date_option.set_item_metadata(month_index, "month|" + str(month))
+			if selected < 0 and report_date.begins_with(str(month) + "-"):
+				selected = month_index
+	else:
+		var back_index := report_date_option.item_count
+		report_date_option.add_item("◀ 返回最近 7 天")
+		report_date_option.set_item_metadata(back_index, "back")
+		var summary_index := report_date_option.item_count
+		report_date_option.add_item("%s · 整月汇总" % _report_month_text(report_date_scope))
+		report_date_option.set_item_metadata(summary_index, "month|" + report_date_scope)
+		for raw_date in dates:
+			var date := str(raw_date)
+			if not date.begins_with(report_date_scope + "-"):
+				continue
+			var date_index := report_date_option.item_count
+			report_date_option.add_item(_report_date_text(date, today))
+			report_date_option.set_item_metadata(date_index, "date|" + date)
+			if date == report_date:
+				selected = date_index
+		if report_view_mode == "month" and report_date.begins_with(report_date_scope + "-"):
+			selected = summary_index
+
+	if selected < 0 and report_date_option.item_count > 0:
+		selected = 0
+	if selected >= 0:
+		report_date_option.select(selected)
+
+
+func _report_date_text(date: String, today: String) -> String:
+	var text := date.substr(5)
+	if date == today:
+		return text + " · 今天"
+	if date == DailyReportScript.shift_date(today, -1):
+		return text + " · 昨天"
+	return text + " · " + DailyReportScript.weekday_name(date)
+
+
+func _report_month_text(month: String) -> String:
+	if month.length() < 7:
+		return month
+	return "%d年%d月" % [int(month.substr(0, 4)), int(month.substr(5, 2))]
 
 
 func _refresh_report() -> void:
@@ -1660,35 +3570,66 @@ func _refresh_report() -> void:
 	var today := DailyReportScript.today_string()
 	if report_date.is_empty():
 		report_date = today
+	_sync_report_date_option(today)
+	_update_report_view_buttons()
+	var range_dates := _report_visible_dates(today)
+	var start_date := str(range_dates[0])
+	var end_date := str(range_dates[range_dates.size() - 1])
+	var range_mode := start_date != end_date
 	if report_date_label != null:
-		var date_text := report_date
-		if report_date == today:
-			date_text += " · 今天"
-		elif report_date == DailyReportScript.shift_date(today, -1):
-			date_text += " · 昨天"
-		report_date_label.text = date_text
+		report_date_label.text = _report_range_text(today, start_date, end_date)
 
 	if active_qq.is_empty():
 		report_timeline.set_runs([])
-		_fill_report_summary({})
+		report_timeline.visible = not range_mode
+		report_daily_box.visible = false
+		report_timeline_title.text = "每日概览" if range_mode else "任务时间线"
+		_fill_report_summary({}, range_mode)
 		_clear_report_rows(report_gains_box, "请先登录账号")
-		_clear_report_rows(report_material_box, "登录并运行任务后，这里会按系统列出今日已获得 / 未获得的材料")
+		_clear_report_rows(report_material_box, "登录并运行任务后，这里会按系统列出已获得 / 未获得的材料")
 		_clear_report_rows(report_task_box, "登录并运行任务后，这里会按任务汇总产出")
 		_clear_report_rows(report_issue_box, "暂无异常记录")
 		if report_date_hint != null:
 			report_date_hint.text = "日报读取本机任务日志，登录后自动显示。"
 		return
 
-	var day := DailyReportScript.load_day(active_qq, report_date)
-	report_timeline.set_runs(day.timeline)
-	_fill_report_summary(day)
-	_fill_report_gains(day)
-	_fill_report_materials(day.material_groups)
-	_fill_report_tasks(day.task_rows)
+	var day: Dictionary
+	if range_mode:
+		day = DailyReportScript.load_range(active_qq, range_dates)
+		report_timeline.visible = false
+		report_daily_box.visible = true
+		report_timeline_title.text = "每日概览"
+		_fill_report_daily_rows(day.daily_rows)
+	else:
+		day = DailyReportScript.load_day(active_qq, report_date)
+		report_timeline.set_runs(day.timeline)
+		report_timeline.visible = true
+		report_daily_box.visible = false
+		report_timeline_title.text = "任务时间线"
+		_fill_report_daily_rows([])
+	_fill_report_summary(day, range_mode)
+	_fill_report_gains(day, range_mode)
+	_fill_report_materials(day.material_groups, "区间" if range_mode else "今日")
+	_fill_report_tasks(day.task_rows, range_mode, day.get("failed", []), day.get("skipped", []))
 	_fill_report_issues(day.issues)
 	if report_date_hint != null:
 		if int(day.entry_count) == 0 and int(day.run_count) == 0:
-			report_date_hint.text = "QQ %s 在 %s 没有任务日志。" % [active_qq, report_date]
+			if range_mode:
+				report_date_hint.text = "QQ %s 在 %s ~ %s 没有任务日志。" % [active_qq, start_date, end_date]
+			else:
+				report_date_hint.text = "QQ %s 在 %s 没有任务日志。" % [active_qq, report_date]
+		elif range_mode:
+			report_date_hint.text = (
+				"QQ %s · 执行 %d 天 · 日志 %d 条 · 运行 %d 次 · 材料 %d 种 · 异常 %d 处"
+				% [
+					active_qq,
+					int(day.get("active_days", 0)),
+					int(day.entry_count),
+					int(day.run_count),
+					(day.items as Array).size(),
+					(day.issues as Array).size(),
+				]
+			)
 		else:
 			report_date_hint.text = (
 				"QQ %s · 日志 %d 条 · 运行 %d 次 · 材料 %d 种 · 异常 %d 处"
@@ -1702,13 +3643,108 @@ func _refresh_report() -> void:
 			)
 
 
-func _fill_report_summary(day: Dictionary) -> void:
+## 当前视图要展示的日期（日视图一天，周视图周一~周日，月视图整个自然月）
+func _report_visible_dates(today: String) -> Array:
+	var anchor := report_date if not report_date.is_empty() else today
+	match report_view_mode:
+		"week":
+			var week := DailyReportScript.week_range(anchor)
+			return DailyReportScript.dates_between(str(week[0]), str(week[1]))
+		"month":
+			var month := DailyReportScript.month_range(anchor)
+			return DailyReportScript.dates_between(str(month[0]), str(month[1]))
+		_:
+			return [anchor]
+
+
+func _report_range_text(today: String, start_date: String, end_date: String) -> String:
+	if start_date == end_date:
+		var text := start_date
+		if start_date == today:
+			text += " · 今天"
+		elif start_date == DailyReportScript.shift_date(today, -1):
+			text += " · 昨天"
+		return text
+	if report_view_mode == "month":
+		return _report_month_text(start_date.substr(0, 7))
+	return "%s ~ %s" % [start_date.substr(5), end_date.substr(5)]
+
+
+func _fill_report_daily_rows(rows: Array) -> void:
+	if report_daily_box == null:
+		return
+	for child in report_daily_box.get_children():
+		report_daily_box.remove_child(child)
+		child.queue_free()
+	if rows.is_empty():
+		report_daily_box.add_child(_make_muted_label("区间内没有任务日志"))
+		return
+	for row in rows:
+		var date := str(row.get("date", ""))
+		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation", 10)
+
+		var date_label := Label.new()
+		date_label.text = "%s %s" % [date.substr(5), DailyReportScript.weekday_name(date)]
+		date_label.custom_minimum_size = Vector2(92, 0)
+		date_label.add_theme_font_size_override("font_size", 13)
+		date_label.add_theme_color_override("font_color", COLOR_GOLD)
+		line.add_child(date_label)
+
+		var detail := Label.new()
+		detail.text = "%d 条日志 · %d 个任务 · %d 异常 · %s" % [
+			int(row.get("entry_count", 0)),
+			int(row.get("task_count", 0)),
+			int(row.get("issue_count", 0)),
+			DailyReportScript.format_duration(int(row.get("duration_ms", 0))),
+		]
+		detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		detail.add_theme_font_size_override("font_size", 13)
+		detail.add_theme_color_override("font_color", COLOR_TEXT)
+		line.add_child(detail)
+		report_daily_box.add_child(line)
+
+
+func _fill_report_summary(day: Dictionary, range_mode := false) -> void:
 	if report_summary_grid == null:
 		return
 	for child in report_summary_grid.get_children():
 		report_summary_grid.remove_child(child)
 		child.queue_free()
 	var has_data := not day.is_empty()
+	if range_mode:
+		report_summary_grid.add_child(_make_stat_card(
+			("%d 天" % int(day.get("active_days", 0))) if has_data else "—",
+			"执行天数",
+			COLOR_TEXT
+		))
+		report_summary_grid.add_child(_make_stat_card(
+			("%d 项" % (day.get("done", []) as Array).size()) if has_data else "—",
+			"完成任务",
+			COLOR_SUCCESS
+		))
+		report_summary_grid.add_child(_make_stat_card(
+			("%d 项" % (day.get("failed", []) as Array).size()) if has_data else "—",
+			"失败任务",
+			COLOR_ERROR
+		))
+		report_summary_grid.add_child(_make_stat_card(
+			("%d 处" % (day.get("issues", []) as Array).size()) if has_data else "—",
+			"异常",
+			COLOR_ERROR
+		))
+		report_summary_grid.add_child(_make_stat_card(
+			("%d 种" % (day.get("items", []) as Array).size()) if has_data else "—",
+			"战利品",
+			COLOR_GOLD
+		))
+		report_summary_grid.add_child(_make_stat_card(
+			DailyReportScript.format_duration(int(day.get("duration_ms", 0))) if has_data else "—",
+			"任务用时",
+			COLOR_SUCCESS
+		))
+		return
 	report_summary_grid.add_child(_make_stat_card(
 		str(int(day.get("task_count", 0))) if has_data else "—",
 		"有记录的任务",
@@ -1808,7 +3844,7 @@ func _make_gain_chip(name: String, amount: int, is_stat: bool) -> Control:
 	return chip
 
 
-func _fill_report_gains(day: Dictionary) -> void:
+func _fill_report_gains(day: Dictionary, range_mode := false) -> void:
 	if report_gains_box == null:
 		return
 	for child in report_gains_box.get_children():
@@ -1819,7 +3855,9 @@ func _fill_report_gains(day: Dictionary) -> void:
 	var items: Array = day.get("items", [])
 	var costs: Array = day.get("costs", [])
 	if stats.is_empty() and items.is_empty() and costs.is_empty():
-		report_gains_box.add_child(_make_muted_label("这一天没有识别到收益记录"))
+		report_gains_box.add_child(_make_muted_label(
+			"区间内没有识别到收益记录" if range_mode else "这一天没有识别到收益记录"
+		))
 		return
 
 	if not stats.is_empty():
@@ -1847,14 +3885,14 @@ func _fill_report_gains(day: Dictionary) -> void:
 		report_gains_box.add_child(_make_muted_label("消耗：" + "、".join(parts)))
 
 
-func _fill_report_materials(groups: Array) -> void:
+func _fill_report_materials(groups: Array, scope_word := "今日") -> void:
 	if report_material_box == null:
 		return
 	for child in report_material_box.get_children():
 		report_material_box.remove_child(child)
 		child.queue_free()
 	if groups.is_empty():
-		report_material_box.add_child(_make_muted_label("这一天没有识别到材料收益"))
+		report_material_box.add_child(_make_muted_label("%s没有识别到材料收益" % scope_word))
 		return
 
 	var covered := 0
@@ -1878,8 +3916,8 @@ func _fill_report_materials(groups: Array) -> void:
 			missing_names.erase(missing_name)
 
 	report_material_box.add_child(_make_muted_label(
-		"今日收获 %d 种材料，覆盖 %d/%d 个系统；%d 种未获得"
-		% [gained_names.size(), covered, groups.size(), missing_names.size()]
+		"%s收获 %d 种材料，覆盖 %d/%d 个系统；%d 种未获得"
+		% [scope_word, gained_names.size(), covered, groups.size(), missing_names.size()]
 	))
 
 	for group in groups:
@@ -1919,18 +3957,24 @@ func _fill_report_materials(groups: Array) -> void:
 
 	if not untouched.is_empty():
 		report_material_box.add_child(_make_muted_label(
-			"本日未涉及：" + "、".join(untouched)
+			"%s未涉及：" % scope_word + "、".join(untouched)
 		))
 
 
-func _fill_report_tasks(rows: Array) -> void:
+func _fill_report_tasks(rows: Array, range_mode := false, failed: Array = [], skipped: Array = []) -> void:
 	if report_task_box == null:
 		return
 	for child in report_task_box.get_children():
 		report_task_box.remove_child(child)
 		child.queue_free()
+	if range_mode and not failed.is_empty():
+		report_task_box.add_child(_make_alert_label("失败任务：" + _join_task_reasons(failed, 8)))
+	if range_mode and not skipped.is_empty():
+		report_task_box.add_child(_make_muted_label("跳过任务：" + _join_task_reasons(skipped, 8)))
 	if rows.is_empty():
-		report_task_box.add_child(_make_muted_label("这一天没有任务产出记录"))
+		report_task_box.add_child(_make_muted_label(
+			"区间内没有任务产出记录" if range_mode else "这一天没有任务产出记录"
+		))
 		return
 	for row_data in rows:
 		var row := HBoxContainer.new()
@@ -1945,10 +3989,16 @@ func _fill_report_tasks(rows: Array) -> void:
 		row.add_child(name_label)
 
 		var detail_label := Label.new()
-		detail_label.text = "%d 条日志 · %d 种材料" % [
-			int(row_data.get("entries", 0)),
-			int(row_data.get("items", 0)),
-		]
+		if range_mode:
+			detail_label.text = "%d 天 · %d 条日志" % [
+				int(row_data.get("days", 0)),
+				int(row_data.get("entries", 0)),
+			]
+		else:
+			detail_label.text = "%d 条日志 · %d 种材料" % [
+				int(row_data.get("entries", 0)),
+				int(row_data.get("items", 0)),
+			]
 		detail_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		detail_label.add_theme_font_size_override("font_size", 12)
 		detail_label.add_theme_color_override("font_color", COLOR_MUTED)
@@ -1973,7 +4023,11 @@ func _fill_report_issues(issues: Array) -> void:
 		row.add_theme_constant_override("separation", 8)
 
 		var time_label := Label.new()
-		time_label.text = str(issue.get("time", ""))
+		# 日视图显示 HH:MM:SS；区间汇总显示 MM-DD
+		var time_text := str(issue.get("time", ""))
+		if time_text.is_empty():
+			time_text = str(issue.get("date", "")).substr(5)
+		time_label.text = time_text
 		time_label.custom_minimum_size = Vector2(64, 0)
 		time_label.add_theme_font_size_override("font_size", 12)
 		time_label.add_theme_color_override("font_color", COLOR_MUTED)
@@ -2271,9 +4325,24 @@ func _render_task_checks(filter: String) -> void:
 
 	var normalized := filter.strip_edges().to_lower()
 	var visible_count := 0
+	# 「全部任务」固定排在最前，其余任务保持原生顺序
+	var ordered: Array = []
 	for task in task_catalog:
+		if str(task.get("id", "")) == PLANNER_TASK_ID:
+			ordered.append(task)
+	for task in task_catalog:
+		if str(task.get("id", "")) != PLANNER_TASK_ID:
+			ordered.append(task)
+	for task in ordered:
 		var task_id := str(task.get("id", ""))
 		var task_name := str(task.get("name", task_id))
+		# 类别筛选只在原生任务库生效；「全部任务」是跨分类的总入口，
+		# 只在「全部」标签下显示，避免每个分类都重复出现
+		if native_mode and task_category_filter != "全部":
+			if task_id == PLANNER_TASK_ID:
+				continue
+			if str(task.get("category", "")) != task_category_filter:
+				continue
 		if not normalized.is_empty():
 			if not task_name.to_lower().contains(normalized) and not task_id.to_lower().contains(normalized):
 				continue
@@ -2305,8 +4374,24 @@ func _render_task_checks(filter: String) -> void:
 		]
 
 
+## 「全部任务」与单项任务互斥，避免二者叠加重复执行
 func _on_task_toggled(pressed: bool, task_id: String) -> void:
 	task_selection[task_id] = pressed
+	if pressed:
+		if task_id == PLANNER_TASK_ID:
+			for task in task_catalog:
+				var other_id := str(task.get("id", ""))
+				if other_id == PLANNER_TASK_ID:
+					continue
+				task_selection[other_id] = false
+				var chip: Button = task_checks.get(other_id)
+				if chip != null:
+					chip.set_pressed_no_signal(false)
+		elif bool(task_selection.get(PLANNER_TASK_ID, false)):
+			task_selection[PLANNER_TASK_ID] = false
+			var planner_chip: Button = task_checks.get(PLANNER_TASK_ID)
+			if planner_chip != null:
+				planner_chip.set_pressed_no_signal(false)
 	if task_count_label != null:
 		task_count_label.text = "显示 %d / %d 项 · 已选 %d 项" % [
 			task_checks.size(),
@@ -2338,6 +4423,10 @@ func _refresh_accounts(preferred_qq := "") -> void:
 		_load_material_stock_cache()
 		_refresh_material_stock_ui()
 		_refresh_material_detail()
+		_refresh_material_task_ui()
+		_refresh_changmeng_ui()
+		_refresh_scene_ui()
+		_refresh_settings_ui()
 		return
 
 	account_option.disabled = false
@@ -2360,6 +4449,10 @@ func _refresh_accounts(preferred_qq := "") -> void:
 	_refresh_material_stock_ui()
 	_refresh_material_detail()
 	_refresh_material_stock()
+	_refresh_material_task_ui()
+	_refresh_changmeng_ui()
+	_refresh_scene_ui()
+	_refresh_settings_ui()
 
 
 func _update_account_header(qq: String, count: int) -> void:
@@ -2401,6 +4494,10 @@ func _on_account_selected(index: int) -> void:
 	_refresh_material_stock_ui()
 	_refresh_material_detail()
 	_refresh_material_stock()
+	_refresh_material_task_ui()
+	_refresh_changmeng_ui()
+	_refresh_scene_ui()
+	_refresh_settings_ui()
 
 
 func _on_open_cookie_login() -> void:
@@ -2512,14 +4609,15 @@ func _on_select_daily() -> void:
 			task_selection[task_id] = DEFAULT_NATIVE_TASK_IDS.has(task_id)
 		else:
 			task_selection[task_id] = bool(task.get("default", false))
+	# 「全部任务」只显示在「全部」标签下，按钮触发后同步切过去，
+	# 让唯一的已选项看得见
+	if native_mode:
+		task_category_filter = "全部"
+		for key in task_category_buttons:
+			var chip: Button = task_category_buttons[key]
+			chip.set_pressed_no_signal(key == "全部")
 	_render_task_checks(task_search.text if task_search != null else "")
-	_append_log("系统", "已恢复推荐日常任务；其他玩法保持关闭。", "info")
-
-
-func _on_select_all() -> void:
-	for task in task_catalog:
-		task_selection[str(task.get("id", ""))] = true
-	_render_task_checks(task_search.text if task_search != null else "")
+	_append_log("系统", "已选中「全部任务」；单项玩法保持关闭。", "info")
 
 
 func _on_clear_tasks() -> void:
@@ -2566,6 +4664,7 @@ func _on_run_tasks() -> void:
 	if native_mode:
 		await _run_native_tasks(ids, cookie)
 		_set_task_running(false)
+		_refresh_material_task_ui()
 		_refresh_material_stock(true)
 		return
 
@@ -2592,6 +4691,7 @@ func _on_run_tasks() -> void:
 	client.queue_free()
 	runner.queue_free()
 	_set_task_running(false)
+	_refresh_material_task_ui()
 	_refresh_material_stock(true)
 
 
@@ -2617,7 +4717,7 @@ func _run_native_tasks(ids: PackedStringArray, cookie: String) -> void:
 
 		var timeout_ms := (
 			NATIVE_PLANNER_TIMEOUT_MS
-			if task_id == "zhi_neng_ri_chang"
+			if task_id == PLANNER_TASK_ID
 			else NATIVE_TASK_TIMEOUT_MS
 		)
 		var started := Time.get_ticks_msec()
@@ -2691,7 +4791,7 @@ func _append_native_events(raw_events: String, fallback_task: String) -> void:
 
 func _set_busy(value: bool) -> void:
 	busy = value
-	var buttons := [save_button, cookie_login_button, delete_button, select_daily_button, select_all_button, clear_tasks_button, game_button, daily_button]
+	var buttons := [save_button, cookie_login_button, delete_button, select_daily_button, clear_tasks_button, game_button, daily_button]
 	for button in buttons:
 		if button != null:
 			button.disabled = value

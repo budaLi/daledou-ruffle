@@ -1,10 +1,11 @@
+# Godot / 导出构建产物
 .godot/
 .gradle/
 /build/
 *.apk
 *.aab
-*.idsig
 
+# Android Gradle 生成物（保留源码：src/、res/、*.gradle、Manifest 等）
 android/build/.gradle/
 android/build/build/
 android/build/assets/
@@ -13,7 +14,15 @@ android/build/libs/debug/godot-lib.template_debug.aar
 android/build/libs/release/godot-lib.template_release.aar
 android/build/src/main/assets/PetFunFight-music-loop.swf
 
+# Rust 编译产物（约 4.4G，绝不入库）
+/native/dld-core/target/
+
+# Python / 系统缓存
 __pycache__/
 *.pyc
 .DS_Store
 Thumbs.db
+
+# 本地日志、账号截图、个人文档 —— 公开仓库绝不提交
+/logs/
+*.docx

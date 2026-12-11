@@ -17,6 +17,13 @@ const MaterialStockScript = preload("res://scripts/core/material_stock.gd")
 const LOG_ROOT := "user://logs"
 const REPORT_ROOT := "user://reports"
 
+## 全部任务的调度日志（开始 / 跳过）统一记在这个任务名下
+const PLANNER_TASK := "全部任务"
+## 旧版本日志使用的是「智能日常」，读取历史记录时仍然兼容
+const PLANNER_TASK_ALIASES := ["全部任务", "智能日常"]
+## 诊断类任务不计入今日任务统计
+const DIAGNOSTIC_TASKS := ["文字版接口"]
+
 ## 「物品名*数量」，名称向右扫描到分隔符为止，前缀随后清洗
 const ITEM_REGEX := "([^\\s，,。；;！!、：:／/「」【】\\[\\]（）()*]{1,16})\\*(\\d+)"
 ## 「38 点经验值」这类纯数值写法（只在有收益语境的句子里生效）
@@ -79,6 +86,77 @@ static func shift_date(date: String, days: int) -> String:
 	})
 	var shifted := Time.get_datetime_dict_from_unix_time(int(stamp) + days * 86400)
 	return "%04d-%02d-%02d" % [shifted.year, shifted.month, shifted.day]
+
+
+## 列出该账号有日志或运行记录的日期，按时间倒序，并总是包含今天
+static func available_dates(qq: String) -> Array:
+	var dates := {}
+	if not qq.is_empty():
+		_collect_dates("%s/%s" % [LOG_ROOT, qq], ".log", dates)
+		_collect_dates("%s/%s" % [REPORT_ROOT, qq], ".jsonl", dates)
+	dates[today_string()] = true
+	var result: Array = dates.keys()
+	result.sort()
+	result.reverse()
+	return result
+
+
+static func _collect_dates(dir_path: String, suffix: String, dates: Dictionary) -> void:
+	var dir := DirAccess.open(dir_path)
+	if dir == null:
+		return
+	for file_name in dir.get_files():
+		if not file_name.ends_with(suffix):
+			continue
+		var date := file_name.trim_suffix(suffix)
+		if date.length() == 10 and date[4] == "-" and date[7] == "-":
+			dates[date] = true
+
+
+const WEEKDAY_NAMES := ["周日", "周一", "周二", "周三", "周四", "周五", "周六"]
+
+static func weekday_name(date: String) -> String:
+	var info := Time.get_datetime_dict_from_datetime_string(date + "T00:00:00", true)
+	return WEEKDAY_NAMES[int(info.get("weekday", 0)) % 7]
+
+
+## 日期所在周（周一 ~ 周日）
+static func week_range(date: String) -> Array:
+	var info := Time.get_datetime_dict_from_datetime_string(date + "T00:00:00", true)
+	# Time 的 weekday：0 = 周日，1 = 周一 … 6 = 周六
+	var offset := (int(info.get("weekday", 0)) + 6) % 7
+	var start := shift_date(date, -offset)
+	return [start, shift_date(start, 6)]
+
+
+## 日期所在月的第一天与最后一天
+static func month_range(date: String) -> Array:
+	var parts := date.split("-")
+	if parts.size() != 3:
+		var today := today_string()
+		return [today, today]
+	var year := int(parts[0])
+	var month := int(parts[1])
+	var first := "%04d-%02d-01" % [year, month]
+	# 用「下个月 1 号 - 1 天」求最后一天，避免依赖 Time.get_days_in_month（Godot 4.5 无此方法）
+	var next_year := year
+	var next_month := month + 1
+	if next_month > 12:
+		next_month = 1
+		next_year += 1
+	return [first, shift_date("%04d-%02d-01" % [next_year, next_month], -1)]
+
+
+## 起止日期之间的每一天（含两端），用于周/月汇总
+static func dates_between(start_date: String, end_date: String) -> Array:
+	var dates: Array = []
+	var cursor := start_date
+	var guard := 0
+	while cursor <= end_date and guard < 400:
+		dates.append(cursor)
+		cursor = shift_date(cursor, 1)
+		guard += 1
+	return dates
 
 
 static func format_duration(elapsed_ms: int) -> String:
@@ -417,6 +495,92 @@ static func timeline_rows(entries: Array, runs: Array) -> Array:
 	return _timeline_from_entries(entries)
 
 
+## 按任务目录统计今日状态：已完成 / 失败 / 已跳过 / 未运行
+## 优先顺序：失败 > 已完成 > 已跳过 > 未运行；运行记录优先于日志，日志内后一条覆盖前一条
+static func task_status(catalog: Array, entries: Array, runs: Array) -> Dictionary:
+	var known_names := {}
+	var order: Array = []
+	for task in catalog:
+		var task_name := str(task.get("name", "")).strip_edges()
+		if task_name.is_empty() or PLANNER_TASK_ALIASES.has(task_name):
+			continue
+		if DIAGNOSTIC_TASKS.has(task_name):
+			continue
+		if known_names.has(task_name):
+			continue
+		known_names[task_name] = true
+		order.append(task_name)
+
+	var done := {}
+	var failed := {}
+	var skipped := {}
+	var started := {}
+
+	for entry in entries:
+		var task_name := str(entry.get("task", "")).strip_edges()
+		var message := str(entry.get("message", "")).strip_edges()
+		if PLANNER_TASK_ALIASES.has(task_name):
+			if message.begins_with("开始 "):
+				started[message.substr(3).strip_edges()] = true
+			elif message.begins_with("跳过 ") and message.contains("："):
+				var rest := message.substr(3)
+				var sep := rest.find("：")
+				var skip_name := rest.substr(0, sep).strip_edges()
+				var reason := rest.substr(sep + 1).strip_edges()
+				if not skip_name.is_empty():
+					skipped[skip_name] = reason
+			continue
+		if not known_names.has(task_name):
+			continue
+		if is_issue(message):
+			failed[task_name] = message
+		else:
+			done[task_name] = true
+			failed.erase(task_name)
+			skipped.erase(task_name)
+
+	for run in runs:
+		var task_name := str(run.get("task", "")).strip_edges()
+		if not known_names.has(task_name):
+			continue
+		if bool(run.get("ok", true)):
+			done[task_name] = true
+			failed.erase(task_name)
+			skipped.erase(task_name)
+		else:
+			var reason := str(run.get("message", "")).strip_edges()
+			failed[task_name] = reason if not reason.is_empty() else "任务执行失败"
+
+	# 已经开始执行但没有失败记录的任务也视为完成（部分任务成功时不写日志）
+	for task_name in started.keys():
+		if not failed.has(task_name):
+			done[task_name] = true
+			skipped.erase(task_name)
+
+	var done_rows: Array = []
+	var failed_rows: Array = []
+	var skipped_rows: Array = []
+	var not_run: Array = []
+	for task_name in order:
+		if failed.has(task_name):
+			failed_rows.append({"name": task_name, "reason": str(failed[task_name])})
+		elif done.has(task_name):
+			done_rows.append(task_name)
+		elif skipped.has(task_name):
+			skipped_rows.append({"name": task_name, "reason": str(skipped[task_name])})
+		else:
+			not_run.append(task_name)
+
+	return {
+		"total": order.size(),
+		"done": done_rows,
+		"failed": failed_rows,
+		"skipped": skipped_rows,
+		"not_run": not_run,
+		"has_activity": not entries.is_empty() or not runs.is_empty(),
+	}
+
+
 static func _push_issue(map: Dictionary, order: Array, task: String, message: String, time_text: String) -> void:
 	var key := task + "|" + message
 	if map.has(key):
@@ -533,3 +697,191 @@ static func load_day(qq: String, date: String) -> Dictionary:
 		"failed_runs": failed_runs,
 		"duration_ms": total_ms,
 	}
+
+
+## 汇总一个日期区间（周/月视图），字段与 load_day 保持同名，便于界面复用
+static func load_range(qq: String, dates: Array) -> Dictionary:
+	var item_counts := {}
+	var stat_counts := {}
+	var cost_counts := {}
+	var task_days := {}
+	var task_entries := {}
+	var done_tasks := {}
+	var failed_tasks := {}
+	var failed_messages := {}
+	var skipped_reasons := {}
+	var issue_map := {}
+	var issue_order: Array = []
+	var daily_rows: Array = []
+	var entry_total := 0
+	var run_total := 0
+	var failed_run_total := 0
+	var duration_ms := 0
+	var active_days := 0
+
+	for raw_date in dates:
+		var date := str(raw_date)
+		var day := load_day(qq, date)
+		var entry_count := int(day.get("entry_count", 0))
+		var run_count := int(day.get("run_count", 0))
+		if entry_count == 0 and run_count == 0:
+			continue
+		active_days += 1
+		entry_total += entry_count
+		run_total += run_count
+		failed_run_total += int(day.get("failed_runs", 0))
+		duration_ms += int(day.get("duration_ms", 0))
+
+		_merge_counts(item_counts, day.get("items", []))
+		_merge_counts(stat_counts, day.get("stats", []))
+		_merge_counts(cost_counts, day.get("costs", []))
+
+		for row in day.get("task_rows", []):
+			var task_name := str(row.get("task", "")).strip_edges()
+			if task_name.is_empty():
+				continue
+			task_days[task_name] = int(task_days.get(task_name, 0)) + 1
+			task_entries[task_name] = int(task_entries.get(task_name, 0)) + int(row.get("entries", 0))
+
+		for entry in day.get("entries", []):
+			var task_name := str(entry.get("task", "")).strip_edges()
+			var message := str(entry.get("message", "")).strip_edges()
+			if task_name.is_empty():
+				continue
+			if PLANNER_TASK_ALIASES.has(task_name):
+				# 全部任务调度日志：「开始 X」表示当天执行过，「跳过 X：原因」
+				if message.begins_with("开始 "):
+					var started := message.substr(3).strip_edges()
+					if not started.is_empty():
+						done_tasks[started] = true
+						skipped_reasons.erase(started)
+				elif message.begins_with("跳过 ") and message.contains("："):
+					var rest := message.substr(3)
+					var sep := rest.find("：")
+					var skip_name := rest.substr(0, sep).strip_edges()
+					var reason := rest.substr(sep + 1).strip_edges()
+					if not skip_name.is_empty():
+						skipped_reasons[skip_name] = reason
+				continue
+			if message.is_empty():
+				continue
+			if is_issue(message):
+				failed_tasks[task_name] = true
+				failed_messages[task_name] = message
+			else:
+				done_tasks[task_name] = true
+				skipped_reasons.erase(task_name)
+
+		for run in day.get("runs", []):
+			var run_task := str(run.get("task", "")).strip_edges()
+			if run_task.is_empty():
+				continue
+			if bool(run.get("ok", true)):
+				done_tasks[run_task] = true
+				skipped_reasons.erase(run_task)
+			else:
+				failed_tasks[run_task] = true
+				var reason := str(run.get("message", "")).strip_edges()
+				if not reason.is_empty():
+					failed_messages[run_task] = reason
+
+		for issue in day.get("issues", []):
+			var issue_task := str(issue.get("task", ""))
+			var issue_message := str(issue.get("message", ""))
+			var key := issue_task + "|" + issue_message
+			if issue_map.has(key):
+				issue_map[key].count += int(issue.get("count", 1))
+				issue_map[key].date = date
+			else:
+				issue_map[key] = {
+					"task": issue_task,
+					"message": issue_message,
+					"date": date,
+					"time": "",
+					"count": int(issue.get("count", 1)),
+				}
+				issue_order.append(key)
+
+		daily_rows.append({
+			"date": date,
+			"entry_count": entry_count,
+			"run_count": run_count,
+			"task_count": (day.get("task_rows", []) as Array).size(),
+			"issue_count": (day.get("issues", []) as Array).size(),
+			"duration_ms": int(day.get("duration_ms", 0)),
+		})
+
+	var task_rows: Array = []
+	for task_name in task_days.keys():
+		task_rows.append({
+			"task": str(task_name),
+			"days": int(task_days[task_name]),
+			"entries": int(task_entries.get(task_name, 0)),
+			"items": 0,
+		})
+	task_rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if int(a["days"]) == int(b["days"]):
+			return int(a["entries"]) > int(b["entries"])
+		return int(a["days"]) > int(b["days"])
+	)
+
+	var issues: Array = []
+	for key in issue_order:
+		issues.append(issue_map[key])
+
+	var failed_rows: Array = []
+	for task_name in failed_tasks.keys():
+		failed_rows.append({"name": str(task_name), "reason": str(failed_messages.get(task_name, ""))})
+	failed_rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return str(a["name"]) < str(b["name"])
+	)
+
+	var skipped_rows: Array = []
+	for task_name in skipped_reasons.keys():
+		if done_tasks.has(task_name) or failed_tasks.has(task_name):
+			continue
+		skipped_rows.append({"name": str(task_name), "reason": str(skipped_reasons[task_name])})
+	skipped_rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return str(a["name"]) < str(b["name"])
+	)
+
+	var done_rows: Array = done_tasks.keys()
+	done_rows.sort()
+	daily_rows.reverse()
+
+	return {
+		"qq": qq,
+		"dates": dates,
+		"entries": [],
+		"runs": [],
+		"items": _sorted_counts(item_counts),
+		"stats": _sorted_counts(stat_counts),
+		"costs": _sorted_counts(cost_counts),
+		"item_map": item_counts,
+		"issues": issues,
+		"task_rows": task_rows,
+		"done": done_rows,
+		"failed": failed_rows,
+		"skipped": skipped_rows,
+		"daily_rows": daily_rows,
+		"material_groups": material_progress(item_counts),
+		"timeline": [],
+		"entry_count": entry_total,
+		"gain_count": item_counts.size(),
+		"item_kind_count": item_counts.size(),
+		"stat_kind_count": stat_counts.size(),
+		"issue_count": issues.size(),
+		"task_count": task_rows.size(),
+		"run_count": run_total,
+		"failed_runs": failed_run_total,
+		"duration_ms": duration_ms,
+		"active_days": active_days,
+	}
+
+
+static func _merge_counts(target: Dictionary, rows: Array) -> void:
+	for row in rows:
+		var name := str(row.get("name", ""))
+		if name.is_empty():
+			continue
+		target[name] = int(target.get(name, 0)) + int(row.get("count", 0))

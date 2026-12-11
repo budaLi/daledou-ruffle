@@ -2,8 +2,7 @@ config_version=5
 
 [application]
 
-config/name="大乐斗 Ruffle 启动器"
-config/description="非官方 Android 原生 Ruffle 启动器，不含批量自动化任务。"
+config/name="大乐斗助手"
 run/main_scene="res://app.tscn"
 config/features=PackedStringArray("4.5", "GL Compatibility")
 config/icon="res://icon.svg"

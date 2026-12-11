@@ -22,11 +22,11 @@ new Function(source);
 
 const eventHandlers = new Set(
   [...html.matchAll(/\bon(?:click|input|change)="([A-Za-z_$][\w$]*)\s*\(/g)]
-    .map(match => match[1])
+    .map(handler => handler[1])
 );
 const functions = new Set(
   [...source.matchAll(/\bfunction\s+([A-Za-z_$][\w$]*)\s*\(/g)]
-    .map(match => match[1])
+    .map(handler => handler[1])
 );
 const missingHandlers = [...eventHandlers].filter(name => !functions.has(name));
 if (missingHandlers.length) {
@@ -35,7 +35,6 @@ if (missingHandlers.length) {
 
 const requiredApiFragments = [
   "cmd=calender",
-  "cmd=dailytask",
   "cmd=calender&op=gettortsh",
   "cmd=dailygift",
   "cmd=callback&subtype=3",

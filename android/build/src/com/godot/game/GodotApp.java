@@ -70,12 +70,12 @@ public class GodotApp extends GodotActivity {
 		SplashScreen.installSplashScreen(this);
 		EdgeToEdge.enable(this);
 		super.onCreate(savedInstanceState);
-                DldShellBridge.attach(this);
+		DldNativeBridge.attach(this);
 	}
 
 	@Override
 	public void onDestroy() {
-                DldShellBridge.detach(this);
+		DldNativeBridge.detach(this);
 		super.onDestroy();
 	}
 

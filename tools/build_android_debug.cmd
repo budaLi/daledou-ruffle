@@ -11,5 +11,5 @@ set "PATH=%JAVA_HOME%\bin;%PATH%"
 set "GODOT=D:\software\Godot_v4.5.1-stable_win64_console.exe"
 
 if not exist "%~dp0..\build" mkdir "%~dp0..\build"
-"%GODOT%" --headless --verbose --path "%~dp0.." --export-debug Android "%~dp0..\build\dale-dou-ruffle.apk"
+"%GODOT%" --headless --verbose --path "%~dp0.." --export-debug Android "%~dp0..\build\dale-dou-assistant.apk"
 exit /b %ERRORLEVEL%

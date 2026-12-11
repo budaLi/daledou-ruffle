@@ -9,12 +9,53 @@ use serde_json::Value as JsonValue;
 use crate::custom_event::RuffleEvent;
 use crate::{EventSender, PlayerId};
 
+/// Last known account currency, kept so it can be re-sent every time the SWF
+/// reports `FightReady` (the SWF re-creates its waiting UI with an authored
+/// placeholder value such as `01213456789`, and nothing else ever updates it).
+#[derive(Clone, Default)]
+struct CurrencySnapshot {
+    doudou: Option<f64>,
+    doubi: Option<f64>,
+    gooseb: Option<String>,
+}
+
+impl CurrencySnapshot {
+    fn is_empty(&self) -> bool {
+        self.doudou.is_none() && self.doubi.is_none() && self.gooseb.is_none()
+    }
+
+    fn dispatch(&self, sender: &EventSender, player_id: PlayerId) {
+        if let Some(value) = self.doudou {
+            sender.send(RuffleEvent::ExternalCallback {
+                player_id,
+                name: "setScore".to_string(),
+                args: vec![Value::Number(value)],
+            });
+        }
+        if let Some(value) = self.doubi {
+            sender.send(RuffleEvent::ExternalCallback {
+                player_id,
+                name: "setDoubi".to_string(),
+                args: vec![Value::Number(value)],
+            });
+        }
+        if let Some(value) = self.gooseb.as_ref() {
+            sender.send(RuffleEvent::ExternalCallback {
+                player_id,
+                name: "setPetCoin".to_string(),
+                args: vec![Value::String(value.clone())],
+            });
+        }
+    }
+}
+
 pub struct DldExternalInterface {
     cookie: Arc<String>,
     sender: EventSender,
     player_id: PlayerId,
     client: reqwest::Client,
     currency_loaded: Arc<AtomicBool>,
+    currency_cache: Arc<Mutex<Option<CurrencySnapshot>>>,
     cookie_overrides: Mutex<BTreeMap<String, String>>,
 }
 
@@ -25,6 +66,7 @@ impl DldExternalInterface {
             sender,
             player_id,
             currency_loaded: Arc::new(AtomicBool::new(false)),
+            currency_cache: Arc::new(Mutex::new(None)),
             cookie_overrides: Mutex::new(BTreeMap::new()),
             client: reqwest::Client::builder()
                 .user_agent(
@@ -171,6 +213,10 @@ impl ExternalInterfaceProvider for DldExternalInterface {
                 "https://fight.pet.qq.com/newindex.html?wherefrom=31",
             ),
             "FightReady" => {
+                // The SWF has just rebuilt its waiting UI, which displays the
+                // authored placeholder until `setScore` lands. Re-apply the
+                // last known values synchronously, then refresh them.
+                self.dispatch_cached_currency();
                 self.refresh_account_currency();
                 Value::Null
             }
@@ -252,7 +298,22 @@ impl ExternalInterfaceProvider for DldExternalInterface {
 }
 
 impl DldExternalInterface {
+    /// Re-send the last known currency values, if any. Used whenever the SWF
+    /// rebuilds its waiting UI, whose text fields start out as authored
+    /// placeholders.
+    fn dispatch_cached_currency(&self) {
+        let snapshot = match self.currency_cache.lock() {
+            Ok(cache) => cache.clone(),
+            Err(_) => None,
+        };
+        if let Some(snapshot) = snapshot {
+            snapshot.dispatch(&self.sender, self.player_id);
+        }
+    }
+
     fn refresh_account_currency(&self) {
+        // One in-flight fetch per player at a time; a later FightReady
+        // (the SWF restarts its root movie after login etc.) refreshes again.
         if self.currency_loaded.swap(true, Ordering::Relaxed) {
             return;
         }
@@ -268,53 +329,61 @@ impl DldExternalInterface {
         let sender = self.sender.clone();
         let player_id = self.player_id;
         let currency_loaded = Arc::clone(&self.currency_loaded);
+        let currency_cache = Arc::clone(&self.currency_cache);
 
         tokio::spawn(async move {
-            let response = client
-                .get(target)
-                .header("Referer", "https://fight.pet.qq.com/newindex.html")
-                .header("Accept", "application/json, text/javascript, */*; q=0.01")
-                .header("Cookie", cookie)
-                .send()
-                .await;
-            let Ok(response) = response else {
-                currency_loaded.store(false, Ordering::Relaxed);
-                return;
-            };
-            let Ok(bytes) = response.bytes().await else {
-                currency_loaded.store(false, Ordering::Relaxed);
-                return;
-            };
-            let (text, _, _) = encoding_rs::GBK.decode(&bytes);
-            let text = text.trim();
-            let mut dispatched = false;
-            for (callback, field, numeric) in [
-                ("setScore", "doudou", true),
-                ("setDoubi", "doubi", true),
-                ("setPetCoin", "gooseb", false),
-            ] {
-                if let Some(value) = extract_json_scalar(text, field) {
-                    let external_value = if numeric {
-                        let Ok(number) = value.parse::<f64>() else {
-                            continue;
-                        };
-                        Value::Number(number)
-                    } else {
-                        Value::String(value)
-                    };
-                    sender.send(RuffleEvent::ExternalCallback {
-                        player_id,
-                        name: callback.to_string(),
-                        args: vec![external_value],
-                    });
-                    dispatched = true;
+            const ATTEMPTS: u32 = 6;
+            for attempt in 0..ATTEMPTS {
+                let snapshot = {
+                    let response = client
+                        .get(&target)
+                        .header("Referer", "https://fight.pet.qq.com/newindex.html")
+                        .header("Accept", "application/json, text/javascript, */*; q=0.01")
+                        .header("Cookie", &cookie)
+                        .timeout(std::time::Duration::from_secs(15))
+                        .send()
+                        .await;
+                    match response {
+                        Ok(response) => match response.bytes().await {
+                            Ok(bytes) => {
+                                let (text, _, _) = encoding_rs::GBK.decode(&bytes);
+                                let snapshot = parse_currency(
+                                    text.trim().trim_start_matches('\u{feff}'),
+                                );
+                                (!snapshot.is_empty()).then_some(snapshot)
+                            }
+                            Err(_) => None,
+                        },
+                        Err(_) => None,
+                    }
+                };
+                if let Some(snapshot) = snapshot {
+                    snapshot.dispatch(&sender, player_id);
+                    if let Ok(mut cache) = currency_cache.lock() {
+                        *cache = Some(snapshot);
+                    }
+                    log::info!(
+                        "Account currency callbacks dispatched (attempt {})",
+                        attempt + 1
+                    );
+                    currency_loaded.store(false, Ordering::Relaxed);
+                    return;
+                }
+                if attempt + 1 < ATTEMPTS {
+                    let delay_secs = 2u64 << attempt.min(3);
+                    log::warn!(
+                        "Account currency fetch failed (attempt {}), retrying in {}s",
+                        attempt + 1,
+                        delay_secs
+                    );
+                    tokio::time::sleep(std::time::Duration::from_secs(delay_secs)).await;
                 }
             }
-            if !dispatched {
-                currency_loaded.store(false, Ordering::Relaxed);
-                return;
-            }
-            log::info!("Account currency callbacks dispatched");
+            log::warn!(
+                "Account currency fetch failed after {} attempts",
+                ATTEMPTS
+            );
+            currency_loaded.store(false, Ordering::Relaxed);
         });
     }
 
@@ -402,6 +471,45 @@ fn extract_json_scalar(input: &str, field: &str) -> Option<String> {
         .unwrap_or(value.len());
     let result = &value[..end];
     (!result.is_empty()).then(|| result.to_string())
+}
+
+/// Extract `doudou` / `doubi` / `gooseb` from a `cmd=visit` response. Values are
+/// commonly quoted strings (`"doudou":"8"`, `"gooseb":"0.00"`); fall back to
+/// a permissive text scan when the payload is not valid JSON.
+fn parse_currency(text: &str) -> CurrencySnapshot {
+    let mut snapshot = CurrencySnapshot::default();
+    if let Ok(json) = serde_json::from_str::<JsonValue>(text) {
+        let baseinfo = json
+            .get("baseinfo")
+            .or_else(|| json.get("info").and_then(|info| info.get(0)).and_then(|first| first.get("baseinfo")));
+        if let Some(baseinfo) = baseinfo {
+            snapshot.doudou = json_scalar_f64(baseinfo, "doudou");
+            snapshot.doubi = json_scalar_f64(baseinfo, "doubi");
+            snapshot.gooseb = json_scalar_string(baseinfo, "gooseb");
+        }
+    }
+    if snapshot.is_empty() {
+        snapshot.doudou = extract_json_scalar(text, "doudou").and_then(|value| value.parse().ok());
+        snapshot.doubi = extract_json_scalar(text, "doubi").and_then(|value| value.parse().ok());
+        snapshot.gooseb = extract_json_scalar(text, "gooseb");
+    }
+    snapshot
+}
+
+fn json_scalar_f64(object: &JsonValue, field: &str) -> Option<f64> {
+    match object.get(field)? {
+        JsonValue::Number(value) => value.as_f64(),
+        JsonValue::String(value) => value.trim().parse().ok(),
+        _ => None,
+    }
+}
+
+fn json_scalar_string(object: &JsonValue, field: &str) -> Option<String> {
+    match object.get(field)? {
+        JsonValue::String(value) => Some(value.trim().to_string()),
+        JsonValue::Number(value) => Some(value.to_string()),
+        _ => None,
+    }
 }
 
 fn request_log_label(target: &str) -> String {
