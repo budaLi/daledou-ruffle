@@ -21,6 +21,8 @@ const NATIVE_TASK_TIMEOUT_MS := 180_000
 ## 全部任务要串行执行全部玩法，按 45 分钟上限等待
 const NATIVE_PLANNER_TIMEOUT_MS := 2_700_000
 const MAX_LOG_ENTRIES := 2000
+## 材料汇总明细视口固定高度：切换分类时明细区高度不变，避免页面下方内容跳动
+const MATERIAL_DETAIL_VIEWPORT_HEIGHT := 180.0
 
 ## 江湖长梦副本，顺序与原生配置字段一致
 const CHANGMENG_COPIES := [
@@ -224,8 +226,6 @@ var account_option: OptionButton
 var status_label: Label
 var log_view: RichTextLabel
 var game_button: Button
-var daily_button: Button
-var tasks_shortcut_button: Button
 var run_button: Button
 var save_button: Button
 var cookie_login_button: Button
@@ -302,6 +302,7 @@ var last_player_profile: Variant = null
 var last_player_uin := ""
 
 var material_detail_box: VBoxContainer
+var material_detail_scroll: ScrollContainer
 var material_category_buttons: Array[Button] = []
 var material_active_index := 0
 var material_summary_box: VBoxContainer
@@ -313,6 +314,8 @@ var material_stock_state := "idle"
 var material_stock_error := ""
 var material_stock_loading := false
 var material_stock_qq := ""
+var activity_score := ""
+var activity_score_qq := ""
 var material_task_box: VBoxContainer
 var material_task_toggle: Button
 var material_task_detail_open := false
@@ -818,9 +821,18 @@ func _build_material_card(body: VBoxContainer) -> void:
 	detail_panel.add_theme_stylebox_override("panel", detail_style)
 	inner.add_child(detail_panel)
 
+	# 固定高度视口 + 内部滚动：无论选中哪个分类，明细区高度恒定，
+	# 避免切换分类时材料卡片和下方内容上下跳动
+	material_detail_scroll = ScrollContainer.new()
+	material_detail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	material_detail_scroll.custom_minimum_size = Vector2(0, MATERIAL_DETAIL_VIEWPORT_HEIGHT)
+	_apply_touch_scrollbar(material_detail_scroll)
+	detail_panel.add_child(material_detail_scroll)
+
 	material_detail_box = VBoxContainer.new()
 	material_detail_box.add_theme_constant_override("separation", 8)
-	detail_panel.add_child(material_detail_box)
+	material_detail_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	material_detail_scroll.add_child(material_detail_box)
 
 	material_active_index = 0
 	if not material_category_buttons.is_empty():
@@ -834,7 +846,7 @@ func _on_material_category_pressed(index: int) -> void:
 	material_active_index = index
 	for i in range(material_category_buttons.size()):
 		material_category_buttons[i].set_pressed_no_signal(i == index)
-	_refresh_material_detail()
+	_refresh_material_detail(true)
 
 
 func _build_material_stock_panel(parent: VBoxContainer) -> void:
@@ -938,6 +950,7 @@ func _refresh_material_task_ui() -> void:
 
 	var today := DailyReportScript.today_string()
 	var entries: Array = DailyReportScript.read_log(active_qq, today)
+	_add_activity_score_row(entries)
 	var runs: Array = DailyReportScript.load_runs(active_qq, today)
 	var status: Dictionary = DailyReportScript.task_status(task_catalog, entries, runs)
 	if not bool(status.get("has_activity", false)):
@@ -1046,6 +1059,44 @@ func _join_task_reasons(rows: Array, limit: int) -> String:
 	return text
 
 
+## 今日活跃度：优先使用背包刷新时顺带读取的实时值，失败时回退到今日日志
+func _add_activity_score_row(entries: Array) -> void:
+	var score := ""
+	if activity_score_qq == active_qq and not activity_score.is_empty():
+		score = activity_score
+	else:
+		score = _activity_score_from_entries(entries)
+	if score.is_empty():
+		return
+	var label := Label.new()
+	label.text = "今日活跃度 %s 分（目标 80）" % score
+	label.add_theme_font_size_override("font_size", 14)
+	label.add_theme_color_override("font_color", COLOR_SUCCESS if int(score) >= 80 else COLOR_TEXT)
+	material_task_box.add_child(label)
+
+
+func _activity_score_from_entries(entries: Array) -> String:
+	for index in range(entries.size() - 1, -1, -1):
+		var message := str(entries[index].get("message", ""))
+		var at := message.find("今日活跃度")
+		if at < 0:
+			continue
+		var score := _leading_digits(message.substr(at + "今日活跃度".length()))
+		if not score.is_empty():
+			return score
+	return ""
+
+
+func _leading_digits(text: String) -> String:
+	var digits := ""
+	for ch in text:
+		if ch >= "0" and ch <= "9":
+			digits += ch
+		elif not digits.is_empty():
+			break
+	return digits
+
+
 func _on_material_refresh_pressed() -> void:
 	_refresh_material_stock(true)
 
@@ -1099,6 +1150,7 @@ func _refresh_material_stock(force := false) -> void:
 	client.request_log.connect(_on_client_log)
 	add_child(client)
 	var response: Dictionary = await client.get_json(MaterialStockScript.query_path(request_qq))
+	var liveness_response: Dictionary = await client.get_json("cmd=liveness")
 	client.queue_free()
 	material_stock_loading = false
 	if not is_inside_tree():
@@ -1108,6 +1160,13 @@ func _refresh_material_stock(force := false) -> void:
 		if bool(response.get("ok", false)):
 			MaterialStockScript.record_snapshot(request_qq, MaterialStockScript.parse_bag_counts(response.get("data", {})))
 		return
+
+	var liveness_data: Variant = liveness_response.get("data", {})
+	if bool(liveness_response.get("ok", false)) and liveness_data is Dictionary:
+		var score := _leading_digits(str(liveness_data.get("liveness", "")))
+		if not score.is_empty():
+			activity_score = score
+			activity_score_qq = request_qq
 
 	var data: Variant = response.get("data", {})
 	if not bool(response.get("ok", false)) or not (data is Dictionary):
@@ -1277,9 +1336,12 @@ func _format_amount(value: int) -> String:
 	return ("-" if value < 0 else "") + out
 
 
-func _refresh_material_detail() -> void:
+func _refresh_material_detail(reset_scroll := false) -> void:
 	if material_detail_box == null:
 		return
+	# 切换分类时内部滚动回到顶部；库存/账号等其它刷新路径保持当前位置
+	if reset_scroll and material_detail_scroll != null:
+		material_detail_scroll.scroll_vertical = 0
 	for child in material_detail_box.get_children():
 		material_detail_box.remove_child(child)
 		child.queue_free()
@@ -1497,20 +1559,6 @@ func _build_home(body: VBoxContainer) -> void:
 	cta_hint.add_theme_color_override("font_color", COLOR_MUTED)
 	body.add_child(cta_hint)
 
-	var quick_row := HBoxContainer.new()
-	quick_row.add_theme_constant_override("separation", 12)
-	body.add_child(quick_row)
-
-	daily_button = _make_button("一键日常\n执行推荐任务", 86, 17)
-	_apply_card_button(daily_button)
-	daily_button.pressed.connect(_on_quick_daily)
-	quick_row.add_child(daily_button)
-
-	tasks_shortcut_button = _make_button("任务中心\n自定义选择", 86, 17)
-	_apply_card_button(tasks_shortcut_button)
-	tasks_shortcut_button.pressed.connect(_scroll_to_tasks)
-	quick_row.add_child(tasks_shortcut_button)
-
 	_build_material_card(body)
 
 	var account_card := PanelContainer.new()
@@ -1687,8 +1735,8 @@ func _build_tasks_page(body: VBoxContainer) -> void:
 	task_grid.add_theme_constant_override("h_separation", 10)
 	task_grid.add_theme_constant_override("v_separation", 8)
 	task_scroll.add_child(task_grid)
-	if native_mode:
-		_apply_category_selection(task_category_filter)
+	# 启动时不按分类自动全选：运行范围完全由用户勾选决定，
+	# 分类批量选择只在用户主动切换分类标签时发生
 	_render_task_checks("")
 
 
@@ -2677,13 +2725,17 @@ func _on_task_category_toggled(pressed: bool, category: String) -> void:
 	_render_task_checks(task_search.text if task_search != null else "")
 
 
-## 分类页默认全选该类任务
+## 用户主动切到某分类标签时，默认全选该类任务
 ##
-## 切换分类时以当前分类为准，清掉其它分类的勾选，避免看不见的已选项
-## 被一起执行。「全部」标签不自动全选，跨分类搭配时在「全部」里逐项勾选；
-## 一键全量仍走顶部「全部任务」按钮。
+## 启动时不再自动全选：勾选必须全部来自用户自己的动作，避免系统
+## 批量勾选悄悄混进「运行选中任务」的范围。切换分类时以当前分类为
+## 准，清掉其它分类的勾选；切到「全部」则清空全部勾选——「全部」是
+## 逐项手工挑选的视图，不保留任何分类批量选择。一键全量仍走顶部
+## 「全部任务」按钮。
 func _apply_category_selection(category: String) -> void:
 	if category == "全部":
+		for task in task_catalog:
+			task_selection[str(task.get("id", ""))] = false
 		return
 	var selected_any := false
 	for task in task_catalog:
@@ -3425,10 +3477,6 @@ func _on_tab_changed(index: int) -> void:
 
 func _on_nav_pressed(index: int) -> void:
 	main_tabs.current_tab = index
-
-
-func _scroll_to_tasks() -> void:
-	main_tabs.current_tab = TAB_TASKS
 
 
 func _scroll_to_logs() -> void:
@@ -4303,18 +4351,6 @@ func _on_primary_game_pressed() -> void:
 	_on_open_native_ruffle()
 
 
-func _on_quick_daily() -> void:
-	if busy:
-		return
-	_on_select_daily()
-	if active_qq.is_empty():
-		main_tabs.current_tab = 0
-		_set_status("请先登录 QQ，再进行一键日常", "warning")
-		_on_open_cookie_login()
-		return
-	_on_run_tasks()
-
-
 # ---------------------------------------------------------------- task lists
 
 func _render_task_checks(filter: String) -> void:
@@ -4324,7 +4360,6 @@ func _render_task_checks(filter: String) -> void:
 	task_checks.clear()
 
 	var normalized := filter.strip_edges().to_lower()
-	var visible_count := 0
 	# 「全部任务」固定排在最前，其余任务保持原生顺序
 	var ordered: Array = []
 	for task in task_catalog:
@@ -4336,14 +4371,17 @@ func _render_task_checks(filter: String) -> void:
 	for task in ordered:
 		var task_id := str(task.get("id", ""))
 		var task_name := str(task.get("name", task_id))
-		# 类别筛选只在原生任务库生效；「全部任务」是跨分类的总入口，
-		# 只在「全部」标签下显示，避免每个分类都重复出现
-		if native_mode and task_category_filter != "全部":
+		# 搜索优先于分类筛选：搜索词非空时跨全部分类匹配，避免在
+		# 当前标签下搜不到其它分类的任务；搜索为空时才按分类标签筛选。
+		# 「全部任务」是跨分类的总入口，只在「全部」标签下显示，
+		# 避免每个分类都重复出现
+		var searching := not normalized.is_empty()
+		if native_mode and not searching and task_category_filter != "全部":
 			if task_id == PLANNER_TASK_ID:
 				continue
 			if str(task.get("category", "")) != task_category_filter:
 				continue
-		if not normalized.is_empty():
+		if searching:
 			if not task_name.to_lower().contains(normalized) and not task_id.to_lower().contains(normalized):
 				continue
 		var chip := Button.new()
@@ -4364,14 +4402,29 @@ func _render_task_checks(filter: String) -> void:
 		chip.toggled.connect(_on_task_toggled.bind(task_id))
 		task_grid.add_child(chip)
 		task_checks[task_id] = chip
-		visible_count += 1
 
-	if task_count_label != null:
-		task_count_label.text = "显示 %d / %d 项 · 已选 %d 项" % [
-			visible_count,
-			task_catalog.size(),
-			_selected_task_ids().size(),
-		]
+	_refresh_task_count_label()
+
+
+## 计数条：「显示 X / 总数 · 已选 Y」；当 Y 里包含被当前分类标签或
+## 搜索词滤掉、眼前看不到的已选任务时，追加隐藏数量提示，
+## 保证「运行范围」对用户透明，不会出现看不见的勾选混进执行
+func _refresh_task_count_label() -> void:
+	if task_count_label == null:
+		return
+	var visible_selected := 0
+	for chip in task_checks.values():
+		if chip.button_pressed:
+			visible_selected += 1
+	var selected_total := _selected_task_ids().size()
+	var text := "显示 %d / %d 项 · 已选 %d 项" % [
+		task_checks.size(),
+		task_catalog.size(),
+		selected_total,
+	]
+	if selected_total > visible_selected:
+		text += "（另有 %d 项被筛选隐藏）" % (selected_total - visible_selected)
+	task_count_label.text = text
 
 
 ## 「全部任务」与单项任务互斥，避免二者叠加重复执行
@@ -4392,12 +4445,7 @@ func _on_task_toggled(pressed: bool, task_id: String) -> void:
 			var planner_chip: Button = task_checks.get(PLANNER_TASK_ID)
 			if planner_chip != null:
 				planner_chip.set_pressed_no_signal(false)
-	if task_count_label != null:
-		task_count_label.text = "显示 %d / %d 项 · 已选 %d 项" % [
-			task_checks.size(),
-			task_catalog.size(),
-			_selected_task_ids().size(),
-		]
+	_refresh_task_count_label()
 
 
 func _on_task_search_changed(text: String) -> void:
@@ -4791,7 +4839,7 @@ func _append_native_events(raw_events: String, fallback_task: String) -> void:
 
 func _set_busy(value: bool) -> void:
 	busy = value
-	var buttons := [save_button, cookie_login_button, delete_button, select_daily_button, clear_tasks_button, game_button, daily_button]
+	var buttons := [save_button, cookie_login_button, delete_button, select_daily_button, clear_tasks_button, game_button]
 	for button in buttons:
 		if button != null:
 			button.disabled = value

@@ -37,15 +37,18 @@ pub async fn run(d: &DaLeDou) {
         return;
     }
 
-    // 未报名
+    // 未报名才报名；已报名时跳过报名并记日志
     if data.sign_status == "0" {
         if !报名单排(d).await {
             报名匹配(d).await;
         }
-
-        领取排名奖励(d).await;
-        领取赛季奖励(d).await;
+    } else {
+        d.log(TASK, "已报名，跳过报名");
     }
+
+    // 无论是否报名都尝试领奖：未上榜/无可领赛季时由函数内部自行跳过
+    领取排名奖励(d).await;
+    领取赛季奖励(d).await;
 }
 
 async fn 报名单排(d: &DaLeDou) -> bool {

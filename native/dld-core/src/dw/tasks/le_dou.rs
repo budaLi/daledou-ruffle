@@ -1,16 +1,26 @@
-//! 乐斗好友NPC、帮友NPC、侠侣NPC、结拜NPC、心魔、师徒妻拜
+//! 好友乐斗、乐斗好友NPC、帮友NPC、侠侣NPC、结拜NPC、心魔、师徒妻拜
 //!
 //! 跳过已乐斗
 //!
-//! 乐斗心魔3次是因为今日活跃度乐斗好友20次不稳定
+//! 活跃度「乐斗20次」只统计好友乐斗（`cmd=fight&B_UID=`，每次消耗 10 体力），
+//! NPC/帮友/侠侣的 `cmd=fight&puin=` 不计数。因此先补好友乐斗，
+//! 只有剩余次数才需要靠心魔 3 次兜底
+
+use std::collections::HashSet;
 
 use serde::Deserialize;
 
 use crate::dw::daledou::DaLeDou;
+use crate::dw::html::{between, leading_number, number_after};
 
 const TASK: &str = "乐斗";
 
+/// 每天最多补多少次好友乐斗，避免体力不足时无限尝试
+const 好友乐斗上限: usize = 10;
+
 pub async fn run(d: &DaLeDou) {
+    好友_乐斗(d).await;
+
     let Some(view_data) = view(d).await else {
         return;
     };
@@ -50,6 +60,102 @@ pub async fn run(d: &DaLeDou) {
     徒弟(d, &visit_data).await;
     夫妻(d, &visit_data).await;
     结拜(d, &visit_data).await;
+}
+
+/// 好友乐斗：补足活跃度「乐斗20次」
+///
+/// 只有好友列表里的 `cmd=fight&B_UID=` 才计入该项，每次固定消耗 10 体力
+/// （体力不足时服务端按账号设置自动使用体力药水）。列表里已乐斗的好友
+/// 会变成「已乐斗」纯文本、不再带 fight 链接，天然幂等。
+///
+/// 每打一场就查一次 `cmd=liveness` 的 `fights_20` 标记，达成即停，
+/// 避免每天多打、白耗体力
+async fn 好友_乐斗(d: &DaLeDou) {
+    if 乐斗20次已达成(d).await {
+        d.log(TASK, "乐斗20次已达成，跳过好友乐斗");
+        return;
+    }
+
+    let mut done = 0usize;
+    let mut seen = HashSet::new();
+
+    for page in 1..=5u32 {
+        let html = match d.get_text(&format!("cmd=friendlist&page={page}&type=1")).await {
+            Ok(v) => v,
+            Err(e) => {
+                d.log(TASK, &format!("{e}"));
+                return;
+            }
+        };
+
+        for (uin, link_page) in 可战好友(&html, page) {
+            if done >= 好友乐斗上限 || !seen.insert(uin.to_string()) {
+                continue;
+            }
+
+            let cmd = format!("cmd=fight&B_UID={uin}&page={link_page}&type=1");
+            let html = match d.get_text(&cmd).await {
+                Ok(v) => v,
+                Err(e) => {
+                    d.log(TASK, &format!("{e}"));
+                    return;
+                }
+            };
+            done += 1;
+
+            if let Some(text) = between(&html, "你主动与", "。") {
+                d.log(TASK, &format!("你主动与{text}。"));
+            }
+
+            if html.contains("体力不足") || html.contains("体力值不足") || html.contains("太累") {
+                d.log(TASK, &format!("体力不足，好友乐斗完成 {done} 次"));
+                return;
+            }
+
+            if 乐斗20次已达成(d).await {
+                d.log(TASK, &format!("乐斗20次已达成（好友乐斗 {done} 次）"));
+                return;
+            }
+        }
+    }
+
+    d.log(TASK, &format!("好友乐斗 {done} 次"));
+}
+
+/// 今日活跃度「乐斗20次」是否已达成
+///
+/// `cmd=liveness` 的 `fights_20` 字段在达成时从 `0` 变为 `1`（实测）
+async fn 乐斗20次已达成(d: &DaLeDou) -> bool {
+    let Ok(data) = d.get::<serde_json::Value>("cmd=liveness").await else {
+        return false;
+    };
+    data.get("fights_20").and_then(|v| v.as_str()) == Some("1")
+}
+
+/// 解析好友列表里「还能乐斗」的好友：返回 `(uin, 链接里的 page)`
+///
+/// 已乐斗的好友不带 `cmd=fight` 链接，因此不会被解析出来；
+/// `cmd=sfight`（收徒）以 `s` 开头，不会误命中
+fn 可战好友<'a>(html: &'a str, page: u32) -> Vec<(&'a str, u32)> {
+    let mut out = Vec::new();
+    let mut rest = html;
+
+    while let Some((_, tail)) = rest.split_once("cmd=fight&amp;B_UID=") {
+        let digits = leading_number(tail);
+        if digits.is_empty() {
+            rest = tail;
+            continue;
+        }
+
+        let after = &tail[digits.len()..];
+        let link_page = number_after(after, "page=")
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(page);
+        out.push((digits, link_page));
+        rest = after;
+    }
+
+    out
 }
 
 #[derive(Deserialize)]
@@ -416,5 +522,37 @@ async fn 乐斗记录(d: &DaLeDou, repid: &str) {
             d.log(TASK, &item.desc);
             return;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::可战好友;
+
+    // 只取带 fight 链接的好友：已乐斗的没有该链接，收徒链接（sfight）不误命中
+    #[test]
+    fn test_可战好友() {
+        let html = concat!(
+            r#"<a href="x&amp;cmd=totalinfo&amp;B_UID=605203924&amp;page=2&amp;type=1&amp;from_pf_list=1">甲</a>135级 华山"#,
+            r#"<a href="x&amp;cmd=fight&amp;B_UID=605203924&amp;page=2&amp;type=1">乐斗</a>"#,
+            r#"<a href="x&amp;cmd=sfight&amp;B_UID=605203924&amp;page=2">收徒</a><br />"#,
+            // 已乐斗：fight 链接被替换成纯文本
+            r#"5：乙126级 峨眉已乐斗<a href="x&amp;cmd=sfight&amp;B_UID=1205704482&amp;page=2">收徒</a><br />"#,
+            r#"6：丙116级 峨眉<a href="x&amp;cmd=fight&amp;B_UID=571120620&amp;page=3&amp;type=1">乐斗</a>"#,
+        );
+        assert_eq!(可战好友(html, 1), vec![("605203924", 2), ("571120620", 3)]);
+    }
+
+    // 链接里没有 page 参数时沿用当前列表页
+    #[test]
+    fn test_可战好友_缺page时回退() {
+        let html = r#"<a href="x&amp;cmd=fight&amp;B_UID=1">乐斗</a>"#;
+        assert_eq!(可战好友(html, 4), vec![("1", 4)]);
+    }
+
+    // 非好友列表页面不产生目标
+    #[test]
+    fn test_可战好友_无链接() {
+        assert!(可战好友("<br />今日已乐斗", 1).is_empty());
     }
 }

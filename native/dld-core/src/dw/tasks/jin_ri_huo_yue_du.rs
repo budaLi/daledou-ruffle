@@ -1,6 +1,6 @@
 //! 今日活跃度
 //!
-//! 回流好友召回、领取个人和帮派总活跃礼包
+//! 回流好友召回、领取个人和帮派总活跃礼包，并记录活跃度距 80 档的进度
 
 use serde::Deserialize;
 
@@ -9,6 +9,9 @@ use crate::dw::daledou::DaLeDou;
 const TASK: &str = "今日活跃度";
 
 const GIFT_CONFIG: &[(u8, u32)] = &[(1, 20), (2, 50), (3, 80), (4, 115)];
+
+/// 80 档奖励门槛：活跃礼包高档、仙武修真 +1 次、礼包3 活跃达人等
+const TARGET: u32 = 80;
 
 #[derive(Deserialize)]
 struct Response {
@@ -52,6 +55,9 @@ pub async fn run(d: &DaLeDou) {
         d.log(TASK, &format!("liveness 字段格式错误：{}", data.liveness));
         return;
     };
+
+    // 记录活跃度进度，便于在任务日志/日报中查看距 80 档的差距
+    log_liveness_progress(d, liveness);
 
     let mut is_claim = false;
     for id in find_claimable_gifts(liveness, &data.giftmarkseq) {
@@ -155,6 +161,24 @@ async fn 回来玩吧(d: &DaLeDou, uin: &str) {
 /// 支持两种格式：有帮派 `"80/40"`（今日/昨日）和无帮派 `"80"`
 fn parse_liveness(s: &str) -> Option<u32> {
     s.split('/').next()?.parse().ok()
+}
+
+/// 记录今日活跃度及距 80 档的差距，写入任务日志与日报
+fn log_liveness_progress(d: &DaLeDou, liveness: u32) {
+    if liveness >= TARGET {
+        d.log(
+            TASK,
+            &format!("今日活跃度 {liveness}，已达成 {TARGET} 档奖励条件"),
+        );
+    } else {
+        d.log(
+            TASK,
+            &format!(
+                "今日活跃度 {liveness}，距 {TARGET} 档还差 {}",
+                TARGET - liveness
+            ),
+        );
+    }
 }
 
 /// 根据活跃度和 32 位领取标记找出可领取的礼包 ID

@@ -34,7 +34,6 @@ const PLAN: &[Stage] = &[
         ids: &[
             "mei_ri_jiang_li",
             "deng_lu_you_li",
-            "huo_yue_li_bao",
             "zhou_zhou_li_bao",
             "mei_ri_bao_xiang",
             "xie_shen_mi_bao",
@@ -179,7 +178,7 @@ const PLAN: &[Stage] = &[
     },
     Stage {
         name: "活跃度",
-        ids: &["jin_ri_huo_yue_du"],
+        ids: &["jin_ri_huo_yue_du", "huo_yue_li_bao"],
     },
 ];
 
