@@ -34,6 +34,8 @@ const CHANGMENG_COPIES := [
 	"天涯浪子",
 	"全真古墓意难平",
 	"南海有岛名侠客",
+	"群英拭剑谁为峰",
+	"老鹅的圣诞冒险",
 ]
 ## 每个副本单日次数上限（与原生 validate 的范围一致）
 const CHANGMENG_MAX_LIMIT := 200
@@ -225,6 +227,7 @@ var cookie_edit: TextEdit
 var account_option: OptionButton
 var status_label: Label
 var log_view: RichTextLabel
+var log_scroll: ScrollContainer
 var game_button: Button
 var run_button: Button
 var save_button: Button
@@ -393,27 +396,6 @@ func _style_popup_menu(menu: PopupMenu) -> void:
 func _apply_touch_scrollbar(scroll: ScrollContainer) -> void:
 	scroll.scroll_deadzone = 10
 	_style_touch_bar(scroll.get_v_scroll_bar())
-
-
-func _dbg_scroll_input(ev: InputEvent, tag: String) -> void:
-	if ev is InputEventMouseButton:
-		var mb := ev as InputEventMouseButton
-		print("[DBG] %s scroll btn=%d pressed=%s pos=%s handled=%s" % [tag, mb.button_index, mb.is_pressed(), mb.position, get_viewport().is_input_handled()])
-	elif ev is InputEventMouseMotion:
-		var mm := ev as InputEventMouseMotion
-		print("[DBG] %s scroll motion rel=%s pos=%s" % [tag, mm.relative, mm.position])
-
-
-func _input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and (event as InputEventMouseButton).is_pressed():
-		var hovered := get_viewport().gui_get_hovered_control()
-		var chain := ""
-		var node: Node = hovered
-		while node != null and chain.length() < 12:
-			if node is Control:
-				chain += "%s(%d) < " % [node.get_class(), (node as Control).mouse_filter]
-			node = node.get_parent()
-		print("[DBG] press at %s hovered chain: %s" % [(event as InputEventMouseButton).position, chain])
 
 
 func _style_touch_bar(bar: ScrollBar) -> void:
@@ -673,6 +655,11 @@ func _apply_task_chip_style(chip: Button) -> void:
 
 func _make_pill(text: String) -> Control:
 	var panel := PanelContainer.new()
+	# 触屏滚动放行（各处纯展示面板同理）：Godot 4 中 PanelContainer 默认
+	# mouse_filter=STOP，会截住手指拖动事件，外层 ScrollContainer 收不到
+	# 滑动，只能拖细滚动条。纯展示控件设 PASS 让拖动继续冒泡给滚动容器；
+	# 容器内的按钮/输入框是子控件，照常接收各自事件，不受影响。
+	panel.mouse_filter = Control.MOUSE_FILTER_PASS
 	var style := _panel_style(Color(0.94, 0.77, 0.42, 0.1), Color(0.94, 0.77, 0.42, 0.32), 10, 1)
 	style.content_margin_left = 10
 	style.content_margin_right = 10
@@ -766,6 +753,7 @@ func _make_page(page_name: String) -> VBoxContainer:
 
 func _build_material_card(body: VBoxContainer) -> void:
 	var card := PanelContainer.new()
+	card.mouse_filter = Control.MOUSE_FILTER_PASS  # 放行拖动，首页滑动不被卡片截住
 	card.add_theme_stylebox_override("panel", _card_style())
 	body.add_child(card)
 
@@ -851,6 +839,7 @@ func _on_material_category_pressed(index: int) -> void:
 
 func _build_material_stock_panel(parent: VBoxContainer) -> void:
 	var panel := PanelContainer.new()
+	panel.mouse_filter = Control.MOUSE_FILTER_PASS  # 放行拖动，滑动不被卡片截住
 	var style := _panel_style(Color("#0a1322"), Color(COLOR_GOLD_DEEP, 0.38), 12, 1)
 	style.content_margin_left = 14
 	style.content_margin_right = 14
@@ -889,6 +878,7 @@ func _build_material_stock_panel(parent: VBoxContainer) -> void:
 
 func _build_material_task_panel(parent: VBoxContainer) -> void:
 	var panel := PanelContainer.new()
+	panel.mouse_filter = Control.MOUSE_FILTER_PASS  # 放行拖动，滑动不被卡片截住
 	var style := _panel_style(Color("#0a1322"), Color(COLOR_CARD_BORDER, 0.9), 12, 1)
 	style.content_margin_left = 14
 	style.content_margin_right = 14
@@ -1506,6 +1496,7 @@ func _build_home(body: VBoxContainer) -> void:
 	identity.add_child(account_status_label)
 
 	var hero := PanelContainer.new()
+	hero.mouse_filter = Control.MOUSE_FILTER_PASS  # 放行拖动，滑动不被卡片截住
 	var hero_style := _panel_style(COLOR_CARD, Color("#2a4468"), 22, 1)
 	hero_style.content_margin_left = 24
 	hero_style.content_margin_right = 24
@@ -1562,6 +1553,7 @@ func _build_home(body: VBoxContainer) -> void:
 	_build_material_card(body)
 
 	var account_card := PanelContainer.new()
+	account_card.mouse_filter = Control.MOUSE_FILTER_PASS  # 放行拖动，滑动不被卡片截住
 	account_card.add_theme_stylebox_override("panel", _card_style())
 	body.add_child(account_card)
 
@@ -1727,7 +1719,6 @@ func _build_tasks_page(body: VBoxContainer) -> void:
 	task_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_apply_touch_scrollbar(task_scroll)
 	body.add_child(task_scroll)
-	task_scroll.gui_input.connect(_dbg_scroll_input.bind("task"))
 
 	task_grid = GridContainer.new()
 	task_grid.columns = 2
@@ -3182,6 +3173,7 @@ func _build_log_page(body: VBoxContainer) -> void:
 	toolbar.add_child(copy_button)
 
 	var log_panel := PanelContainer.new()
+	log_panel.mouse_filter = Control.MOUSE_FILTER_PASS  # 放行拖动，日志区可手滑滚动
 	var log_style := _panel_style(Color("#080f1b"), Color(0.14, 0.23, 0.36, 1), 16, 1)
 	log_style.content_margin_left = 14
 	log_style.content_margin_right = 14
@@ -3192,15 +3184,26 @@ func _build_log_page(body: VBoxContainer) -> void:
 	log_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(log_panel)
 
+	# 日志改用「ScrollContainer 包裹 + fit_content」结构（与查人页一致）：
+	# RichTextLabel 自身不响应手指拖动滚动（只认滚轮/滚动条），触屏上
+	# 只能拖细滚动条非常难用；外层 ScrollContainer 才能响应滑动。
+	log_scroll = ScrollContainer.new()
+	log_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	log_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	log_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_apply_touch_scrollbar(log_scroll)
+	log_panel.add_child(log_scroll)
+
 	log_view = RichTextLabel.new()
 	log_view.bbcode_enabled = false
-	log_view.fit_content = false
-	log_view.scroll_active = true
-	log_view.scroll_following = true
-	log_view.selection_enabled = true
+	log_view.fit_content = true
+	log_view.scroll_active = false
+	# 关闭文本选择：只用看的日志没必要长按选中（工具栏已有「复制」按钮），
+	# 且选中会和手滑滚动互相干扰
+	log_view.selection_enabled = false
+	log_view.mouse_filter = Control.MOUSE_FILTER_PASS
 	log_view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	log_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	log_panel.add_child(log_view)
+	log_scroll.add_child(log_view)
 
 
 func _build_report_page(body: VBoxContainer) -> void:
@@ -3263,7 +3266,6 @@ func _build_report_page(body: VBoxContainer) -> void:
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_apply_touch_scrollbar(scroll)
 	body.add_child(scroll)
-	scroll.gui_input.connect(_dbg_scroll_input.bind("report"))
 
 	var content := VBoxContainer.new()
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -3271,6 +3273,7 @@ func _build_report_page(body: VBoxContainer) -> void:
 	scroll.add_child(content)
 
 	var timeline_panel := PanelContainer.new()
+	timeline_panel.mouse_filter = Control.MOUSE_FILTER_PASS  # 放行拖动，日报滑动不被卡片截住
 	timeline_panel.add_theme_stylebox_override("panel", _card_style())
 	timeline_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.add_child(timeline_panel)
@@ -3314,6 +3317,7 @@ func _build_report_page(body: VBoxContainer) -> void:
 
 func _make_report_section(parent: VBoxContainer, title_text: String) -> VBoxContainer:
 	var panel := PanelContainer.new()
+	panel.mouse_filter = Control.MOUSE_FILTER_PASS  # 放行拖动，日报滑动不被卡片截住
 	panel.add_theme_stylebox_override("panel", _card_style())
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	parent.add_child(panel)
@@ -3397,6 +3401,9 @@ func _build_player_page(body: VBoxContainer) -> void:
 	body.add_child(result_scroll)
 
 	var result_panel := PanelContainer.new()
+	# 放行拖动：查人资料区整体可手滑滚动。此前只放行了内层 RichTextLabel，
+	# 这层 PanelContainer 默认 STOP 仍会把拖动截住，导致只能拖滚动条
+	result_panel.mouse_filter = Control.MOUSE_FILTER_PASS
 	result_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	result_panel.custom_minimum_size = Vector2(0, 220)
 	result_panel.add_theme_stylebox_override("panel", _panel_style(Color("#080f1b"), Color(0.14, 0.23, 0.36, 1), 16, 1))
@@ -3817,6 +3824,7 @@ func _fill_report_summary(day: Dictionary, range_mode := false) -> void:
 
 func _make_stat_card(value_text: String, caption: String, color: Color) -> Control:
 	var panel := PanelContainer.new()
+	panel.mouse_filter = Control.MOUSE_FILTER_PASS  # 放行拖动，日报滑动不被卡片截住
 	var style := _panel_style(COLOR_CARD_RAISED, COLOR_CARD_BORDER, 16, 1)
 	style.content_margin_left = 14
 	style.content_margin_right = 14
@@ -4907,6 +4915,12 @@ func _append_log(source: String, message: String, level: String, display_time :=
 			log_view.remove_paragraph(0, true)
 	_draw_log_entry(entry)
 	_update_log_count()
+	# 替代 RichTextLabel 的 scroll_following（日志已改为 ScrollContainer 包裹，
+	# RTL 不再内部滚动）：新日志到达后跟随到底部。立即钳到当前底部兜底，
+	# 再延迟一帧精确对齐（文本布局可能晚一帧，滚动条最大值还没更新）
+	if log_scroll != null:
+		log_scroll.scroll_vertical = 1 << 24
+	_scroll_logs_to_bottom.call_deferred()
 
 
 func _draw_log_entry(entry: Dictionary) -> void:
@@ -4934,6 +4948,14 @@ func _render_log_history() -> void:
 	for entry in log_history:
 		_draw_log_entry(entry)
 	_update_log_count()
+	# 重绘全部历史后同样滚到底部
+	_scroll_logs_to_bottom.call_deferred()
+
+
+func _scroll_logs_to_bottom() -> void:
+	if log_scroll == null:
+		return
+	log_scroll.scroll_vertical = int(log_scroll.get_v_scroll_bar().max_value)
 
 
 func _update_log_count() -> void:

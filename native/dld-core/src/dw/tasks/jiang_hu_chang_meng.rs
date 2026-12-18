@@ -100,6 +100,8 @@ async fn 匹配副本(d: &DaLeDou, item: &CopyList, bag: Option<&BeiBao>) {
         "天涯浪子" => 跑副本(d, item, 副本::天涯, bag).await,
         "全真古墓意难平" => 跑副本(d, item, 副本::全真, bag).await,
         "南海有岛名侠客" => 跑副本(d, item, 副本::南海, bag).await,
+        "群英拭剑谁为峰" => 跑副本(d, item, 副本::群英, bag).await,
+        "老鹅的圣诞冒险" => 跑副本(d, item, 副本::圣诞, bag).await,
         other => d.log(
             TASK,
             &format!("未知副本：{other}（状态 {}），已跳过", item.status),
@@ -151,6 +153,8 @@ enum 副本 {
     天涯,
     全真,
     南海,
+    群英,
+    圣诞,
 }
 
 /// 从背包查找香炉数量：背包中没有该香炉说明数量为 0
@@ -258,6 +262,8 @@ async fn 跑副本(d: &DaLeDou, copy: &CopyList, kind: 副本, bag: Option<&BeiB
                 副本::天涯 => 天涯事件(d, &data, &copy.name, cur_days).await,
                 副本::全真 => 全真事件(d, &data, &copy.name, cur_days).await,
                 副本::南海 => 南海事件(d, &data, &copy.name, cur_days).await,
+                副本::群英 => 群英事件(d, &data, &copy.name).await,
+                副本::圣诞 => 圣诞事件(d, &data, &copy.name).await,
             };
             if let Some(v) = v {
                 data = v;
@@ -531,6 +537,30 @@ async fn 南海事件(d: &DaLeDou, data: &Begin, copy_name: &str, cur_days: u32)
     选择事件(d, copy_name, id).await?;
     // 采摘野果
     return 奇遇选项(d, copy_name, "1").await;
+}
+
+/// 群英拭剑谁为峰（maxDays 4）：未实测——背包无拭剑香炉，服务器拒绝开启副本。
+/// 沿用通用策略：优先金币最多的战斗，无战斗时选首个奇遇（奇遇选项由主循环统一选第一项）
+async fn 群英事件(d: &DaLeDou, data: &Begin, copy_name: &str) -> Option<Begin> {
+    if let Some(id) = 战斗(data) {
+        return 选择事件(d, copy_name, id).await;
+    }
+
+    let id = 奇遇(data)?;
+    选择事件(d, copy_name, id).await
+}
+
+/// 老鹅的圣诞冒险（maxDays 7）：已实测——战斗优先取金币最多的战斗
+/// （掉落真黄金卷轴、秘传菜谱、百炼钢等材料，一轮约 405 金币），无战斗时选首个奇遇。
+/// 第 4 天仅有奇遇（糖葫芦），奇遇选项由主循环统一选第一项「大快朵颐」；
+/// 最后一战可能战败，win=="1" 由主循环走结束回忆收尾
+async fn 圣诞事件(d: &DaLeDou, data: &Begin, copy_name: &str) -> Option<Begin> {
+    if let Some(id) = 战斗(data) {
+        return 选择事件(d, copy_name, id).await;
+    }
+
+    let id = 奇遇(data)?;
+    选择事件(d, copy_name, id).await
 }
 
 /// 优先金币最多的战斗，无金币数字时回退首个任意战斗
