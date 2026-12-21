@@ -78,6 +78,7 @@ public class PlayerActivity extends GameActivity {
     private final Runnable revealGameShell = () -> setGameShellVisible(true, true);
     private volatile String lastBattleCommand;
     private volatile String lastBattleResponse;
+    private TextView replayExitButton;
 
     public interface CrashCallback {
         void onCrash(String message);
@@ -85,6 +86,8 @@ public class PlayerActivity extends GameActivity {
 
     private static native void nativeInit(CrashCallback callback);
     private native void nativeCallFlash(String functionName, String json);
+    private native void nativePlayReplay(String recordJson, String replayId);
+    private native void nativeExitReplay();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -220,9 +223,69 @@ public class PlayerActivity extends GameActivity {
 
     private void addGameShell() {
         addFunctionDock();
+        addReplayExitButton();
         setGameShellVisible(false, false);
         View anchor = mSurfaceView != null ? mSurfaceView : getWindow().getDecorView();
         anchor.postDelayed(revealGameShell, GAME_SHELL_REVEAL_DELAY_MS);
+        if (getIntent().getBooleanExtra("openReplayPanel", false)) {
+            anchor.postDelayed(() -> {
+                if (!isFinishing() && gamePanelWebView == null) {
+                    showGamePanel("replay", "\u6218\u6597\u56DE\u653E");
+                }
+            }, GAME_SHELL_REVEAL_DELAY_MS + 900L);
+        }
+    }
+
+    private void addReplayExitButton() {
+        TextView button = new TextView(this);
+        button.setText("\u9000\u51FA\u56DE\u653E");
+        button.setTextColor(0xffffe3a0);
+        button.setTextSize(13);
+        button.setTypeface(Typeface.DEFAULT_BOLD);
+        button.setGravity(Gravity.CENTER);
+        GradientDrawable background = new GradientDrawable();
+        background.setCornerRadius(dp(22));
+        background.setColor(0xe6192c47);
+        background.setStroke(dp(1), 0xccffd166);
+        button.setBackground(background);
+        button.setPadding(dp(18), dp(10), dp(18), dp(10));
+        button.setElevation(dp(12));
+        button.setClickable(true);
+        button.setFocusable(true);
+        button.setVisibility(View.GONE);
+        button.setOnClickListener(view -> {
+            hideReplayExitButton();
+            nativeExitReplay();
+        });
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.TOP | Gravity.END
+        );
+        params.setMargins(0, dp(18), dp(14), 0);
+        getWindow().addContentView(button, params);
+        button.bringToFront();
+        replayExitButton = button;
+    }
+
+    private void showReplayExitButton() {
+        TextView button = replayExitButton;
+        if (button == null) {
+            return;
+        }
+        button.setVisibility(View.VISIBLE);
+        button.bringToFront();
+        button.animate().cancel();
+        button.setAlpha(0f);
+        button.animate().alpha(1f).setDuration(180L).start();
+    }
+
+    private void hideReplayExitButton() {
+        TextView button = replayExitButton;
+        if (button != null) {
+            button.animate().cancel();
+            button.setVisibility(View.GONE);
+        }
     }
 
     private void setGameShellVisible(boolean visible, boolean animate) {
@@ -437,7 +500,8 @@ public class PlayerActivity extends GameActivity {
                 {"\uD83C\uDF0A", "\u4E50\u6597\u6C5F\u6E56", "world"},
                 {"\uD83D\uDC65", "\u597D\u53CB", "friends"},
                 {"\uD83E\uDD1D", "\u5E2E\u53CB", "faction_friends"},
-                {"\uD83E\uDD4A", "\u6597\u53CB", "fight_friends"}
+                {"\uD83E\uDD4A", "\u6597\u53CB", "fight_friends"},
+                {"\uD83C\uDFAC", "\u6218\u6597\u56DE\u653E", "replay"}
         };
         for (String[] item : items) {
             String panel = item[2];
@@ -868,6 +932,105 @@ public class PlayerActivity extends GameActivity {
         }
 
         @JavascriptInterface
+        public void playReplayAsync(
+                String requestId,
+                String replayId,
+                String kind,
+                String ta
+        ) {
+            gamePanelExecutor.execute(() -> {
+                String response;
+                try {
+                    if (replayId == null
+                            || !replayId.matches("[A-Za-z0-9_\\-]{3,160}")) {
+                        throw new IllegalArgumentException("回放编号无效");
+                    }
+                    String record = resolveReplayRecord(replayId, kind, ta);
+                    final String recordJson = record;
+                    final String id = replayId;
+                    runOnUiThread(() -> {
+                        if (isFinishing()) {
+                            return;
+                        }
+                        // 先把结果回传给面板脚本，稍后再关闭面板并启动回放，
+                        // 否则 WebView 被销毁后 JS 的 Promise 拿不到响应。
+                        deliverAsyncResponse(requestId, "{\"result\":\"0\"}");
+                        getWindow().getDecorView().postDelayed(() -> {
+                            if (isFinishing()) {
+                                return;
+                            }
+                            closeGamePanel();
+                            showReplayExitButton();
+                            nativePlayReplay(recordJson, id);
+                        }, 240L);
+                    });
+                    return;
+                } catch (RuntimeException error) {
+                    String message = error.getMessage() == null
+                            ? "回放读取失败"
+                            : error.getMessage();
+                    response = "{\"result\":\"-10000\",\"msg\":"
+                            + JSONObject.quote(message)
+                            + "}";
+                }
+                deliverAsyncResponse(requestId, response);
+            });
+        }
+
+        private String resolveReplayRecord(String replayId, String kind, String ta) {
+            String[] endpoints = replayEndpointsFor(kind, ta);
+            String lastMessage = "";
+            for (String endpoint : endpoints) {
+                for (int attempt = 0; attempt < 4; attempt++) {
+                    String raw = fetchCommand(replayEndpointUrl(endpoint, replayId));
+                    JSONObject data;
+                    try {
+                        data = new JSONObject(raw);
+                    } catch (Exception error) {
+                        lastMessage = "回放数据解析失败";
+                        break;
+                    }
+                    String result = data.optString("result", "");
+                    String message = data.optString("msg", "");
+                    if ("0".equals(result)) {
+                        String record = data.optString("string", "");
+                        if (!record.isEmpty() && !"null".equals(record)) {
+                            // 官方 replay.html 将整个 viewother 响应对象传给 goToFight。
+                            return data.toString();
+                        }
+                        lastMessage = "回放数据为空";
+                        break;
+                    }
+                    if ("-2".equals(result)
+                            || message.contains("繁忙")) {
+                        lastMessage = "服务器繁忙，请稍后再试";
+                        sleepQuietly(450L * (attempt + 1));
+                        continue;
+                    }
+                    if (message.contains("Cookie") || message.contains("登录")) {
+                        throw new IllegalStateException(message);
+                    }
+                    if (!message.isEmpty()) {
+                        lastMessage = message;
+                    }
+                    break;
+                }
+            }
+            if (lastMessage.isEmpty()) {
+                lastMessage = "回放不存在或已过期";
+            }
+            throw new IllegalStateException(lastMessage);
+        }
+
+        private void sleepQuietly(long millis) {
+            try {
+                Thread.sleep(millis);
+            } catch (InterruptedException error) {
+                Thread.currentThread().interrupt();
+            }
+        }
+
+        @JavascriptInterface
         public void refreshCurrencyAsync(String requestId) {
             gamePanelExecutor.execute(() -> {
                 String response;
@@ -970,6 +1133,78 @@ public class PlayerActivity extends GameActivity {
                     connection.disconnect();
                 }
             }
+        }
+    }
+
+    private static String[] replayEndpointsFor(String kind, String ta) {
+        String category = kind == null ? "" : kind;
+        String t = ta == null ? "" : ta;
+        if ("saved".equals(category)) {
+            return new String[]{"viewother"};
+        }
+        if ("toprep".equals(category) || "bracket".equals(category)) {
+            return new String[]{"toprep", "viewother"};
+        }
+        if ("wulin".equals(category)) {
+            return "1".equals(t) || "2".equals(t)
+                    ? new String[]{"viewother", "wulinrep"}
+                    : new String[]{"wulinrep", "viewother"};
+        }
+        if ("couple".equals(category)) {
+            return new String[]{"couple", "wulinrep", "viewother"};
+        }
+        if ("ascend".equals(category)) {
+            return new String[]{"ascend", "viewother"};
+        }
+        if ("dream".equals(category)) {
+            return new String[]{"dream", "viewother"};
+        }
+        if ("abyss".equals(category)) {
+            return new String[]{"abyss", "viewother"};
+        }
+        if ("knight".equals(category)) {
+            return new String[]{"knight", "viewother"};
+        }
+        if ("throne".equals(category)) {
+            return new String[]{"throne", "viewother"};
+        }
+        if ("38".equals(t) || "39".equals(t)) {
+            return new String[]{"ascend", "viewother", "wulinrep"};
+        }
+        if ("40".equals(t)) {
+            return new String[]{"abyss", "viewother", "wulinrep"};
+        }
+        if ("34".equals(t)) {
+            return new String[]{"dream", "viewother", "wulinrep"};
+        }
+        if ("4".equals(t) || "5".equals(t)) {
+            return new String[]{"wulinrep", "viewother"};
+        }
+        return new String[]{"viewother", "wulinrep"};
+    }
+
+    private static String replayEndpointUrl(String endpoint, String replayId) {
+        String id = Uri.encode(replayId);
+        switch (endpoint) {
+            case "wulinrep":
+                return "/cgi-bin/petpk?cmd=showwulinrep&id=" + id;
+            case "toprep":
+                return "/cgi-bin/petpk?cmd=viewtoprep&id=" + id;
+            case "ascend":
+                return "/cgi-bin/petpk?cmd=ascendheaven&op=view_my_replay&id=" + id;
+            case "dream":
+                return "/cgi-bin/petpk?cmd=jianghudream&op=view_my_replay&id=" + id;
+            case "abyss":
+                return "/cgi-bin/petpk?cmd=abyss_tide&op=view_my_replay&id=" + id;
+            case "knight":
+                return "/cgi-bin/petpk?cmd=knightfight&op=view_replay&id=" + id;
+            case "throne":
+                return "/cgi-bin/petpk?cmd=thronesbattle&op=showreplay&repid=" + id;
+            case "couple":
+                return "/cgi-bin/petpk?cmd=couplefight&subtype=6&id=" + id;
+            case "viewother":
+            default:
+                return "/cgi-bin/petpk?cmd=viewother&id=" + id;
         }
     }
 

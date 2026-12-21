@@ -31,4 +31,9 @@ pub enum RuffleEvent {
         label: String,
         page_url: String,
     },
+    PlayReplay {
+        record_json: String,
+        replay_id: String,
+    },
+    ExitReplay,
 }

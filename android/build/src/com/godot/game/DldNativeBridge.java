@@ -72,8 +72,6 @@ public final class DldNativeBridge {
     private static final Map<String, Queue<String>> EVENTS = new ConcurrentHashMap<>();
     private static final String LOGIN_URL =
             "https://dld.qzapp.z.qq.com/qpet/cgi-bin/phonepk?cmd=index&channel=0";
-    private static final Pattern REPLAY_ID_PATTERN =
-            Pattern.compile("(\\d+_\\d+_\\d+)");
 
     private static Activity activity;
     private static Context appContext;
@@ -177,12 +175,7 @@ public final class DldNativeBridge {
     }
 
     public static boolean openReplay(String cookie, String qq) {
-        Activity current = activity;
-        if (current == null) {
-            return false;
-        }
-        current.runOnUiThread(() -> showReplay(current, cookie, qq));
-        return true;
+        return launchRufflePlayer(cookie, true);
     }
 
     public static boolean openLiveGame(String cookie, String qq) {
@@ -195,6 +188,10 @@ public final class DldNativeBridge {
     }
 
     public static boolean openNativeRuffle(String cookie, String qq) {
+        return launchRufflePlayer(cookie, false);
+    }
+
+    private static boolean launchRufflePlayer(String cookie, boolean openReplayPanel) {
         Activity current = activity;
         if (current == null) {
             return false;
@@ -208,6 +205,9 @@ public final class DldNativeBridge {
                     "https://fightimg.pet.qq.com/swf/gres/main/PetFunFight-v10.27.swf"
             ));
             intent.putExtra("dldCookie", cookie);
+            if (openReplayPanel) {
+                intent.putExtra("openReplayPanel", true);
+            }
             current.startActivity(intent);
             return true;
         } catch (Exception error) {
@@ -598,391 +598,6 @@ public final class DldNativeBridge {
         webView.loadUrl("https://fight.pet.qq.com/newindex.html");
     }
 
-    private static void showReplay(Activity current, String cookie, String qq) {
-        if (replayOverlay != null) {
-            replayOverlay.setVisibility(View.VISIBLE);
-            return;
-        }
-
-        CookieManager cookieManager = CookieManager.getInstance();
-        cookieManager.setAcceptCookie(true);
-        for (String url : new String[]{
-                "https://fight.pet.qq.com/",
-                "https://fightimg.pet.qq.com/",
-                "https://dld.qzapp.z.qq.com/"
-        }) {
-            cookieManager.setCookie(url, cookie + "; path=/");
-        }
-        cookieManager.flush();
-
-        FrameLayout overlay = new FrameLayout(current);
-        overlay.setBackgroundColor(Color.rgb(8, 15, 28));
-        replayOverlay = overlay;
-
-        LinearLayout shell = new LinearLayout(current);
-        shell.setOrientation(LinearLayout.VERTICAL);
-        overlay.addView(shell, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
-        ));
-
-        LinearLayout toolbar = new LinearLayout(current);
-        toolbar.setGravity(Gravity.CENTER_VERTICAL);
-        toolbar.setPadding(dp(current, 14), dp(current, 8), dp(current, 8), dp(current, 8));
-        toolbar.setBackgroundColor(Color.rgb(17, 29, 49));
-        shell.addView(toolbar, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        ));
-
-        TextView title = new TextView(current);
-        title.setText("战斗回放 · Ruffle");
-        title.setTextColor(Color.rgb(241, 244, 248));
-        title.setTextSize(18);
-        toolbar.addView(title, new LinearLayout.LayoutParams(
-                0,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                1f
-        ));
-
-        Button close = new Button(current);
-        close.setText("关闭");
-        close.setOnClickListener(view -> closeReplay());
-        toolbar.addView(close);
-
-        WebView webView = new WebView(current);
-        WebSettings settings = webView.getSettings();
-        settings.setJavaScriptEnabled(true);
-        settings.setDomStorageEnabled(true);
-        settings.setDatabaseEnabled(true);
-        settings.setMediaPlaybackRequiresUserGesture(false);
-        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
-        settings.setUserAgentString(
-                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                        + "AppleWebKit/537.36 (KHTML, like Gecko) "
-                        + "Chrome/144.0.0.0 Safari/537.36"
-        );
-        cookieManager.setAcceptThirdPartyCookies(webView, true);
-        webView.addJavascriptInterface(new ReplayJsBridge(cookie), "DldReplay");
-        replayWebView = webView;
-        webView.setWebViewClient(new WebViewClient() {
-            @Override
-            public WebResourceResponse shouldInterceptRequest(
-                    WebView view,
-                    WebResourceRequest request
-            ) {
-                Uri uri = request.getUrl();
-                if (isRuffleAssetUri(uri)
-                        && "GET".equalsIgnoreCase(request.getMethod())) {
-                    return fetchRuffleAsset(uri);
-                }
-                if ("fightimg.pet.qq.com".equals(uri.getHost())
-                        && "GET".equalsIgnoreCase(request.getMethod())) {
-                    return fetchCorsResource(uri.toString(), uri.getPath());
-                }
-                return null;
-            }
-        });
-        webView.setWebChromeClient(new WebChromeClient());
-
-        LinearLayout replayControls = new LinearLayout(current);
-        replayControls.setGravity(Gravity.CENTER_VERTICAL);
-        replayControls.setPadding(dp(current, 10), dp(current, 4), dp(current, 8), dp(current, 4));
-        replayControls.setBackgroundColor(Color.rgb(13, 25, 44));
-
-        EditText replayInput = new EditText(current);
-        replayInput.setSingleLine(true);
-        replayInput.setHint("粘贴回放链接或完整 ID");
-        replayInput.setTextColor(Color.rgb(241, 244, 248));
-        replayInput.setHintTextColor(Color.rgb(139, 157, 182));
-        replayInput.setTextSize(14);
-        replayInput.setBackgroundColor(Color.TRANSPARENT);
-        replayControls.addView(replayInput, new LinearLayout.LayoutParams(
-                0,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                1f
-        ));
-
-        Button loadReplay = new Button(current);
-        loadReplay.setText("载入");
-        loadReplay.setOnClickListener(view -> {
-            String id = extractReplayId(replayInput.getText().toString());
-            InputMethodManager keyboard = (InputMethodManager) current.getSystemService(
-                    Activity.INPUT_METHOD_SERVICE
-            );
-            if (keyboard != null) {
-                keyboard.hideSoftInputFromWindow(replayInput.getWindowToken(), 0);
-            }
-            if (id.isEmpty()) {
-                Toast.makeText(current, "未识别到完整回放 ID", Toast.LENGTH_SHORT).show();
-                return;
-            }
-            webView.evaluateJavascript(
-                    "(function(){"
-                            + "if(typeof window.loadReplayId!=='function')return 'loading';"
-                            + "window.loadReplayId(" + JSONObject.quote(id) + ");"
-                            + "return 'ok';"
-                            + "})()",
-                    result -> {
-                        if (result != null && result.contains("loading")) {
-                            Toast.makeText(
-                                    current,
-                                    "回放播放器仍在加载，请稍后再试",
-                                    Toast.LENGTH_SHORT
-                            ).show();
-                        }
-                    }
-            );
-        });
-        replayControls.addView(loadReplay);
-        shell.addView(replayControls, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        ));
-
-        shell.addView(webView, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                0,
-                1f
-        ));
-        ViewGroup content = current.findViewById(android.R.id.content);
-        content.addView(overlay, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
-        ));
-        webView.loadDataWithBaseURL(
-                "https://fight.pet.qq.com/",
-                buildReplayHtml(qq),
-                "text/html",
-                "UTF-8",
-                null
-        );
-    }
-
-    private static String buildReplayHtml(String qq) {
-        String safeQq = qq != null && qq.matches("\\d+") ? qq : "";
-        return """
-                <!doctype html>
-                <html>
-                <head>
-                  <meta charset="utf-8">
-                  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=2">
-                  <style>
-                    html,body{margin:0;background:#08101f;color:#e9eef7;font:14px sans-serif}
-                    #status{padding:10px 14px;color:#9fb0c8}
-                    #player-wrap{display:flex;justify-content:center;padding:4px 8px 16px}
-                    ruffle-player{display:block;width:100%;background:#000}
-                    #error{white-space:pre-wrap;color:#ff8890;padding:12px}
-                  </style>
-                  <script src="https://fight.pet.qq.com/__dld_ruffle/ruffle.js"></script>
-                </head>
-                <body>
-                  <div id="status">正在加载 Ruffle 和战斗 SWF...</div>
-                  <div id="player-wrap"></div>
-                  <div id="error"></div>
-                  <script>
-                    const replayQq = "__QQ__";
-                    const swfUrl = "https://fightimg.pet.qq.com/swf/gres/main/PetFunFight-v10.27.swf";
-                    let player = null;
-                    let ruffleApi = null;
-                    let fightReady = false;
-                    let replayId = "";
-                    let pendingReplayId = "";
-                    let autoReplayStarted = false;
-                    const statusNode = document.getElementById("status");
-                    const errorNode = document.getElementById("error");
-                    document.cookie = "chrometag=1; path=/";
-
-                    function setStatus(text) {
-                      statusNode.textContent = text;
-                    }
-
-                    function setError(text) {
-                      errorNode.textContent = text;
-                      setStatus("回放加载失败");
-                    }
-
-                    async function fetchJsonGbk(url) {
-                      const isReplayData = url.indexOf("cmd=viewother&id=") >= 0;
-                      const httpsPrefix = "https://fight.pet.qq.com";
-                      const httpPrefix = "http://fight.pet.qq.com";
-                      const nativeUrl = url.startsWith(httpsPrefix)
-                        ? url.substring(httpsPrefix.length)
-                        : url.startsWith(httpPrefix)
-                          ? url.substring(httpPrefix.length)
-                          : url;
-                      if (isReplayData && window.DldReplay && window.DldReplay.fetchUrl) {
-                        setStatus("正在读取公开回放数据...");
-                        const nativeText = window.DldReplay.fetchUrl(nativeUrl);
-                        const nativeData = JSON.parse(nativeText);
-                        if (String(nativeData.result) === "0") return nativeData;
-                      }
-                      let browserData = null;
-                      let browserError = "";
-                      try {
-                        setStatus("正在通过 WebView 读取战斗数据...");
-                        const response = await fetch(url, {
-                          credentials: "include",
-                          cache: "no-store"
-                        });
-                        if (!response.ok) throw new Error("HTTP " + response.status);
-                        const bytes = await response.arrayBuffer();
-                        const text = new TextDecoder("gbk").decode(bytes);
-                        browserData = JSON.parse(text);
-                        if (String(browserData.result) === "0") return browserData;
-                      } catch (error) {
-                        browserError = String(error && error.message || error);
-                      }
-                      if (window.DldReplay && window.DldReplay.fetchUrl) {
-                        try {
-                          setStatus("WebView 请求未成功，改用原生桥重试...");
-                          const nativeText = window.DldReplay.fetchUrl(nativeUrl);
-                          const nativeData = JSON.parse(nativeText);
-                          if (nativeData) return nativeData;
-                        } catch (error) {
-                          throw new Error(
-                            "WebView 请求失败: " + browserError
-                            + "；原生请求失败: " + String(error)
-                          );
-                        }
-                      }
-                      if (browserData) return browserData;
-                      throw new Error("WebView 请求失败: " + browserError);
-                    }
-
-                    window.swfhand_Obj = {
-                      swfpanel: "panel" + Math.random(),
-                      weaponpanel: function() { return this.swfpanel; },
-                      weaponshow: function() {},
-                      weaponhide: function() {}
-                    };
-
-                    window.FlashURLLoader = async function(url, time) {
-                      try {
-                        const data = await fetchJsonGbk(url);
-                        if (ruffleApi) ruffleApi.callExternalInterface("OnFlashURLLoader", data, time);
-                      } catch (error) {
-                        setError("FlashURLLoader 失败: " + error);
-                      }
-                    };
-
-                    window.FightReady = function() {
-                      fightReady = true;
-                      if (ruffleApi) {
-                        if (pendingReplayId) {
-                          playReplay(pendingReplayId).catch(
-                            error => setError("读取指定回放失败: " + error)
-                          );
-                          pendingReplayId = "";
-                        } else if (!autoReplayStarted) {
-                          autoReplayStarted = true;
-                          loadReplayData().catch(error => setError("读取回放失败: " + error));
-                        }
-                      }
-                    };
-
-                    async function playReplay(id) {
-                      const normalized = String(id || "").trim();
-                      const idParts = normalized.split("_");
-                      if (
-                        idParts.length !== 3
-                        || !idParts.every(
-                          part => part.length > 0
-                            && [...part].every(character => character >= "0" && character <= "9")
-                        )
-                      ) {
-                        throw new Error("回放 ID 格式不正确");
-                      }
-                      if (!ruffleApi || !fightReady) {
-                        pendingReplayId = normalized;
-                        setStatus("播放器正在初始化，已排队载入: " + normalized);
-                        return;
-                      }
-                      errorNode.textContent = "";
-                      setStatus("正在读取回放: " + normalized);
-                      const record = await fetchJsonGbk(
-                        "/cgi-bin/petpk?cmd=viewother&id=" + encodeURIComponent(normalized)
-                      );
-                      if (String(record.result) !== "0") {
-                        throw new Error(record.msg || "回放数据接口返回错误");
-                      }
-                      replayId = normalized;
-                      ruffleApi.callExternalInterface("goToFight", record, replayId);
-                      setStatus("回放数据已载入: " + replayId);
-                    }
-
-                    window.loadReplayId = function(id) {
-                      playReplay(id).catch(error => {
-                        setError("读取指定回放失败: " + error);
-                      });
-                    };
-
-                    async function loadReplayData() {
-                      if (!ruffleApi || !fightReady) return;
-                      setStatus("正在读取最近战斗列表...");
-                      const list = await fetchJsonGbk(
-                        "/cgi-bin/petpk?cmd=view&kind=2&sub=1&selfuin=" + replayQq
-                      );
-                      if (String(list.result) !== "0") throw new Error(list.msg || "战斗记录读取失败");
-                      const items = (list.info || [])
-                        .filter(entry => entry.url)
-                        .slice(0, 3);
-                      if (!items.length) throw new Error("没有可播放的战斗记录");
-                      let lastError = null;
-                      for (const item of items) {
-                        try {
-                          await playReplay(item.url);
-                          return;
-                        } catch (error) {
-                          lastError = error;
-                          await new Promise(resolve => setTimeout(resolve, 300));
-                        }
-                      }
-                      throw lastError || new Error("最近三条回放均无法读取");
-                    }
-
-                    async function startRuffle() {
-                      if (!window.RufflePlayer) throw new Error("Ruffle 脚本未加载");
-                      window.RufflePlayer.config = {
-                        autoplay: "on",
-                        unmuteOverlay: "hidden",
-                        letterbox: "on",
-                        contextMenu: "off"
-                      };
-                      const source = window.RufflePlayer.newest();
-                      player = source.createPlayer();
-                      player.style.width = "100%";
-                      player.style.height = Math.round(window.innerWidth * 318 / 530) + "px";
-                      document.getElementById("player-wrap").appendChild(player);
-                      await player.load({
-                        url: swfUrl,
-                        allowScriptAccess: true,
-                        allowNetworking: "all",
-                        quality: "low",
-                        parameters: {a: "replay"}
-                      });
-                      ruffleApi = player.ruffle();
-                      setStatus("SWF 已加载，等待战斗初始化...");
-                      if (fightReady) {
-                        if (pendingReplayId) {
-                          await playReplay(pendingReplayId);
-                          pendingReplayId = "";
-                        } else if (!autoReplayStarted) {
-                          autoReplayStarted = true;
-                          await loadReplayData();
-                        }
-                      }
-                    }
-
-                    window.addEventListener("load", () => {
-                      startRuffle().catch(error => setError(String(error && error.stack || error)));
-                    }, {once: true});
-                  </script>
-                </body>
-                </html>
-                """.replace("__QQ__", safeQq);
-    }
-
     private static WebResourceResponse fetchLiveGamePage(String sourceUrl, String cookie) {
         HttpURLConnection connection = null;
         try {
@@ -1310,15 +925,67 @@ public final class DldNativeBridge {
     }
 
     private static final class ReplayJsBridge {
+        private static final String[] ALLOWED_REPLAY_QUERIES = {
+                "cmd=view&kind=2&sub=1&selfuin=",
+                "cmd=view&kind=2&sub=2&selfuin=",
+                "cmd=viewother&id=",
+                "cmd=showwulinmsg&type=",
+                "cmd=showwulin",
+                "cmd=topsixteen&id=",
+                "cmd=showwulinrep&id=",
+                "cmd=viewtoprep&id=",
+                "cmd=couplefight&subtype=6&id=",
+                "cmd=knightfight&op=view_top&id=",
+                "cmd=knightfight&op=view_replay&id=",
+                "cmd=knightfight&op=view_my_replay&id=",
+                "cmd=knightfight&op=showknightfight&groundid=",
+                "cmd=ascendheaven&op=showfeeds",
+                "cmd=ascendheaven&op=view_my_replay&id=",
+                "cmd=jianghudream&op=view_feeds",
+                "cmd=jianghudream&op=view_my_replay&id=",
+                "cmd=abyss_tide&op=showfeeds",
+                "cmd=abyss_tide&op=view_my_replay&id=",
+                "cmd=thronesbattle&op=records",
+                "cmd=thronesbattle&op=showreplay&repid=",
+                "cmd=viewlist"
+        };
+
         private final String cookie;
 
         ReplayJsBridge(String cookie) {
             this.cookie = cookie;
         }
 
+        private static boolean isAllowedReplayUrl(String relativeUrl) {
+            if (relativeUrl == null || relativeUrl.length() > 640
+                    || !relativeUrl.startsWith("/cgi-bin/petpk?")) {
+                return false;
+            }
+            String query = relativeUrl.substring("/cgi-bin/petpk?".length());
+            if (query.isEmpty() || query.length() > 512) {
+                return false;
+            }
+            for (int i = 0; i < query.length(); i++) {
+                char c = query.charAt(i);
+                boolean ok = (c >= '0' && c <= '9')
+                        || (c >= 'a' && c <= 'z')
+                        || (c >= 'A' && c <= 'Z')
+                        || c == '_' || c == '=' || c == '&' || c == '.' || c == '%' || c == '-';
+                if (!ok) {
+                    return false;
+                }
+            }
+            for (String prefix : ALLOWED_REPLAY_QUERIES) {
+                if (query.startsWith(prefix)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         @JavascriptInterface
         public String fetchUrl(String relativeUrl) {
-            if (relativeUrl == null || !relativeUrl.startsWith("/cgi-bin/petpk?")) {
+            if (!isAllowedReplayUrl(relativeUrl)) {
                 return "{\"result\":\"-999\",\"msg\":\"非法的战斗数据地址\"}";
             }
             HttpURLConnection connection = null;
@@ -1495,13 +1162,6 @@ public final class DldNativeBridge {
         return current.isEmpty() ? candidate : current;
     }
 
-    private static String extractReplayId(String text) {
-        if (text == null) {
-            return "";
-        }
-        Matcher matcher = REPLAY_ID_PATTERN.matcher(text.trim());
-        return matcher.find() ? matcher.group(1) : "";
-    }
 
     private static int dp(Activity activity, int value) {
         return Math.round(value * activity.getResources().getDisplayMetrics().density);

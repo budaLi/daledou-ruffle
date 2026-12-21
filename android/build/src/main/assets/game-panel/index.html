@@ -1908,6 +1908,39 @@
       .rank-name { font-size: 12.5px; }
       .rank-value { font-size: 13px; }
     }
+    .replay-status {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      padding: 6px 10px;
+      border: 1px solid rgba(98, 194, 222, .22);
+      border-radius: 8px;
+      background: rgba(11, 22, 38, .55);
+      color: #a8c4e0;
+      font-size: 11px;
+    }
+    .replay-status.error { border-color: rgba(240, 110, 110, .35); color: #f3a3a3; }
+    .replay-refresh {
+      flex: none;
+      padding: 5px 12px;
+      border: 1px solid rgba(255, 203, 93, .4);
+      border-radius: 7px;
+      background: rgba(21, 39, 63, .85);
+      color: #ffd985;
+      font-size: 11px;
+    }
+    .replay-note {
+      grid-column: 1 / -1;
+      padding: 2px 2px 4px;
+      color: #c9a171;
+      font-size: 11px;
+    }
+    .replay-card.disabled { opacity: .52; }
+    .replay-card .item-name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .replay-desc { color: #b9c7da; font-size: 11px; line-height: 1.45; white-space: normal; }
+    .tag.replay-lose { color: #f3a3a3; border-color: rgba(240, 110, 110, .38); }
 
   </style>
 </head>
@@ -2008,6 +2041,7 @@
     battle_replay: "收藏录像",
     duel_menu: "论剑",
     more: "活动与副本",
+    replay: "战斗回放",
     dynamic: "功能详情",
     unsupported: "功能面板"
   });
@@ -2043,7 +2077,13 @@
       { id: "friends", label: "好友" },
       { id: "faction_friends", label: "帮友" },
       { id: "fight_friends", label: "斗友" }
-    ]
+    ],
+    replay: [
+      ["ledou", "乐斗记录"], ["match", "赛事/夫妻"], ["wulin", "武林动态"],
+      ["wulin16", "武林八强"], ["ascend", "飞升"], ["dream", "江湖长梦"],
+      ["abyss", "深渊之潮"], ["saved", "已保存录像"], ["knight", "笑傲群侠"],
+      ["throne", "问鼎天下"], ["couple", "侠侣争霸"]
+    ].map(([id, label]) => ({ id, label }))
   };
 
   const state = {
@@ -2074,6 +2114,7 @@
     if (panel === "friends" || panel === "faction_friends" || panel === "fight_friends") {
       return panel;
     }
+    if (panel === "replay") return "ledou";
     return "";
   }
 
@@ -2502,6 +2543,10 @@
     searchInput.value = "";
     closeDetail(null, true);
     renderNavigation();
+    if (state.panel === "replay") {
+      loadReplayPanel(token);
+      return;
+    }
     showLoading();
     updateToolbar();
     if (state.panel === "duel_menu" || state.panel === "more") {
@@ -2597,7 +2642,9 @@
   }
 
   function renderPanel() {
-    if (state.panel === "dynamic") {
+    if (state.panel === "replay") {
+      renderReplayPanel();
+    } else if (state.panel === "dynamic") {
       renderDynamicPanel(state.data);
     } else if (state.panel === "character") {
       if (state.tab === "weapons") {
@@ -2630,6 +2677,644 @@
     } else {
       renderList();
     }
+  }
+
+  // ---------- 战斗回放 ----------
+  const REPLAY_CACHE_PREFIX = "dld_replay_cache_v1:";
+  const replayUI = {
+    mode: "list",
+    refreshing: false,
+    error: "",
+    savedAt: 0,
+    bracket: null
+  };
+  let replayBusy = false;
+
+  const REPLAY_CATEGORIES = {
+    ledou: {
+      label: "乐斗记录",
+      type: "feed",
+      kind: "ledou",
+      path: () => `/cgi-bin/petpk?cmd=view&kind=2&sub=1&selfuin=${encodeQuery(qq())}`,
+      empty: "暂无乐斗记录"
+    },
+    match: {
+      label: "赛事/夫妻",
+      type: "feed",
+      kind: "match",
+      path: () => `/cgi-bin/petpk?cmd=view&kind=2&sub=2&selfuin=${encodeQuery(qq())}`,
+      empty: "暂无赛事/夫妻记录"
+    },
+    wulin: {
+      label: "武林大会动态",
+      type: "feed",
+      kind: "wulin",
+      path: "/cgi-bin/petpk?cmd=showwulinmsg&type=0",
+      empty: "暂无武林大会动态"
+    },
+    wulin16: {
+      label: "武林八强",
+      type: "wulin16",
+      empty: "暂无武林大会赛况"
+    },
+    ascend: {
+      label: "飞升大作战记录",
+      type: "feed",
+      kind: "ascend",
+      path: "/cgi-bin/petpk?cmd=ascendheaven&op=showfeeds",
+      empty: "暂无飞升大作战记录"
+    },
+    dream: {
+      label: "江湖长梦记录",
+      type: "feed",
+      kind: "dream",
+      path: "/cgi-bin/petpk?cmd=jianghudream&op=view_feeds",
+      empty: "暂无江湖长梦记录"
+    },
+    abyss: {
+      label: "深渊之潮记录",
+      type: "feed",
+      kind: "abyss",
+      path: "/cgi-bin/petpk?cmd=abyss_tide&op=showfeeds",
+      empty: "暂无深渊之潮记录"
+    },
+    saved: {
+      label: "已保存录像",
+      type: "saved",
+      path: "/cgi-bin/petpk?cmd=viewlist",
+      empty: "暂无已保存录像"
+    },
+    knight: {
+      label: "笑傲群侠",
+      type: "reserved",
+      kind: "knight",
+      path: "/cgi-bin/petpk?cmd=knightfight&op=showknightfight&groundid=",
+      empty: "笑傲群侠暂无可播放回放（接口未开放或暂无记录）"
+    },
+    throne: {
+      label: "问鼎天下",
+      type: "reserved",
+      kind: "throne",
+      path: "/cgi-bin/petpk?cmd=thronesbattle&op=records",
+      empty: "问鼎天下暂无可播放回放（接口未开放或暂无记录）"
+    },
+    couple: {
+      label: "侠侣争霸",
+      type: "placeholder",
+      empty: "侠侣争霸回放接口尚未验证，请查看其他分类。"
+    }
+  };
+
+  function replayStorageKey(suffix) {
+    return `${REPLAY_CACHE_PREFIX}${qq()}:${suffix}`;
+  }
+
+  function readReplayCache(suffix) {
+    try {
+      const raw = localStorage.getItem(replayStorageKey(suffix));
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !Array.isArray(parsed.entries)) return null;
+      return parsed;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function writeReplayCache(suffix, entries) {
+    try {
+      localStorage.setItem(
+        replayStorageKey(suffix),
+        JSON.stringify({ savedAt: Date.now(), entries })
+      );
+    } catch (error) {
+      console.warn("DldPanel replay cache write failed", error);
+    }
+  }
+
+  function replayCacheStamp(savedAt) {
+    if (!savedAt) return "";
+    const date = new Date(savedAt);
+    const pad = value => String(value).padStart(2, "0");
+    return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} `
+      + `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  }
+
+  function decodeEntities(text) {
+    const value = String(text == null ? "" : text);
+    if (value.indexOf("&") < 0) return value;
+    try {
+      const area = document.createElement("textarea");
+      area.innerHTML = value;
+      return area.value;
+    } catch (error) {
+      return value;
+    }
+  }
+
+  function isValidReplayId(id) {
+    const value = String(id == null ? "" : id);
+    if (!value || value.length < 3 || value.length > 160) return false;
+    return /^[A-Za-z0-9_-]+$/.test(value);
+  }
+
+  function collectReplayEntries(value, out, depth) {
+    if (!value || depth > 6 || out.length >= 80) return;
+    if (Array.isArray(value)) {
+      value.forEach(child => collectReplayEntries(child, out, depth + 1));
+      return;
+    }
+    if (typeof value !== "object") return;
+    let rep = "";
+    if (typeof value.rep === "string") rep = value.rep.trim();
+    if (!rep && typeof value.repid === "string") rep = value.repid.trim();
+    if (!rep && typeof value.url === "string") rep = value.url.trim();
+    if (rep.indexOf("_") > 0) {
+      const rawName = value.name || value.pname || value.dstname || value.nick
+        || (value.uin ? `QQ ${value.uin}` : "") || rep;
+      const rawDesc = value.desc || value.time || "";
+      out.push({
+        rep,
+        name: decodeEntities(rawName).trim(),
+        desc: decodeEntities(rawDesc).trim()
+      });
+    }
+    Object.keys(value).forEach(key => {
+      if (key === "rep" || key === "repid" || key === "url") return;
+      const child = value[key];
+      if (child && typeof child === "object") {
+        collectReplayEntries(child, out, depth + 1);
+      }
+    });
+  }
+
+  function replayFeedEntry(item, category) {
+    const name = decodeEntities(item.pname).trim() || "未知";
+    const url = String(item.url || "").trim();
+    const ta = scalar(item.ta);
+    const flag = scalar(item.winflag);
+    const playable = url.length > 0 && ta !== "0" && ta !== "6" && isValidReplayId(url);
+    const time = scalar(item.time);
+    return {
+      group: category.label,
+      title: name + (item.puin ? `（QQ ${item.puin}）` : ""),
+      meta: time + (playable ? "" : " · 无回放"),
+      desc: decodeEntities(item.desc).trim(),
+      tag: flag === "1" ? "胜" : flag === "2" ? "负" : "",
+      tagKind: flag === "1" ? "green" : "replay-lose",
+      playable,
+      action: "play",
+      replayId: playable ? url : "",
+      kind: category.kind,
+      ta
+    };
+  }
+
+  function replaySavedEntry(item) {
+    const src = decodeEntities(item.srcname).trim() || `QQ ${item.srcuin || "?"}`;
+    const dst = decodeEntities(item.dstname).trim() || `QQ ${item.dstuin || "?"}`;
+    const id = String(item.id || "").trim();
+    const win = scalar(item.win) !== "" && scalar(item.win) === scalar(item.srcuin);
+    const time = scalar(item.time);
+    return {
+      group: "已保存录像",
+      title: `${src}（${item.srclevel || "?"}级） VS ${dst}（${item.dstlevel || "?"}级）`,
+      meta: time ? `录像时间 ${time}` : "",
+      desc: `录像槽位 ${item.pos || "?"} · ID ${id}`,
+      tag: win ? "胜" : "负",
+      tagKind: win ? "green" : "replay-lose",
+      playable: id.length > 0 && isValidReplayId(id),
+      action: "play",
+      replayId: id,
+      kind: "saved",
+      ta: ""
+    };
+  }
+
+  async function fetchWulin16Entries() {
+    const levels = [0, 1, 5];
+    const labels = { 0: "默认", 1: "等级组 1", 5: "等级组 5" };
+    const results = await Promise.all(levels.map(level => {
+      const path = level === 0
+        ? "/cgi-bin/petpk?cmd=showwulin"
+        : `/cgi-bin/petpk?cmd=showwulin&level=${level}`;
+      return fetchText(path)
+        .then(text => parseResponse(text))
+        .catch(error => ({
+          result: "-999",
+          msg: error && error.message ? error.message : String(error)
+        }));
+    }));
+    const entries = [];
+    results.forEach((data, index) => {
+      const level = levels[index];
+      const result = scalar(data.result);
+      const group = "武林大会 · " + labels[level]
+        + (data.period ? ` · 第${data.period}期` : "")
+        + (data.title ? " · " + decodeEntities(data.title).trim() : "");
+      const groupNote = decodeEntities(data.joinground || "").trim();
+      if (result !== "0") {
+        entries.push({
+          group,
+          groupNote: "",
+          title: "读取失败",
+          meta: scalar(data.msg) || `接口返回 ${result || "未知错误"}`,
+          desc: "",
+          tag: "",
+          tagKind: "",
+          playable: false,
+          action: "none",
+          replayId: "",
+          kind: "",
+          ta: ""
+        });
+        return;
+      }
+      const info = Array.isArray(data.info) ? data.info : [];
+      if (!info.length) {
+        entries.push({
+          group,
+          groupNote,
+          title: "暂无赛区数据",
+          meta: "",
+          desc: "",
+          tag: "",
+          tagKind: "",
+          playable: false,
+          action: "none",
+          replayId: "",
+          kind: "",
+          ta: ""
+        });
+        return;
+      }
+      info.forEach((entry, entryIndex) => {
+        const isChampion = entryIndex === 5;
+        const label = isChampion ? "总冠军" : `赛区 ${entryIndex + 1}`;
+        const champion = decodeEntities(entry.champion).trim();
+        const bracketId = scalar(entry.id).trim();
+        entries.push({
+          group,
+          groupNote,
+          title: `${label} · ${champion || `${scalar(entry.now || "0")}/${scalar(entry.max || "0")}`}`,
+          meta: bracketId ? "点击查看赛况与回放" : "",
+          desc: "",
+          tag: "",
+          tagKind: "",
+          playable: bracketId.length > 0,
+          action: "bracket",
+          replayId: "",
+          kind: "",
+          ta: "",
+          bracketId,
+          bracketLabel: `${labels[level]} · ${label}`,
+          isChampion
+        });
+      });
+    });
+    return entries;
+  }
+
+  async function fetchReplayEntries(category) {
+    if (category.type === "feed") {
+      const path = typeof category.path === "function" ? category.path() : category.path;
+      const data = parseResponse(await fetchText(path));
+      const result = scalar(data.result);
+      if (result !== "0") {
+        throw new Error(scalar(data.msg) || `接口返回 ${result || "未知错误"}`);
+      }
+      const items = Array.isArray(data.info) ? data.info : [];
+      return items.map(item => replayFeedEntry(item, category));
+    }
+    if (category.type === "saved") {
+      const data = parseResponse(await fetchText(category.path));
+      const result = scalar(data.result);
+      if (result !== "0") {
+        throw new Error(scalar(data.msg) || `接口返回 ${result || "未知错误"}`);
+      }
+      const items = Array.isArray(data.list) ? data.list : [];
+      return items.map(replaySavedEntry);
+    }
+    if (category.type === "reserved") {
+      const data = parseResponse(await fetchText(category.path));
+      const result = scalar(data.result);
+      if (result !== "0") {
+        throw new Error(scalar(data.msg) || `接口返回 ${result || "未知错误"}`);
+      }
+      const raw = [];
+      collectReplayEntries(data, raw, 0);
+      return raw.map(entry => ({
+        group: category.label,
+        title: entry.name || entry.rep,
+        meta: "",
+        desc: entry.desc,
+        tag: "",
+        tagKind: "",
+        playable: isValidReplayId(entry.rep),
+        action: "play",
+        replayId: entry.rep,
+        kind: category.kind,
+        ta: ""
+      }));
+    }
+    if (category.type === "wulin16") {
+      return fetchWulin16Entries();
+    }
+    return [];
+  }
+
+  async function loadReplayPanel(token) {
+    replayUI.mode = "list";
+    replayUI.refreshing = false;
+    replayUI.error = "";
+    replayUI.savedAt = 0;
+    replayUI.bracket = null;
+    const category = REPLAY_CATEGORIES[state.tab] || REPLAY_CATEGORIES.ledou;
+    if (category.type === "placeholder") {
+      state.rows = [];
+      state.filteredRows = [];
+      renderPanel();
+      return;
+    }
+    const cached = readReplayCache(state.tab);
+    if (cached) {
+      state.rows = cached.entries;
+      state.filteredRows = cached.entries.slice();
+      replayUI.savedAt = cached.savedAt || 0;
+      renderPanel();
+      refreshReplayCategory(token, true);
+      return;
+    }
+    showLoading();
+    updateToolbar();
+    await refreshReplayCategory(token, false);
+  }
+
+  async function refreshReplayCategory(token, hasCache) {
+    const key = state.tab;
+    const category = REPLAY_CATEGORIES[key] || REPLAY_CATEGORIES.ledou;
+    replayUI.refreshing = true;
+    replayUI.error = "";
+    if (hasCache) renderPanel();
+    try {
+      const entries = await fetchReplayEntries(category);
+      if (token !== state.loadingToken || state.panel !== "replay" || state.tab !== key) return;
+      replayUI.refreshing = false;
+      replayUI.error = "";
+      replayUI.savedAt = Date.now();
+      state.rows = entries;
+      state.filteredRows = entries.slice();
+      writeReplayCache(key, entries);
+      renderPanel();
+    } catch (error) {
+      if (token !== state.loadingToken || state.panel !== "replay" || state.tab !== key) return;
+      replayUI.refreshing = false;
+      const message = error && error.message ? error.message : String(error);
+      if (hasCache) {
+        replayUI.error = message;
+        renderPanel();
+      } else {
+        showError(error);
+      }
+    }
+  }
+
+  function replaySearchText(row) {
+    return [row.group, row.title, row.meta, row.desc, row.tag]
+      .map(value => scalar(value))
+      .join(" ")
+      .toLowerCase();
+  }
+
+  function replayEntryCard(row) {
+    const index = state.rows.indexOf(row);
+    const tag = row.tag
+      ? `<span class="tag ${row.tagKind === "green" ? "green" : "replay-lose"}">${escapeHtml(row.tag)}</span>`
+      : "";
+    const icon = row.playable ? "▶" : "—";
+    const cardClass = row.playable ? "playable" : "disabled";
+    const meta = row.meta ? `<div class="item-meta">${escapeHtml(row.meta)}</div>` : "";
+    const desc = row.desc
+      ? `<div class="item-foot"><span class="replay-desc">${escapeHtml(row.desc)}</span></div>`
+      : "";
+    return `<article class="item-card replay-card ${cardClass}" onclick="playReplayEntry(${index})">
+      <div class="icon-box"><span class="icon-fallback">${icon}</span></div>
+      <div class="item-copy">
+        <div class="item-name">${escapeHtml(row.title)} ${tag}</div>
+        ${meta}
+        ${desc}
+      </div>
+    </article>`;
+  }
+
+  function renderReplayPanel() {
+    if (replayUI.mode === "bracket") {
+      renderReplayBracket();
+      return;
+    }
+    const keyword = state.query.trim().toLowerCase();
+    state.filteredRows = keyword
+      ? state.rows.filter(row => replaySearchText(row).includes(keyword))
+      : state.rows.slice();
+    updateToolbar();
+    const category = REPLAY_CATEGORIES[state.tab] || REPLAY_CATEGORIES.ledou;
+    let status = "";
+    let isError = false;
+    if (replayUI.refreshing) {
+      status = "正在刷新回放列表…";
+    } else if (replayUI.error && state.rows.length) {
+      status = `刷新失败：${replayUI.error}（显示本地缓存）`;
+      isError = true;
+    } else if (replayUI.savedAt) {
+      status = `已自动缓存 · 更新于 ${replayCacheStamp(replayUI.savedAt)}`;
+    }
+    const statusLine = status
+      ? `<div class="replay-status ${isError ? "error" : ""}"><span>${escapeHtml(status)}</span>`
+        + `<button type="button" class="replay-refresh" onclick="reloadPanel()">刷新</button></div>`
+      : "";
+    if (category.type === "placeholder") {
+      content.innerHTML = `${statusLine}<div class="inline-empty">${escapeHtml(category.empty)}</div>`;
+      return;
+    }
+    if (!state.filteredRows.length) {
+      const message = keyword ? "没有找到匹配的回放记录" : category.empty;
+      content.innerHTML = `${statusLine}<div class="empty"><div class="empty-box">${escapeHtml(message)}</div></div>`;
+      return;
+    }
+    const seenGroups = new Set();
+    let cards = "";
+    state.filteredRows.forEach(row => {
+      const group = row.group || category.label;
+      if (!seenGroups.has(group)) {
+        seenGroups.add(group);
+        cards += `<div class="section-title">${escapeHtml(group)}</div>`;
+        if (row.groupNote) {
+          cards += `<div class="replay-note">${escapeHtml(row.groupNote)}</div>`;
+        }
+      }
+      cards += replayEntryCard(row);
+    });
+    content.innerHTML = `${statusLine}<div class="card-grid replay-grid">${cards}</div>`;
+  }
+
+  function renderReplayBracket() {
+    const bracket = replayUI.bracket;
+    if (!bracket) {
+      replayUI.mode = "list";
+      renderReplayPanel();
+      return;
+    }
+    const back = `<div class="replay-status"><span>${escapeHtml(bracket.label || "武林八强")}</span>`
+      + `<button type="button" class="replay-refresh" onclick="closeReplayBracket()">← 返回列表</button></div>`;
+    if (bracket.loading) {
+      content.innerHTML = `${back}<div class="loading"><div><div class="loading-ring"></div>正在读取赛况</div></div>`;
+      return;
+    }
+    if (bracket.error) {
+      content.innerHTML = `${back}<div class="error"><div class="error-box">
+        <div class="error-title">赛况读取失败</div>
+        <div>${escapeHtml(bracket.error)}</div>
+        <button class="retry" type="button" onclick="retryReplayBracket()">重新读取</button>
+      </div></div>`;
+      return;
+    }
+    let cards = `<div class="section-title">${escapeHtml(bracket.groupName || bracket.label || "赛况")}</div>`;
+    (bracket.stages || []).forEach((stage, stageIndex) => {
+      cards += `<div class="section-title">${escapeHtml(stage.round)}</div>`;
+      if (!stage.players.length) {
+        cards += `<div class="inline-empty">该轮暂无选手数据</div>`;
+        return;
+      }
+      stage.players.forEach((player, playerIndex) => {
+        const tag = player.playable
+          ? `<span class="tag green">可播放</span>`
+          : `<span class="tag">无回放</span>`;
+        cards += `<article class="item-card replay-card ${player.playable ? "playable" : "disabled"}"
+            onclick="playReplayBracket(${stageIndex},${playerIndex})">
+          <div class="icon-box"><span class="icon-fallback">${player.playable ? "▶" : "—"}</span></div>
+          <div class="item-copy">
+            <div class="item-name">${escapeHtml(player.name)} ${tag}</div>
+            <div class="item-meta">${escapeHtml(stage.round)}</div>
+          </div>
+        </article>`;
+      });
+    });
+    content.innerHTML = `${back}<div class="card-grid replay-grid">${cards}</div>`;
+  }
+
+  function openReplayBracket(row) {
+    if (!row || !row.bracketId) return;
+    replayUI.mode = "bracket";
+    replayUI.bracket = {
+      id: row.bracketId,
+      label: row.bracketLabel || "武林八强",
+      isChampion: !!row.isChampion,
+      loading: true,
+      error: "",
+      groupName: "",
+      stages: []
+    };
+    renderReplayBracket();
+    loadReplayBracket();
+  }
+
+  function retryReplayBracket() {
+    if (!replayUI.bracket) return;
+    replayUI.bracket.loading = true;
+    replayUI.bracket.error = "";
+    renderReplayBracket();
+    loadReplayBracket();
+  }
+
+  async function loadReplayBracket() {
+    const bracket = replayUI.bracket;
+    if (!bracket) return;
+    const id = bracket.id;
+    const roundNames = ["8强", "4强", "半决赛", "决赛"];
+    try {
+      const data = parseResponse(await fetchText(
+        `/cgi-bin/petpk?cmd=topsixteen&id=${encodeURIComponent(id)}`
+      ));
+      if (replayUI.mode !== "bracket" || !replayUI.bracket || replayUI.bracket.id !== id) return;
+      const result = scalar(data.result);
+      if (result !== "0") {
+        throw new Error(scalar(data.msg) || `接口返回 ${result || "未知错误"}`);
+      }
+      const rawStages = Array.isArray(data.info) ? data.info : [];
+      bracket.stages = rawStages.map((players, stageIndex) => ({
+        round: roundNames[stageIndex] || `第 ${stageIndex + 1} 轮`,
+        players: (Array.isArray(players) ? players : []).map(entry => {
+          const rep = String(entry.rep || "").trim();
+          const name = decodeEntities(entry.name).trim() || `QQ ${entry.uin || "?"}`;
+          return { name, rep, playable: isValidReplayId(rep) };
+        })
+      }));
+      bracket.groupName = decodeEntities(data.groundname || bracket.label || "").trim();
+      bracket.loading = false;
+      bracket.error = "";
+    } catch (error) {
+      if (replayUI.mode !== "bracket" || !replayUI.bracket || replayUI.bracket.id !== id) return;
+      bracket.loading = false;
+      bracket.error = (error && error.message ? error.message : String(error))
+        + (bracket.isChampion ? "（总冠军赛况可能暂未开放，可查看各赛区）" : "");
+    }
+    renderReplayBracket();
+  }
+
+  function closeReplayBracket() {
+    replayUI.mode = "list";
+    replayUI.bracket = null;
+    renderReplayPanel();
+  }
+
+  async function playReplayById(replayId, kind, ta) {
+    if (replayBusy) return;
+    const id = String(replayId == null ? "" : replayId).trim();
+    if (!isValidReplayId(id)) {
+      showToast("回放编号无效");
+      return;
+    }
+    replayBusy = true;
+    showToast("正在读取回放…");
+    try {
+      const response = parseResponse(await invokeNativeAsync(
+        "playReplayAsync",
+        [id, kind || "", ta || ""]
+      ));
+      if (scalar(response && response.result) !== "0") {
+        throw new Error((response && response.msg) || "回放读取失败");
+      }
+    } catch (error) {
+      showToast(error && error.message ? error.message : "回放读取失败");
+    } finally {
+      replayBusy = false;
+    }
+  }
+
+  function playReplayEntry(index) {
+    const row = state.rows[index];
+    if (!row) return;
+    if (row.action === "bracket") {
+      if (row.bracketId) openReplayBracket(row);
+      return;
+    }
+    if (!row.playable) {
+      showToast("该记录暂时没有可播放的回放");
+      return;
+    }
+    playReplayById(row.replayId, row.kind, row.ta);
+  }
+
+  function playReplayBracket(stageIndex, playerIndex) {
+    const bracket = replayUI.bracket;
+    const stage = bracket && bracket.stages ? bracket.stages[stageIndex] : null;
+    const player = stage && stage.players ? stage.players[playerIndex] : null;
+    if (!player) return;
+    if (!player.playable) {
+      showToast("该选手暂无回放");
+      return;
+    }
+    playReplayById(player.rep, "toprep", "");
   }
 
   function featureMessage(data, fallback = "正在读取数据") {
@@ -5872,7 +6557,11 @@
   searchInput.addEventListener("input", event => {
     state.query = event.target.value || "";
     state.page = 0;
-    renderList();
+    if (state.panel === "replay") {
+      renderReplayPanel();
+    } else {
+      renderList();
+    }
   });
 
   document.addEventListener("keydown", event => {

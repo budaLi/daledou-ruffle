@@ -62,7 +62,7 @@ serde_json = "1.0.145"
 url = "2.5.2"
 webbrowser = "1.2.4"
 
-tokio = { version = "1.52.3", features = ["rt-multi-thread", "macros"]}
+tokio = { version = "1.52.3", features = ["rt-multi-thread", "macros", "time"]}
 
 [features]
 jpegxr = ["ruffle_core/jpegxr"]

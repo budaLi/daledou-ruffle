@@ -9,6 +9,104 @@ use serde_json::Value as JsonValue;
 use crate::custom_event::RuffleEvent;
 use crate::{EventSender, PlayerId};
 
+struct PendingReplay {
+    token: u64,
+    record: JsonValue,
+    replay_id: String,
+}
+
+struct ReplayState {
+    /// True while the root movie is loaded with the `a=replay` flashvar.
+    mode: bool,
+    /// True once the current replay-mode movie reported `FightReady`.
+    ready: bool,
+    token: u64,
+    pending: Option<PendingReplay>,
+}
+
+static REPLAY_STATE: Mutex<ReplayState> = Mutex::new(ReplayState {
+    mode: false,
+    ready: false,
+    token: 0,
+    pending: None,
+});
+
+/// Outcome of asking the host to play a replay.
+pub(crate) struct ReplayDispatch {
+    pub token: u64,
+    pub record: JsonValue,
+    pub replay_id: String,
+    /// The root movie has to be (re)loaded in replay mode before `goToFight`.
+    pub reload: bool,
+    /// The replay-mode movie is already ready, call `goToFight` right away.
+    pub send_now: bool,
+}
+
+pub(crate) fn request_replay(record: JsonValue, replay_id: String) -> ReplayDispatch {
+    let mut state = REPLAY_STATE.lock().unwrap_or_else(|error| error.into_inner());
+    state.token += 1;
+    let token = state.token;
+    let reload = !state.mode;
+    let send_now = state.mode && state.ready;
+    if reload {
+        state.mode = true;
+        state.ready = false;
+    }
+    if send_now {
+        state.pending = None;
+    } else {
+        state.pending = Some(PendingReplay {
+            token,
+            record: record.clone(),
+            replay_id: replay_id.clone(),
+        });
+    }
+    ReplayDispatch {
+        token,
+        record,
+        replay_id,
+        reload,
+        send_now,
+    }
+}
+
+/// Called when the SWF reports `FightReady`; returns any pending replay that
+/// should be dispatched to the freshly ready movie.
+pub(crate) fn replay_movie_ready() -> Option<(JsonValue, String)> {
+    let mut state = REPLAY_STATE.lock().unwrap_or_else(|error| error.into_inner());
+    if !state.mode {
+        return None;
+    }
+    state.ready = true;
+    state
+        .pending
+        .take()
+        .map(|pending| (pending.record, pending.replay_id))
+}
+
+/// Safety net: take the pending replay matching `token` if `FightReady` never came.
+pub(crate) fn take_pending_replay(token: u64) -> Option<(JsonValue, String)> {
+    let mut state = REPLAY_STATE.lock().unwrap_or_else(|error| error.into_inner());
+    match state.pending.take() {
+        Some(pending) if pending.token == token => Some((pending.record, pending.replay_id)),
+        other => {
+            state.pending = other;
+            None
+        }
+    }
+}
+
+/// Leave replay mode; returns true when the movie should be reloaded in normal mode.
+pub(crate) fn exit_replay() -> bool {
+    let mut state = REPLAY_STATE.lock().unwrap_or_else(|error| error.into_inner());
+    let was_replaying = state.mode;
+    state.mode = false;
+    state.ready = false;
+    state.pending = None;
+    state.token += 1;
+    was_replaying
+}
+
 /// Last known account currency, kept so it can be re-sent every time the SWF
 /// reports `FightReady` (the SWF re-creates its waiting UI with an authored
 /// placeholder value such as `01213456789`, and nothing else ever updates it).
@@ -218,6 +316,12 @@ impl ExternalInterfaceProvider for DldExternalInterface {
                 // last known values synchronously, then refresh them.
                 self.dispatch_cached_currency();
                 self.refresh_account_currency();
+                if let Some((record, replay_id)) = replay_movie_ready() {
+                    self.sender.send(RuffleEvent::HostCallback {
+                        name: "goToFight".to_string(),
+                        args: vec![json_to_external(record), Value::String(replay_id)],
+                    });
+                }
                 Value::Null
             }
             "isqzone" => Value::Number(31.0),

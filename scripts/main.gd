@@ -204,6 +204,8 @@ const TAB_REPORT := 2
 const TAB_PLAYER := 3
 const TAB_LOGS := 4
 const NAV_TITLES := ["首页", "任务", "日报", "查人", "日志"]
+const ACTIVITY_TARGETS := [80, 100, 115]
+const APP_PREFS_PATH := "user://app_prefs.json"
 
 var store := AccountStoreScript.new()
 var native_bridge := NativeTaskBridgeScript.new()
@@ -229,6 +231,7 @@ var status_label: Label
 var log_view: RichTextLabel
 var log_scroll: ScrollContainer
 var game_button: Button
+var replay_button: Button
 var run_button: Button
 var save_button: Button
 var cookie_login_button: Button
@@ -322,9 +325,11 @@ var activity_score_qq := ""
 var material_task_box: VBoxContainer
 var material_task_toggle: Button
 var material_task_detail_open := false
+var activity_target := 100
 
 
 func _ready() -> void:
+	_load_app_prefs()
 	_load_task_catalog()
 	_build_ui()
 	_refresh_accounts()
@@ -1059,9 +1064,12 @@ func _add_activity_score_row(entries: Array) -> void:
 	if score.is_empty():
 		return
 	var label := Label.new()
-	label.text = "今日活跃度 %s 分（目标 80）" % score
+	var target_text := "（目标 %d）" % activity_target
+	if activity_target == 115:
+		target_text = "（目标 115，含斗豆兑换）"
+	label.text = "今日活跃度 %s 分%s" % [score, target_text]
 	label.add_theme_font_size_override("font_size", 14)
-	label.add_theme_color_override("font_color", COLOR_SUCCESS if int(score) >= 80 else COLOR_TEXT)
+	label.add_theme_color_override("font_color", COLOR_SUCCESS if int(score) >= activity_target else COLOR_TEXT)
 	material_task_box.add_child(label)
 
 
@@ -1549,6 +1557,19 @@ func _build_home(body: VBoxContainer) -> void:
 	cta_hint.add_theme_font_size_override("font_size", 12)
 	cta_hint.add_theme_color_override("font_color", COLOR_MUTED)
 	body.add_child(cta_hint)
+
+	replay_button = _make_button("战 斗 回 放", 54, 19)
+	_apply_outline_button(replay_button)
+	replay_button.pressed.connect(_on_open_replay)
+	body.add_child(replay_button)
+
+	var replay_hint := Label.new()
+	replay_hint.text = "进入游戏后打开「功能 → 战斗回放」，自动缓存记录，点击即可播放"
+	replay_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	replay_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	replay_hint.add_theme_font_size_override("font_size", 12)
+	replay_hint.add_theme_color_override("font_color", COLOR_MUTED)
+	body.add_child(replay_hint)
 
 	_build_material_card(body)
 
@@ -2237,7 +2258,8 @@ func _on_scene_save() -> void:
 ## refresh＝帮派巡礼（深渊之潮内，每天 6:00/18:00 刷新）；longhuang＝龙凰之境按月循环
 const TIME_TASK_ENTRIES := [
 	{"label": "帮派巡礼", "task_id": "shen_yuan_zhi_chao", "kind": "refresh"},
-	{"label": "群侠报名", "task_id": "qun_xia", "kind": "hourly", "from": 13, "to": 22},
+	{"label": "群侠报名", "task_id": "qun_xia", "kind": "hourly", "from": 21, "to": 22},
+	{"label": "飞升报名", "task_id": "fei_sheng", "kind": "hourly", "from": 21, "to": 22},
 	{"label": "抢地盘", "task_id": "qiang_di_pan", "kind": "hourly", "from": 6, "to": 23},
 	{"label": "职业挑战", "task_id": "zhi_ye_tiao_zhan", "kind": "hourly", "from": 12, "to": 23},
 	{"label": "龙凰之境", "task_id": "long_huang_zhi_jing", "kind": "longhuang"},
@@ -3446,7 +3468,7 @@ func _build_bottom_nav() -> Control:
 		button.text = NAV_TITLES[index]
 		button.focus_mode = Control.FOCUS_NONE
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.add_theme_font_size_override("font_size", 19)
+		button.add_theme_font_size_override("font_size", 16)
 		button.pressed.connect(_on_nav_pressed.bind(index))
 		row.add_child(button)
 		nav_buttons.append(button)
@@ -5020,3 +5042,18 @@ func _on_open_native_ruffle() -> void:
 
 func _normalize_log_text(text: String) -> String:
 	return text.replace("：", ": ").replace("，", ", ").replace("；", "; ").replace("（", "(").replace("）", ")")
+
+
+func _load_app_prefs() -> void:
+	if not FileAccess.file_exists(APP_PREFS_PATH):
+		return
+	var reader := FileAccess.open(APP_PREFS_PATH, FileAccess.READ)
+	if reader == null:
+		return
+	var parsed: Variant = JSON.parse_string(reader.get_as_text())
+	reader.close()
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return
+	var target := int(parsed.get("activity_target", 100))
+	if ACTIVITY_TARGETS.has(target):
+		activity_target = target

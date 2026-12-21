@@ -84,6 +84,16 @@ struct ActivePlayer {
     player: Arc<Mutex<Player>>,
 }
 
+/// A root-movie reload waiting for the old Player's last `Arc` owner (usually
+/// in-flight loader futures) to go away before the old renderer/EGL surface is
+/// dropped and a brand-new Player is built on the same window.
+struct PendingReplace {
+    replay: bool,
+    started: Instant,
+    last_log: Instant,
+    stopped: bool,
+}
+
 #[derive(Clone)]
 pub struct EventSender {
     sender: Sender<RuffleEvent>,
@@ -138,6 +148,8 @@ async fn run(app: AndroidApp) {
     let (sender, receiver) = mpsc::channel::<RuffleEvent>();
     let mut native_window: Option<ndk::native_window::NativeWindow> = None;
     let mut playerbox: Option<ActivePlayer> = None;
+    let mut pending_replace: Option<PendingReplace> = None;
+    let mut pending_fallback_token: Option<u64> = None;
     let sender = EventSender {
         sender,
         waker: app.create_waker(),
@@ -248,12 +260,6 @@ async fn run(app: AndroidApp) {
                             let window = native_window
                                 .as_ref()
                                 .expect("native_window should be Some after InitWindow");
-                            let viewport_scale_factor = 1.0;
-                            let dimensions = ViewportDimensions {
-                                width: window.width() as u32,
-                                height: window.height() as u32,
-                                scale_factor: viewport_scale_factor,
-                            };
                             log::info!(
                                 "Init window: {} x {} (is existing: {})",
                                 window.width(),
@@ -286,133 +292,34 @@ async fn run(app: AndroidApp) {
                                 player_lock.set_is_playing(true);
                                 needs_redraw = true;
                             } else {
-                                let renderer = unsafe {
-                                    // TODO: make this take an Arc<Window> instead?
-                                    WgpuRenderBackend::for_window_unsafe(
-                                        wgpu::SurfaceTargetUnsafe::RawHandle {
-                                            raw_display_handle: Some(RawDisplayHandle::Android(
-                                                AndroidDisplayHandle::new(),
-                                            )),
-                                            raw_window_handle: window
-                                                .window_handle()
-                                                .unwrap()
-                                                .into(),
-                                        },
-                                        (dimensions.width, dimensions.height),
-                                        wgpu::Backends::GL,
-                                        wgpu::PowerPreference::HighPerformance,
-                                        None,
-                                    )
-                                    .unwrap()
-                                };
-                                let (swf_url, swf_bytes) = with_activity(&app, |env, activity| {
-                                    (
-                                        JavaInterface::get_swf_uri(env, activity),
-                                        JavaInterface::get_swf_bytes(env, activity),
-                                    )
-                                })
-                                .unwrap();
-                                let movie_url = Url::parse(&swf_url).unwrap_or_else(|error| {
-                                    log::error!("Invalid SWF URL: {error}");
-                                    Url::parse(
-                                        "https://fightimg.pet.qq.com/swf/gres/main/PetFunFight-v10.27.swf",
-                                    )
-                                    .unwrap()
-                                });
-                                let player_id = PlayerId::new();
-
-                                let future_spawner = AndroidExecutor {
-                                    event_loop: sender.clone(),
-                                    player_id,
-                                };
-
-                                let navigator = ExternalNavigatorBackend::new(
-                                    movie_url.clone(),
-                                    None,
-                                    None,
-                                    future_spawner,
-                                    None,
-                                    true,
-                                    Default::default(),
-                                    ruffle_core::backend::navigator::SocketMode::Allow,
-                                    Rc::new(PlayingContent::DirectFile(ContentDescriptor::new_remote(movie_url.clone()))),
-                                    AndroidNavigatorInterface,
-                                );
-
-                                playerbox = Some(ActivePlayer {
-                                    id: player_id,
-                                    player: PlayerBuilder::new()
-                                            .with_renderer(renderer)
-                                            .with_audio(AAudioAudioBackend::new().unwrap())
-                                            .with_storage(Box::new(DiskStorageBackend::new(android_storage_dir.clone())))
-                                            .with_navigator(navigator)
-                                            .with_log(FileLogBackend::new(trace_output.as_deref()))
-                                            .with_default_font(true)
-                                            .with_external_interface(Box::new(
-                                                DldExternalInterface::new(
-                                                    dld_cookie.clone(),
-                                                    sender.clone(),
-                                                    player_id,
-                                                )
-                                            ))
-                                            .with_frame_rate(Some(30.0))
-                                            .with_video(
-                                                ruffle_video_software::backend::SoftwareVideoBackend::new(),
-                                            )
-                                        .build(),
+                                log_rss("before initial player");
+                                match create_player(
+                                    &app,
+                                    &sender,
+                                    window,
+                                    false,
+                                    &trace_output,
+                                    &android_storage_dir,
+                                    &dld_cookie,
+                                ) {
+                                    Some(created) => {
+                                        playerbox = Some(created);
+                                        last_frame_time = Instant::now();
+                                        next_frame_time = Some(Instant::now());
+                                        log_rss("after initial player");
+                                        log::info!("MOVIE STARTED");
                                     }
-                                );
-
-                                let player = &playerbox.as_ref().unwrap().player;
-                                let compat_font = with_activity(&app, |env, activity| {
-                                    (
-                                        JavaInterface::get_compat_font_bytes(env, activity),
-                                        JavaInterface::get_compat_serif_font_bytes(env, activity),
-                                        JavaInterface::get_compat_alibaba_regular_bytes(
-                                            env, activity,
-                                        ),
-                                        JavaInterface::get_compat_alibaba_bold_bytes(
-                                            env, activity,
-                                        ),
-                                    )
-                                })
-                                .unwrap();
-                                let mut player_lock = player.lock().unwrap();
-                                register_cjk_font_fallbacks(&mut player_lock, compat_font);
-                                if let Some(bytes) = swf_bytes {
-                                    let movie = SwfMovieData::from_data(
-                                        &bytes,
-                                        movie_url.to_string(),
-                                        None,
-                                        None,
-                                    )
-                                    .unwrap();
-                                    player_lock.mutate_with_update_context(|context| {
-                                        context.set_root_movie(movie);
-                                    });
-                                } else {
-                                    player_lock.fetch_root_movie(
-                                        movie_url.to_string(),
-                                        vec![("wherefrom".to_string(), "31".to_string())],
-                                        Box::new(|_| {}),
-                                    )
+                                    None => {
+                                        log::error!("Failed to create initial player");
+                                    }
                                 }
-                                player_lock.set_is_playing(true); // Desktop player will auto-play.
-
-                                player_lock.set_letterbox(ruffle_core::config::Letterbox::On);
-
-                                player_lock.set_viewport_dimensions(dimensions);
-
-                                last_frame_time = Instant::now();
-                                next_frame_time = Some(Instant::now());
-
-                                log::info!("MOVIE STARTED");
                             }
                         }
                         MainEvent::TerminateWindow { .. }  => {
-                            let player = &playerbox.as_ref().unwrap().player;
-                            let mut player_lock = player.lock().unwrap();
-                            player_lock.set_is_playing(false);
+                            if let Some(player) = playerbox.as_ref() {
+                                let mut player_lock = player.player.lock().unwrap();
+                                player_lock.set_is_playing(false);
+                            }
                         }
                         MainEvent::InputAvailable => {
                             if let Ok(mut inputs) = app.input_events_iter() {
@@ -630,6 +537,133 @@ async fn run(app: AndroidApp) {
                     })
                     .unwrap();
                 }
+            }
+            Ok(RuffleEvent::PlayReplay {
+                record_json,
+                replay_id,
+            }) => {
+                let record = match serde_json::from_str::<serde_json::Value>(&record_json) {
+                    Ok(value) => value,
+                    Err(error) => {
+                        log::warn!("PlayReplay JSON failed: {}", error);
+                        serde_json::Value::Null
+                    }
+                };
+                if playerbox.is_some() {
+                    let dispatch = dld_bridge::request_replay(record, replay_id);
+                    log::info!(
+                        "PlayReplay token={} reload={} send_now={}",
+                        dispatch.token,
+                        dispatch.reload,
+                        dispatch.send_now
+                    );
+                    if dispatch.reload {
+                        pending_replace = Some(PendingReplace {
+                            replay: true,
+                            started: Instant::now(),
+                            last_log: Instant::now(),
+                            stopped: false,
+                        });
+                        pending_fallback_token = Some(dispatch.token);
+                    } else if dispatch.send_now {
+                        if let Some(player) = playerbox.as_ref() {
+                            if let Ok(mut player_lock) = player.player.lock() {
+                                player_lock.call_internal_interface(
+                                    "goToFight",
+                                    vec![
+                                        dld_bridge::json_to_external(dispatch.record),
+                                        ruffle_core::external::Value::String(dispatch.replay_id),
+                                    ],
+                                );
+                            }
+                        }
+                    }
+                    needs_redraw = true;
+                    if !dispatch.send_now && dispatch.reload {
+                        // Fallback is spawned once the rebuilt player exists (see
+                        // pending_replace handling below).
+                    } else if !dispatch.send_now {
+                        if let Some(target_player_id) = playerbox.as_ref().map(|player| player.id) {
+                            spawn_replay_fallback(&sender, target_player_id, dispatch.token);
+                        }
+                    }
+                } else {
+                    dld_bridge::exit_replay();
+                    log::warn!("PlayReplay ignored: player is not ready");
+                }
+            }
+            Ok(RuffleEvent::ExitReplay) => {
+                if dld_bridge::exit_replay() && playerbox.is_some() {
+                    if let Some(pending) = pending_replace.as_mut() {
+                        pending.replay = false;
+                    } else {
+                        pending_replace = Some(PendingReplace {
+                            replay: false,
+                            started: Instant::now(),
+                            last_log: Instant::now(),
+                            stopped: false,
+                        });
+                    }
+                }
+            }
+        }
+
+        if let Some(pending) = pending_replace.as_mut() {
+            let rebuild = match playerbox.as_ref() {
+                Some(player) => {
+                    if !pending.stopped {
+                        pending.stopped = true;
+                        if let Ok(mut player_lock) = player.player.lock() {
+                            player_lock.set_is_playing(false);
+                            player_lock.audio_mut().pause();
+                        }
+                    }
+                    let strong = Arc::strong_count(&player.player);
+                    if strong <= 1 {
+                        true
+                    } else {
+                        if pending.last_log.elapsed() >= Duration::from_millis(500) {
+                            pending.last_log = Instant::now();
+                            log::info!(
+                                "PendingReplace replay={} waiting strong_count={} elapsed={}ms",
+                                pending.replay,
+                                strong,
+                                pending.started.elapsed().as_millis()
+                            );
+                        }
+                        false
+                    }
+                }
+                None => false,
+            };
+            if rebuild {
+                let replay = pending.replay;
+                pending_replace = None;
+                log::info!("PendingReplace starting rebuild replay={}", replay);
+                if replace_player(
+                    &app,
+                    &sender,
+                    &mut playerbox,
+                    native_window.as_ref(),
+                    replay,
+                    &trace_output,
+                    &android_storage_dir,
+                    &dld_cookie,
+                ) {
+                    needs_redraw = true;
+                }
+                if replay {
+                    if let (Some(token), Some(player)) =
+                        (pending_fallback_token.take(), playerbox.as_ref())
+                    {
+                        spawn_replay_fallback(&sender, player.id, token);
+                    }
+                } else {
+                    pending_fallback_token = None;
+                }
+            } else if playerbox.is_some() {
+                next_frame_time = Some(Instant::now() + Duration::from_millis(2));
+                continue;
             }
         }
 
@@ -908,6 +942,282 @@ pub unsafe extern "C" fn Java_rs_ruffle_PlayerActivity_clearContextMenu<'local>(
         .resolve::<ThrowRuntimeExAndDefault>()
 }
 
+/// Strip any existing `a` query parameter and, in replay mode, add `a=replay`.
+/// The root SWF reads this flashvar to start in replay mode.
+fn apply_replay_param(mut movie_url: Url, replay: bool) -> Url {
+    let pairs: Vec<(String, String)> = movie_url
+        .query_pairs()
+        .filter(|(key, _)| key != "a")
+        .map(|(key, value)| (key.into_owned(), value.into_owned()))
+        .collect();
+    movie_url.set_query(None);
+    if !pairs.is_empty() {
+        movie_url.query_pairs_mut().extend_pairs(pairs);
+    }
+    if replay {
+        movie_url.query_pairs_mut().append_pair("a", "replay");
+    }
+    movie_url
+}
+
+fn log_rss(tag: &str) {
+    if let Ok(status) = std::fs::read_to_string("/proc/self/status") {
+        let mut rss = String::new();
+        let mut hwm = String::new();
+        for line in status.lines() {
+            if line.starts_with("VmRSS:") {
+                rss = line.trim().to_string();
+            } else if line.starts_with("VmHWM:") {
+                hwm = line.trim().to_string();
+            }
+        }
+        log::info!("[RSS] {} {} {}", tag, rss, hwm);
+    }
+}
+
+/// Build a brand-new Ruffle `Player` (fresh AVM2 arena, movie library, renderer
+/// and GL resources) on the given native window.
+fn create_player(
+    app: &AndroidApp,
+    sender: &EventSender,
+    window: &ndk::native_window::NativeWindow,
+    replay: bool,
+    trace_output: &Option<std::path::PathBuf>,
+    android_storage_dir: &std::path::Path,
+    dld_cookie: &str,
+) -> Option<ActivePlayer> {
+    let (swf_url, swf_bytes) = match with_activity(app, |env, activity| {
+        (
+            JavaInterface::get_swf_uri(env, activity),
+            JavaInterface::get_swf_bytes(env, activity),
+        )
+    }) {
+        Ok(value) => value,
+        Err(error) => {
+            log::error!("SWF lookup failed: {}", error);
+            return None;
+        }
+    };
+    let movie_url = Url::parse(&swf_url).unwrap_or_else(|error| {
+        log::error!("Invalid SWF URL: {error}");
+        Url::parse("https://fightimg.pet.qq.com/swf/gres/main/PetFunFight-v10.27.swf").unwrap()
+    });
+    let movie_url = apply_replay_param(movie_url, replay);
+    let dimensions = ViewportDimensions {
+        width: window.width() as u32,
+        height: window.height() as u32,
+        scale_factor: 1.0,
+    };
+
+    let renderer = unsafe {
+        WgpuRenderBackend::for_window_unsafe(
+            wgpu::SurfaceTargetUnsafe::RawHandle {
+                raw_display_handle: Some(RawDisplayHandle::Android(AndroidDisplayHandle::new())),
+                raw_window_handle: window.window_handle().ok()?.into(),
+            },
+            (dimensions.width, dimensions.height),
+            wgpu::Backends::GL,
+            wgpu::PowerPreference::HighPerformance,
+            None,
+        )
+    };
+    let renderer = match renderer {
+        Ok(renderer) => renderer,
+        Err(error) => {
+            log::error!("Failed to create wgpu renderer: {}", error);
+            return None;
+        }
+    };
+
+    let player_id = PlayerId::new();
+    let future_spawner = AndroidExecutor {
+        event_loop: sender.clone(),
+        player_id,
+    };
+    let navigator = ExternalNavigatorBackend::new(
+        movie_url.clone(),
+        None,
+        None,
+        future_spawner,
+        None,
+        true,
+        Default::default(),
+        ruffle_core::backend::navigator::SocketMode::Allow,
+        Rc::new(PlayingContent::DirectFile(ContentDescriptor::new_remote(
+            movie_url.clone(),
+        ))),
+        AndroidNavigatorInterface,
+    );
+    let active = ActivePlayer {
+        id: player_id,
+        player: PlayerBuilder::new()
+            .with_renderer(renderer)
+            .with_audio(AAudioAudioBackend::new().unwrap())
+            .with_storage(Box::new(DiskStorageBackend::new(
+                android_storage_dir.to_path_buf(),
+            )))
+            .with_navigator(navigator)
+            .with_log(FileLogBackend::new(trace_output.as_deref()))
+            .with_default_font(true)
+            .with_external_interface(Box::new(DldExternalInterface::new(
+                dld_cookie.to_string(),
+                sender.clone(),
+                player_id,
+            )))
+            .with_frame_rate(Some(30.0))
+            .with_video(ruffle_video_software::backend::SoftwareVideoBackend::new())
+            .build(),
+    };
+
+    let compat_font = match with_activity(app, |env, activity| {
+        (
+            JavaInterface::get_compat_font_bytes(env, activity),
+            JavaInterface::get_compat_serif_font_bytes(env, activity),
+            JavaInterface::get_compat_alibaba_regular_bytes(env, activity),
+            JavaInterface::get_compat_alibaba_bold_bytes(env, activity),
+        )
+    }) {
+        Ok(value) => value,
+        Err(error) => {
+            log::error!("Compatibility font lookup failed: {}", error);
+            return None;
+        }
+    };
+    let mut player_lock = active.player.lock().unwrap();
+    register_cjk_font_fallbacks(&mut player_lock, compat_font);
+    log::info!("Root movie replay={} url={}", replay, movie_url);
+    if let Some(bytes) = swf_bytes {
+        match SwfMovieData::from_data(&bytes, movie_url.to_string(), None, None) {
+            Ok(movie) => {
+                player_lock.mutate_with_update_context(|context| {
+                    context.set_root_movie(movie);
+                });
+            }
+            Err(error) => {
+                log::error!("Root SWF parse failed: {}", error);
+                return None;
+            }
+        }
+    } else {
+        let mut params = vec![("wherefrom".to_string(), "31".to_string())];
+        if replay {
+            params.push(("a".to_string(), "replay".to_string()));
+        }
+        player_lock.fetch_root_movie(movie_url.to_string(), params, Box::new(|_| {}));
+    }
+    player_lock.set_is_playing(true); // Desktop player will auto-play.
+    player_lock.set_letterbox(ruffle_core::config::Letterbox::On);
+    player_lock.set_viewport_dimensions(dimensions);
+    drop(player_lock);
+    Some(active)
+}
+
+/// Safety net in case the replay-mode movie never reports `FightReady`.
+fn spawn_replay_fallback(sender: &EventSender, target_player_id: PlayerId, token: u64) {
+    let sender = sender.clone();
+    tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_secs(12)).await;
+        if let Some((record, replay_id)) = dld_bridge::take_pending_replay(token) {
+            log::warn!("PlayReplay fallback dispatch token={}", token);
+            sender.send(RuffleEvent::ExternalCallback {
+                player_id: target_player_id,
+                name: "goToFight".to_string(),
+                args: vec![
+                    dld_bridge::json_to_external(record),
+                    ruffle_core::external::Value::String(replay_id),
+                ],
+            });
+        }
+    });
+}
+
+/// Destroy the current `Player` and build a fresh one on the same window.
+///
+/// Ruffle's `replace_root_movie` does not clean up the previous stage/AVM2
+/// state (see the FIXME in `context.rs`), which leaks hundreds of MB per
+/// replay enter/exit. Recreating the whole player releases all old resources.
+fn replace_player(
+    app: &AndroidApp,
+    sender: &EventSender,
+    playerbox: &mut Option<ActivePlayer>,
+    native_window: Option<&ndk::native_window::NativeWindow>,
+    replay: bool,
+    trace_output: &Option<std::path::PathBuf>,
+    android_storage_dir: &std::path::Path,
+    dld_cookie: &str,
+) -> bool {
+    let Some(window) = native_window else {
+        log::error!("Cannot rebuild player: no native window");
+        return false;
+    };
+    log_rss("before dropping old player");
+    if let Some(old) = playerbox.take() {
+        let strong = Arc::strong_count(&old.player);
+        log::info!("Dropping player id={} strong_count={}", old.id.0, strong);
+        drop(old);
+    }
+    log_rss("after dropping old player");
+    match create_player(
+        app,
+        sender,
+        window,
+        replay,
+        trace_output,
+        android_storage_dir,
+        dld_cookie,
+    ) {
+        Some(player) => {
+            log::info!("Rebuilt player id={} replay={}", player.id.0, replay);
+            log_rss("after rebuilt player");
+            *playerbox = Some(player);
+            true
+        }
+        None => {
+            log::error!("Failed to rebuild player replay={}", replay);
+            false
+        }
+    }
+}
+
+#[no_mangle]
+#[allow(clippy::missing_safety_doc)]
+pub unsafe extern "C" fn Java_rs_ruffle_PlayerActivity_nativePlayReplay<'local>(
+    mut unowned_env: EnvUnowned<'local>,
+    this: JObject<'local>,
+    record_json: JString<'local>,
+    replay_id: JString<'local>,
+) {
+    unowned_env
+        .with_env(|env| -> jni::errors::Result<()> {
+            let record_json = record_json.try_to_string(env)?;
+            let replay_id = replay_id.try_to_string(env)?;
+            let event_loop: MutexGuard<Sender<RuffleEvent>> =
+                unsafe { env.get_rust_field(&this, jni_str!("eventLoopHandle")) }?;
+            let _ = event_loop.send(RuffleEvent::PlayReplay {
+                record_json,
+                replay_id,
+            });
+            Ok(())
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+#[no_mangle]
+#[allow(clippy::missing_safety_doc)]
+pub unsafe extern "C" fn Java_rs_ruffle_PlayerActivity_nativeExitReplay<'local>(
+    mut unowned_env: EnvUnowned<'local>,
+    this: JObject<'local>,
+) {
+    unowned_env
+        .with_env(|env| -> jni::errors::Result<()> {
+            let event_loop: MutexGuard<Sender<RuffleEvent>> =
+                unsafe { env.get_rust_field(&this, jni_str!("eventLoopHandle")) }?;
+            let _ = event_loop.send(RuffleEvent::ExitReplay);
+            Ok(())
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+}
+
 #[no_mangle]
 #[allow(clippy::missing_safety_doc)]
 pub unsafe extern "C" fn Java_rs_ruffle_PlayerActivity_nativeCallFlash<'local>(
@@ -920,8 +1230,12 @@ pub unsafe extern "C" fn Java_rs_ruffle_PlayerActivity_nativeCallFlash<'local>(
         .with_env(|env| -> jni::errors::Result<()> {
             let name = name.try_to_string(env)?;
             let json = json.try_to_string(env)?;
-            let value = match serde_json::from_str::<serde_json::Value>(&json) {
-                Ok(value) => dld_bridge::json_to_external(value),
+            let args = match serde_json::from_str::<serde_json::Value>(&json) {
+                Ok(serde_json::Value::Array(values)) => values
+                    .into_iter()
+                    .map(dld_bridge::json_to_external)
+                    .collect::<Vec<_>>(),
+                Ok(value) => vec![dld_bridge::json_to_external(value)],
                 Err(error) => {
                     log::warn!("Host callback JSON failed for {}: {}", name, error);
                     return Ok(());
@@ -929,10 +1243,7 @@ pub unsafe extern "C" fn Java_rs_ruffle_PlayerActivity_nativeCallFlash<'local>(
             };
             let event_loop: MutexGuard<Sender<RuffleEvent>> =
                 unsafe { env.get_rust_field(&this, jni_str!("eventLoopHandle")) }?;
-            let _ = event_loop.send(RuffleEvent::HostCallback {
-                name,
-                args: vec![value],
-            });
+            let _ = event_loop.send(RuffleEvent::HostCallback { name, args });
             Ok(())
         })
         .resolve::<ThrowRuntimeExAndDefault>()
@@ -960,7 +1271,7 @@ fn native_init(env: &mut Env, class: &JClass, crash_callback: &JObject) -> jni::
             .with_tag("ruffle")
             .with_filter(
                 android_logger::FilterBuilder::new()
-                    .parse("warn,ruffle=info")
+                    .parse("warn,ruffle=info,swf=info")
                     .build(),
             ),
     );
