@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="qq.css">
+</head>
+<body>
+<div class="qq">
+  <div class="rail">
+    <div class="m b"></div><div class="m"></div><div class="m"></div>
+    <div class="m"></div><div class="m"></div><div class="m"></div>
+  </div>
+  <div class="chat">
+    <div class="tsep">下午 4:08</div>
+
+    <div class="msg self">
+      <div class="av">👤</div>
+      <div class="body">
+        <div class="who"><span class="tag-owner">群主</span> 不搭</div>
+        <div class="bubble">@q宠机器人 登录</div>
+      </div>
+    </div>
+
+    <div class="msg bot">
+      <div class="av">🤖</div>
+      <div class="body">
+        <div class="who">q宠机器人 <span class="badge">✓</span></div>
+        <div class="bubble">@不搭 ⏳ 正在生成登录二维码，请稍候（约 10-30 秒）…</div>
+      </div>
+    </div>
+
+    <div class="msg bot">
+      <div class="av">🤖</div>
+      <div class="body">
+        <div class="who">q宠机器人 <span class="badge">✓</span></div>
+        <div class="bubble"><div class="qrbox"><canvas id="qr" width="174" height="174"></canvas></div><div class="qrcap">@不搭 📱 用手机 QQ「扫一扫」扫这张二维码登录
+二维码 10 分钟内有效，过期或扫不上请重发「登录」
+扫码成功后会自动通知你；已绑定用户重新扫码即更换账号</div></div>
+      </div>
+    </div>
+
+    <div class="brandbar"><span class="dot"></span> QQ 官方机器人 · 安全可靠 · Cookie 只进不出</div>
+  </div>
+</div>
+<script src="qr.js"></script>
+<script>drawQR("qr", 20261224);</script>
+</body>
+</html>

@@ -46,6 +46,16 @@
 **QQ 机器人代玩 + 扫码登录（服务器侧）**
 配套服务在服务器上运行：QQ 群里发「#乐斗」「#代玩」或任意任务名（中文/拼音 ID）即可远程执行任务；发「登录」由服务端无头浏览器代开登录页、二维码截图发回 QQ，手机扫码即完成登录绑定，Cookie 只进不出。部署与运维见 [docs/DEPLOY.md](docs/DEPLOY.md)。
 
+机器人直连 **QQ 官方网关**，不经过任何第三方框架——官方机器人，安全可靠。群聊实际效果：
+
+| 一键代玩 | 扫码登录 |
+| :-: | :-: |
+| ![代玩演示](promo/qq-bot/chat-daiwan.png) | ![登录演示](promo/qq-bot/chat-login.png) |
+
+| 查活跃度 | 命令帮助 |
+| :-: | :-: |
+| ![活跃度演示](promo/qq-bot/chat-activity.png) | ![帮助演示](promo/qq-bot/chat-help.png) |
+
 **原生 Rust 任务引擎**
 全部任务编译为 arm64 `.so`，Android 端经 JNI 桥接调用同一份实现，避免 GDScript 手工移植造成的玩法逻辑偏差。内置 WebPKI 根证书，后台 Java 线程也能安全发起 HTTPS 请求。
 
