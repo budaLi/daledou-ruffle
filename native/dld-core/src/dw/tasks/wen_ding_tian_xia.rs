@@ -194,31 +194,32 @@ async fn 资源点争夺(d: &DaLeDou) {
         return;
     };
     if level_1_count > 0 {
-        let Some(level_1_data) = data
+        // 1 级打有人占领的（打不过拿 30 分）；找不到也不影响 3 级占领
+        if let Some(level_1_data) = data
             .level_1_territories
             .iter()
             .find(|t| t.owner_combat_points != "0.0")
-        else {
-            return;
-        };
-
-        for _ in 0..level_1_count {
-            // 成功占领则放弃
-            if 攻占(d, &level_1_data.canoncial_id, region_id).await {
-                放弃(d).await;
+        {
+            for _ in 0..level_1_count {
+                // 成功占领则放弃
+                if 攻占(d, &level_1_data.canoncial_id, region_id).await {
+                    放弃(d).await;
+                }
             }
         }
     }
 
-    let Some(level_3_data) = data.level_3_territories.last() else {
+    // 3 级攻占第一个无人占领的资源点（不再只看最后一个）
+    let Some(level_3_data) = data
+        .level_3_territories
+        .iter()
+        .find(|t| t.owner_combat_points == "0.0")
+    else {
         return;
     };
 
-    // 攻占3级最后一个空资源点
-    if level_3_data.owner_combat_points == "0.0" {
-        攻占(d, &level_3_data.canoncial_id, region_id).await;
-        积分兑换(d).await;
-    }
+    攻占(d, &level_3_data.canoncial_id, region_id).await;
+    积分兑换(d).await;
 }
 
 #[derive(Deserialize)]

@@ -5242,6 +5242,7 @@
     ${lockedSlots ? `<div class="section-title" style="margin-top:10px">扩展存储位</div>
       <div class="card-grid">${lockedSlots}</div>` : ""}
     <div class="button-row">
+      <button type="button" class="action-button" id="autoChuanGongBtn" onclick="autoChuanGong()">自动传功</button>
       <button type="button" class="action-button" onclick="mergeMeridian()">一键合并丹田内力</button>
       <button type="button" class="action-button secondary" onclick="reloadPanel()">刷新经脉</button>
     </div>`;
@@ -5447,6 +5448,554 @@
       );
     } catch (error) {
       showToast(error && error.message ? error.message : "解锁存储位失败");
+    }
+  }
+
+  // ===== 自动传功（app 直连游戏服，逻辑移植自 dld-core 经脉传功任务）=====
+  const CG_COST = 200;      // 每次传功消耗的传功符
+  const CG_DAILY = 12;      // 活跃度任务「传功12次」做满即停
+  const CG_MAX_ROUNDS = 40; // 单次运行最多轮数
+  const CG_MAX_SAME = 3;    // 连续相同结果/无进展上限
+  const CG_MAX_LEVEL = 5;   // 内力满级
+  const CG_MERGE_SIZE = 4;  // 丹田凑满多少个合成
+
+  let chuanGongRunning = false;
+  let chuanGongStop = false;
+
+  // --- 文本工具 ---
+  function cgBetween(text, start, end) {
+    const at = text.indexOf(start);
+    if (at < 0) return null;
+    const tail = text.slice(at + start.length);
+    const close = tail.indexOf(end);
+    if (close < 0) return null;
+    return tail.slice(0, close);
+  }
+
+  function cgLeadingNumber(text) {
+    let end = 0;
+    while (end < text.length && text.charCodeAt(end) >= 48 && text.charCodeAt(end) <= 57) end += 1;
+    return text.slice(0, end);
+  }
+
+  function cgNumberAfter(text, prefix) {
+    const at = text.indexOf(prefix);
+    if (at < 0) return null;
+    const digits = cgLeadingNumber(text.slice(at + prefix.length));
+    return digits ? digits : null;
+  }
+
+  function cgNumbersBetween(text, prefix, suffix) {
+    const out = [];
+    let rest = text;
+    for (;;) {
+      const at = rest.indexOf(prefix);
+      if (at < 0) break;
+      const tail = rest.slice(at + prefix.length);
+      const digits = cgLeadingNumber(tail);
+      if (!digits) { rest = tail; continue; }
+      if (!tail.startsWith(suffix, digits.length)) { rest = tail; continue; }
+      out.push(digits);
+      rest = tail.slice(digits.length + suffix.length);
+    }
+    return out;
+  }
+
+  function cgStripTags(text) {
+    let out = "";
+    let depth = 0;
+    for (const ch of text) {
+      if (ch === "<") depth += 1;
+      else if (ch === ">") depth = Math.max(0, depth - 1);
+      else if (depth === 0) out += ch;
+    }
+    return out;
+  }
+
+  function cgHeadChars(text, max) {
+    return Array.from(text).slice(0, max).join("");
+  }
+
+  function cgTailChars(text, max) {
+    const chars = Array.from(text);
+    return chars.slice(Math.max(0, chars.length - max)).join("");
+  }
+
+  function cgFirstLine(html) {
+    const line = cgBetween(html, "<br />", "<");
+    return line !== null ? line : "未找到相关内容";
+  }
+
+  function cgResultText(html) {
+    const between = cgBetween(html, "</p>", "<p>");
+    if (between !== null) return between;
+    return cgFirstLine(html);
+  }
+
+  // --- 状态工具 ---
+  function cgText(value) {
+    if (typeof value === "string") return value;
+    if (typeof value === "number" || typeof value === "boolean") return String(value);
+    return "";
+  }
+
+  function cgNumber(value) {
+    if (typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 4294967295) return value;
+    if (typeof value === "string") {
+      const trimmed = value.trim();
+      if (/^\+?\d+$/.test(trimmed)) {
+        const parsed = Number(trimmed);
+        if (Number.isSafeInteger(parsed) && parsed <= 4294967295) return parsed;
+      }
+    }
+    return null;
+  }
+
+  function cgParseU32(value) {
+    if (!/^\d+$/.test(value)) return null;
+    const parsed = Number(value);
+    return Number.isSafeInteger(parsed) && parsed <= 4294967295 ? parsed : null;
+  }
+
+  function cgRows(state, key) {
+    const value = state && state[key];
+    return Array.isArray(value) ? value : [];
+  }
+
+  function cgIsOccupied(item) {
+    const id = cgText(item && item.intfid);
+    return id !== "" && id !== "0";
+  }
+
+  function cgOccupiedCount(state) {
+    return cgRows(state, "intf_array").filter(cgIsOccupied).length;
+  }
+
+  function cgAllLevelFive(state) {
+    let seen = false;
+    const items = cgRows(state, "merid_array").concat(cgRows(state, "intf_array"));
+    for (const item of items) {
+      if (!cgIsOccupied(item)) continue;
+      seen = true;
+      if (cgNumber(item.level) !== CG_MAX_LEVEL) return false;
+    }
+    return seen;
+  }
+
+  function cgLevelDistribution(items) {
+    const counts = new Array(CG_MAX_LEVEL + 1).fill(0);
+    for (const item of items) {
+      if (!cgIsOccupied(item)) continue;
+      const level = cgNumber(item.level);
+      if (level !== null && level < counts.length) counts[level] += 1;
+    }
+    const parts = [];
+    for (let level = counts.length - 1; level >= 1; level -= 1) {
+      if (counts[level] > 0) parts.push(`${level}级×${counts[level]}`);
+    }
+    return parts.length ? parts.join(" ") : "无";
+  }
+
+  function cgSummarize(state) {
+    const meridians = cgRows(state, "merid_array");
+    const powers = cgRows(state, "intf_array");
+    const occupied = meridians.filter(cgIsOccupied).length;
+    const levels = cgLevelDistribution(meridians.concat(powers));
+    const unlockedSlot = cgNumber(state.slot_num);
+    const unlocked = unlockedSlot !== null ? unlockedSlot : meridians.length;
+    return `槽位 ${occupied}/${meridians.length}（已解锁 ${unlocked}），丹田 ${powers.length} 个：${levels}`;
+  }
+
+  // --- 页面解析 ---
+  function cgParseCandidates(page) {
+    const out = [];
+    let pos = 0;
+    for (;;) {
+      const found = page.indexOf("sub=4", pos);
+      if (found < 0) break;
+      const at = pos + found;
+      const snippet = cgHeadChars(page.slice(at), 160);
+      const intfIdRaw = cgNumberAfter(snippet, "intf_id=");
+      const cultRaw = cgNumberAfter(snippet, "cult=");
+      const idxRaw = cgNumberAfter(snippet, "idx=");
+      const intfId = intfIdRaw !== null ? cgParseU32(intfIdRaw) : null;
+      let cult = 0;
+      if (cultRaw !== null) {
+        const parsedCult = cgParseU32(cultRaw);
+        if (parsedCult !== null) cult = parsedCult;
+      }
+      const idx = idxRaw !== null ? cgParseU32(idxRaw) : null;
+      if (intfId !== null && idx !== null && !out.some((c) => c.idx === idx)) {
+        const label = cgParseLabel(page, at);
+        out.push({ intf_id: intfId, cult, idx, level: label.level, name: label.name });
+      }
+      pos = at + 5;
+    }
+    return out;
+  }
+
+  function cgParseLabel(page, at) {
+    const own = cgLinkText(page, at);
+    const ownSplit = cgSplitLabel(own);
+    if (ownSplit.level !== null) return ownSplit;
+    const anchorStart = at > 0 ? page.lastIndexOf("<", at - 1) : -1;
+    const beforeText = page.slice(0, anchorStart < 0 ? at : anchorStart);
+    const before = cgStripTags(cgTailChars(beforeText, 160));
+    const lines = before.split("\n");
+    const line = lines[lines.length - 1] || "";
+    return cgSplitLabel(`${line} ${own}`);
+  }
+
+  function cgLinkText(page, at) {
+    const gt = page.indexOf(">", at);
+    if (gt < 0) return "";
+    const inner = page.slice(gt + 1);
+    const close = inner.indexOf("</a>");
+    const text = close >= 0 ? inner.slice(0, close) : inner;
+    return cgStripTags(text).trim();
+  }
+
+  function cgAsciiLower(text) {
+    return text.replace(/[A-Z]/g, (ch) => ch.toLowerCase());
+  }
+
+  function cgFindLevelMarker(text) {
+    const at = text.indexOf("等级");
+    if (at >= 0) return { at, len: 2 };
+    const lv = cgAsciiLower(text).indexOf("lv");
+    if (lv < 0) return null;
+    return { at: lv, len: 2 };
+  }
+
+  function cgSplitLabel(text) {
+    const marker = cgFindLevelMarker(text);
+    if (!marker) return { name: "", level: null };
+    const after = text.slice(marker.at + marker.len);
+    let i = 0;
+    while (i < after.length && !(after.charCodeAt(i) >= 48 && after.charCodeAt(i) <= 57)) i += 1;
+    let digits = "";
+    while (i < after.length && after.charCodeAt(i) >= 48 && after.charCodeAt(i) <= 57) {
+      digits += after[i];
+      i += 1;
+    }
+    const level = digits ? cgParseU32(digits) : null;
+    if (level === null) return { name: "", level: null };
+    const name = text.slice(0, marker.at).trim().split(/[ ：:，,、\u3000]/).pop() || "";
+    return { name: name.trim(), level };
+  }
+
+  function cgCandidateText(candidate) {
+    const levelText = candidate.level !== null ? `LV${candidate.level}` : "LV?";
+    if (!candidate.name) return `${levelText}（内力${candidate.intf_id}）`;
+    return `${candidate.name} ${levelText}`;
+  }
+
+  function cgRank(candidate) {
+    return { level: candidate.level !== null ? candidate.level : 0, cult: candidate.cult };
+  }
+
+  function cgBestCandidates(staged, take) {
+    const ranked = staged.slice().sort((a, b) => {
+      const ar = cgRank(a);
+      const br = cgRank(b);
+      if (br.level !== ar.level) return br.level - ar.level;
+      return br.cult - ar.cult;
+    });
+    const chosen = ranked.slice(0, take);
+    chosen.sort((a, b) => b.idx - a.idx);
+    return chosen;
+  }
+
+  async function cgEnrichLevels(staged) {
+    if (!staged.length) return;
+    let sys;
+    try {
+      sys = parseResponse(await fetchText("/cgi-bin/petpk?cmd=intfmerid&sub=3"));
+    } catch (error) {
+      return;
+    }
+    const used = staged.map(() => false);
+    for (const item of cgRows(sys, "intf_array")) {
+      const intfId = cgNumber(item.intfid);
+      const cult = cgNumber(item.cur_cult);
+      if (intfId === null || cult === null) continue;
+      let pos = -1;
+      for (let i = 0; i < staged.length; i += 1) {
+        if (!used[i] && staged[i].intf_id === intfId && staged[i].cult === cult) { pos = i; break; }
+      }
+      if (pos < 0) continue;
+      used[pos] = true;
+      staged[pos].level = cgNumber(item.level);
+      const name = cgText(item.intf_name);
+      if (name !== "") staged[pos].name = name;
+    }
+  }
+
+  // --- 请求与动作 ---
+  async function cgGet(path) {
+    let text;
+    try {
+      text = await fetchText(path);
+    } catch (error) {
+      return { ok: false, error: error && error.message ? error.message : "请求失败" };
+    }
+    if (/不在活动时间|活动已结束|系统繁忙/.test(text)) {
+      return { ok: false, error: "活动未开放" };
+    }
+    return { ok: true, text };
+  }
+
+  async function cgStateQuiet() {
+    try {
+      return parseResponse(await fetchText("/cgi-bin/petpk?cmd=intfmerid"));
+    } catch (error) {
+      return null;
+    }
+  }
+
+  async function cgFetchState(log) {
+    let state;
+    try {
+      state = parseResponse(await fetchText("/cgi-bin/petpk?cmd=intfmerid"));
+    } catch (error) {
+      log(`经脉数据读取失败：${error && error.message ? error.message : error}`);
+      return null;
+    }
+    const result = cgText(state.result);
+    if (result !== "" && result !== "0") {
+      log(`经脉数据读取失败：${cgText(state.msg)}`);
+      return null;
+    }
+    return state;
+  }
+
+  async function cgPrepare(log) {
+    const first = await cgGet("/cgi-bin/petpk?cmd=intfmerid&sub=1");
+    if (!first.ok) { log(first.error); return false; }
+    let page = first.text;
+    if (page.includes("关闭")) {
+      const next = await cgGet("/cgi-bin/petpk?cmd=intfmerid&sub=19");
+      if (next.ok) {
+        log("传功 -> 关闭合成二次确认");
+        page = next.text;
+      }
+    }
+    if (page.includes("取消") && page.includes("doudou=0")) {
+      const done = await cgGet("/cgi-bin/petpk?cmd=intfmerid&sub=21&doudou=0");
+      if (done.ok) {
+        log("传功 -> 取消传功符不足时用斗豆代替");
+      }
+    }
+    return true;
+  }
+
+  async function cgPickupOne(log, candidate) {
+    const cmd = `/cgi-bin/petpk?cmd=intfmerid&sub=4&intf_id=${candidate.intf_id}&cult=${candidate.cult}&idx=${candidate.idx}`;
+    const got = await cgGet(cmd);
+    if (!got.ok) { log(got.error); return false; }
+    const result = cgResultText(got.text);
+    log(`拾取 ${cgCandidateText(candidate)}（#${candidate.idx}）-> ${result}`);
+    return !(result.includes("失败") || result.includes("不足") || result.includes("错误"));
+  }
+
+  async function cgSynthesize(log) {
+    const got = await cgGet("/cgi-bin/petpk?cmd=intfmerid&sub=10&op=4");
+    if (!got.ok) { log(got.error); return false; }
+    log(`合成 -> ${cgResultText(got.text)}`);
+    return true;
+  }
+
+  // --- 传功主循环 ---
+  async function cgLevelUp(log) {
+    if (!(await cgPrepare(log))) return null;
+
+    let rounds = 0;
+    let chuanGong = 0;
+    let pickedTotal = 0;
+    let merges = 0;
+    let lastResult = "";
+    let sameResult = 0;
+    let blocked = false;
+    let stuck = 0;
+    let lastMark = null;
+    let lastStoredFull = false;
+
+    while (rounds < CG_MAX_ROUNDS) {
+      if (chuanGongStop) { log("已手动停止"); break; }
+      rounds += 1;
+
+      const state = await cgStateQuiet();
+      if (state === null) { log("经脉状态读取失败，停止传功"); break; }
+      if (cgAllLevelFive(state)) { log("内力已全部 5 级，停止传功"); break; }
+      const stored = cgOccupiedCount(state);
+
+      if (stored >= CG_MERGE_SIZE) {
+        if (lastStoredFull) { log("合成后丹田仍有 4 个内力，停止"); break; }
+        lastStoredFull = true;
+        if (!(await cgSynthesize(log))) break;
+        merges += 1;
+        blocked = false;
+        lastMark = null;
+        continue;
+      }
+      lastStoredFull = false;
+
+      const pageGot = await cgGet("/cgi-bin/petpk?cmd=intfmerid&sub=1");
+      if (!pageGot.ok) { log(pageGot.error); break; }
+      const page = pageGot.text;
+      const countRaw = cgNumberAfter(page, "传功符</a>:");
+      const count = countRaw !== null ? cgParseU32(countRaw) : null;
+      if (count === null) { log("传功 -> 获取传功符数量失败"); break; }
+
+      const staged = cgParseCandidates(page);
+      await cgEnrichLevels(staged);
+
+      let top = null;
+      let topLevel = -1;
+      let topCult = -1;
+      for (const candidate of staged) {
+        const rank = cgRank(candidate);
+        if (rank.level > topLevel || (rank.level === topLevel && rank.cult >= topCult)) {
+          top = { idx: candidate.idx, intf_id: candidate.intf_id, cult: candidate.cult };
+          topLevel = rank.level;
+          topCult = rank.cult;
+        }
+      }
+
+      const mark = { stored, count: staged.length, top };
+      const markKey = JSON.stringify(mark);
+      if (lastMark !== null && JSON.stringify(lastMark) === markKey) {
+        stuck += 1;
+        if (stuck >= CG_MAX_SAME) { log("没有进展，停止传功（可能待拾取已满且无法拾取）"); break; }
+      } else {
+        stuck = 0;
+      }
+      lastMark = mark;
+
+      const need = CG_MERGE_SIZE - stored;
+      const drain = staged.length > 0 && (blocked || count < CG_COST);
+      if (staged.length >= need || drain) {
+        const take = Math.min(need, staged.length);
+        const chosen = cgBestCandidates(staged, take);
+        let picked = 0;
+        for (const candidate of chosen) {
+          if (await cgPickupOne(log, candidate)) picked += 1;
+          else break;
+        }
+        if (picked === 0) { blocked = true; continue; }
+        pickedTotal += picked;
+        blocked = false;
+        continue;
+      }
+
+      if (blocked || count < CG_COST) {
+        if (blocked) log("待拾取已满且无法拾取，停止传功");
+        else log(`传功 -> 传功符 ${count}，不足 ${CG_COST}，停止`);
+        break;
+      }
+
+      const masters = cgNumbersBetween(page, "master_id=", '">传功</a>');
+      let master = null;
+      for (const value of masters) {
+        const parsed = cgParseU32(value);
+        if (parsed !== null && (master === null || parsed > master)) master = parsed;
+      }
+      if (master === null) { log("传功 -> 页面未找到可用的传功师"); break; }
+
+      const htmlGot = await cgGet(`/cgi-bin/petpk?cmd=intfmerid&sub=2&master_id=${master}`);
+      if (!htmlGot.ok) { log(htmlGot.error); break; }
+      const html = htmlGot.text;
+      const result = cgResultText(html);
+      log(`传功（${master}）-> ${result}`);
+      chuanGong += 1;
+
+      if (chuanGong >= CG_DAILY) { log(`今日传功已达 ${CG_DAILY} 次，停止`); break; }
+
+      if (html.includes("传功符不足！")) { log("传功符不足，停止传功"); break; }
+
+      if (result === lastResult) {
+        sameResult += 1;
+        if (sameResult >= CG_MAX_SAME) { log("传功结果连续相同，改为拾取已有候选"); blocked = true; }
+      } else {
+        lastResult = result;
+        sameResult = 0;
+      }
+    }
+
+    log(`本次传功 ${chuanGong} 次、拾取 ${pickedTotal} 个、合成 ${merges} 次`);
+    return { chuanGong, pickedTotal, merges };
+  }
+
+  // --- 入口：悬浮面板「自动传功」按钮 ---
+  async function autoChuanGong() {
+    if (chuanGongRunning) { showToast("自动传功正在进行中"); return; }
+    const confirmed = await appConfirm(
+      `将用当前登录账号自动传功，单次最多 ${CG_DAILY} 次（做满即停），过程中会自动拾取与合成丹田内力。确认开始吗？`,
+      "自动传功"
+    );
+    if (!confirmed) return;
+
+    chuanGongRunning = true;
+    chuanGongStop = false;
+    const button = document.getElementById("autoChuanGongBtn");
+    if (button) { button.disabled = true; button.textContent = "传功进行中…"; }
+
+    openDetailLayer("自动传功");
+    const logBox = document.createElement("div");
+    logBox.style.cssText = "max-height:44vh;overflow-y:auto;font-size:12px;line-height:1.8;word-break:break-all";
+    const actions = document.createElement("div");
+    actions.className = "button-row";
+    actions.style.marginTop = "10px";
+    const stopButton = document.createElement("button");
+    stopButton.type = "button";
+    stopButton.className = "action-button secondary";
+    stopButton.textContent = "停止";
+    stopButton.onclick = () => { chuanGongStop = true; };
+    const collapseButton = document.createElement("button");
+    collapseButton.type = "button";
+    collapseButton.className = "action-button secondary";
+    collapseButton.textContent = "收起";
+    collapseButton.onclick = () => closeDetail(null, true);
+    actions.appendChild(stopButton);
+    actions.appendChild(collapseButton);
+    detailBody.innerHTML = "";
+    detailBody.appendChild(logBox);
+    detailBody.appendChild(actions);
+
+    const log = (message) => {
+      const line = document.createElement("div");
+      line.textContent = message;
+      logBox.appendChild(line);
+      logBox.scrollTop = logBox.scrollHeight;
+    };
+
+    try {
+      const state = await cgFetchState(log);
+      if (state !== null) {
+        log(`当前：${cgSummarize(state)}`);
+        if (cgAllLevelFive(state)) {
+          log("内力已全部 5 级，无需传功");
+        } else {
+          const stats = await cgLevelUp(log);
+          const after = await cgFetchState(log);
+          if (after !== null) log(`结果：${cgSummarize(after)}`);
+          if (stats) showToast(`本次传功 ${stats.chuanGong} 次、拾取 ${stats.pickedTotal} 个、合成 ${stats.merges} 次`);
+        }
+      }
+    } catch (error) {
+      log(`出错：${error && error.message ? error.message : error}`);
+    } finally {
+      chuanGongRunning = false;
+      chuanGongStop = false;
+      const btn = document.getElementById("autoChuanGongBtn");
+      if (btn) { btn.disabled = false; btn.textContent = "自动传功"; }
+      actions.innerHTML = "";
+      const doneButton = document.createElement("button");
+      doneButton.type = "button";
+      doneButton.className = "action-button";
+      doneButton.textContent = "完成，刷新经脉";
+      doneButton.onclick = () => { closeDetail(null, true); loadPanel(); };
+      actions.appendChild(doneButton);
     }
   }
 

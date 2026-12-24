@@ -25,6 +25,8 @@ pub mod core;
 pub mod dw;
 
 #[cfg(not(target_os = "android"))]
+pub mod api;
+#[cfg(not(target_os = "android"))]
 pub mod app;
 #[cfg(not(target_os = "android"))]
 pub mod cli;

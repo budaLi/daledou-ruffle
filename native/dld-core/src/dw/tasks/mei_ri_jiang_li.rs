@@ -38,20 +38,31 @@ pub async fn run(d: &DaLeDou) {
         return;
     }
 
+    let mut claimed = false;
+
     if &data.login.status == "0" {
         领取(d, &data.login.key).await;
+        claimed = true;
     }
 
     if &data.meridian.status == "0" {
         领取(d, &data.meridian.key).await;
+        claimed = true;
     }
 
     if &data.daren.status == "0" {
         领取(d, &data.daren.key).await;
+        claimed = true;
     }
 
     if &data.wuzitianshu.status == "0" {
         领取(d, &data.wuzitianshu.key).await;
+        claimed = true;
+    }
+
+    // 四个礼包都不可领取时明确记一条，避免任务静默、回复里没有日志
+    if !claimed {
+        d.log(TASK, "今日无可领取的奖励礼包");
     }
 }
 

@@ -24,6 +24,7 @@ use crate::dw::tasks::Task;
 示例：
   dld 标准目录
   dld 同步配置
+  dld 接口              # 启动本地 API（查询 + 任务执行，供 QQ 机器人/喇叭使用）
   dld 登记 "openId=xxx; accessToken=yyy; newuin=123456"
   dld 注销 123456
   dld 代玩
@@ -59,6 +60,21 @@ enum Command {
     标准目录,
     /// 同步配置文件到最新格式，适配新版本
     同步配置,
+    /// 启动本地 HTTP API（查询 + 任务执行，供 QQ 机器人/喇叭等使用）
+    接口 {
+        /// 监听地址（默认仅本机回环，请勿直接暴露到公网）
+        #[arg(long, default_value = "127.0.0.1:8765")]
+        listen: String,
+        /// 访问令牌（默认读取环境变量 DLD_API_TOKEN 或数据目录 api_token.txt，缺失时自动生成）
+        #[arg(long)]
+        token: Option<String>,
+        /// 每分钟每令牌最大请求数，0 表示不限流
+        #[arg(long, default_value_t = 60)]
+        rate_limit: u32,
+        /// 成功响应缓存秒数，0 表示不缓存
+        #[arg(long, default_value_t = 15)]
+        cache_ttl: u64,
+    },
     /// 执行下面列出的所有任务
     代玩 {
         #[command(flatten)]
@@ -507,7 +523,17 @@ pub async fn parse_args() -> Result<()> {
         Command::登记 { cookie } => app.register(&cookie).await?,
         Command::注销 { qq } => app.unregister(&qq)?,
         Command::标准目录 => app.print_std_dirs(),
-        Command::同步配置 => app.update_config()?,
+        Command::同步配置 => {
+            app.update_config()?;
+        }
+        Command::接口 {
+            listen,
+            token,
+            rate_limit,
+            cache_ttl,
+        } => {
+            app.serve_api(&listen, token, rate_limit, cache_ttl).await?;
+        }
         Command::代玩 { qq } => app.run_all_task(qq.qq).await?,
         Command::分享 { qq } => app.run_task(Task::分享, qq.qq).await?,
         Command::乐斗 { qq } => app.run_task(Task::乐斗, qq.qq).await?,

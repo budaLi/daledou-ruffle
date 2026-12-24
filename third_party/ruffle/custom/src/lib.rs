@@ -573,6 +573,10 @@ async fn run(app: AndroidApp) {
                                     vec![
                                         dld_bridge::json_to_external(dispatch.record),
                                         ruffle_core::external::Value::String(dispatch.replay_id),
+                                        // Third arg flags a replay so the SWF uses replay UI
+                                        // (hidden dead buttons, fast-forward) and keeps its own
+                                        // result-screen close flow.
+                                        ruffle_core::external::Value::Bool(true),
                                     ],
                                 );
                             }
@@ -942,9 +946,15 @@ pub unsafe extern "C" fn Java_rs_ruffle_PlayerActivity_clearContextMenu<'local>(
         .resolve::<ThrowRuntimeExAndDefault>()
 }
 
-/// Strip any existing `a` query parameter and, in replay mode, add `a=replay`.
-/// The root SWF reads this flashvar to start in replay mode.
-fn apply_replay_param(mut movie_url: Url, replay: bool) -> Url {
+/// Strip any `a` query parameter from the movie URL.
+///
+/// The official web replay loads the root SWF with `a=replay`, which flips
+/// `CompleteScreen.newWebReplay` and disables the SWF's own result-screen
+/// close flow (the web page closes it instead). This port has no web page
+/// layer, so the flag would leave the result screen's ❌ button dead. Replay
+/// playback is driven entirely by `goToFight(record, id, true)` instead, so
+/// the flashvar is never added.
+fn strip_replay_param(mut movie_url: Url) -> Url {
     let pairs: Vec<(String, String)> = movie_url
         .query_pairs()
         .filter(|(key, _)| key != "a")
@@ -953,9 +963,6 @@ fn apply_replay_param(mut movie_url: Url, replay: bool) -> Url {
     movie_url.set_query(None);
     if !pairs.is_empty() {
         movie_url.query_pairs_mut().extend_pairs(pairs);
-    }
-    if replay {
-        movie_url.query_pairs_mut().append_pair("a", "replay");
     }
     movie_url
 }
@@ -1002,7 +1009,7 @@ fn create_player(
         log::error!("Invalid SWF URL: {error}");
         Url::parse("https://fightimg.pet.qq.com/swf/gres/main/PetFunFight-v10.27.swf").unwrap()
     });
-    let movie_url = apply_replay_param(movie_url, replay);
+    let movie_url = strip_replay_param(movie_url);
     let dimensions = ViewportDimensions {
         width: window.width() as u32,
         height: window.height() as u32,
@@ -1099,10 +1106,7 @@ fn create_player(
             }
         }
     } else {
-        let mut params = vec![("wherefrom".to_string(), "31".to_string())];
-        if replay {
-            params.push(("a".to_string(), "replay".to_string()));
-        }
+        let params = vec![("wherefrom".to_string(), "31".to_string())];
         player_lock.fetch_root_movie(movie_url.to_string(), params, Box::new(|_| {}));
     }
     player_lock.set_is_playing(true); // Desktop player will auto-play.
@@ -1125,6 +1129,7 @@ fn spawn_replay_fallback(sender: &EventSender, target_player_id: PlayerId, token
                 args: vec![
                     dld_bridge::json_to_external(record),
                     ruffle_core::external::Value::String(replay_id),
+                    ruffle_core::external::Value::Bool(true),
                 ],
             });
         }

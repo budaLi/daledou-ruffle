@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dld 本地 API · 文档与调试</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1f2328;--muted:#59636e;--line:#d8dee4;--accent:#0969da;--soft:#ddf4ff;--ok:#1a7f37;--warn:#9a6700;--err:#cf222e;--code:#eff1f3;--pre:#0d1117;--preink:#e6edf3}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 -apple-system,"Segoe UI","Microsoft YaHei",Roboto,Helvetica,Arial,sans-serif}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+code{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:.92em;background:var(--code);padding:.1em .35em;border-radius:4px}
+pre{background:var(--pre);color:var(--preink);padding:12px 14px;border-radius:8px;overflow:auto;font-size:13px;line-height:1.55;margin:10px 0}
+pre code{background:none;padding:0;color:inherit;font-size:inherit}
+header{background:linear-gradient(135deg,#1b2733,#243447);color:#fff;padding:24px 20px}
+header .wrap{max-width:1000px;margin:0 auto}
+header h1{margin:0 0 6px;font-size:24px}
+header p{margin:0;color:#aab8c6;font-size:14px}
+.badge{display:inline-block;border:1px solid;border-radius:999px;padding:1px 10px;font-size:12px;margin-left:8px;vertical-align:2px}
+nav{position:sticky;top:0;z-index:9;background:var(--card);border-bottom:1px solid var(--line)}
+nav .wrap{max-width:1000px;margin:0 auto;display:flex;flex-wrap:wrap;padding:0 12px}
+nav a{padding:9px 12px;color:var(--muted);font-size:14px;border-bottom:2px solid transparent}
+nav a:hover{color:var(--accent);text-decoration:none;border-bottom-color:var(--accent)}
+main{max-width:1000px;margin:0 auto;padding:8px 20px 40px}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 22px;margin:18px 0}
+h2{margin:0 0 12px;font-size:20px;border-bottom:1px solid var(--line);padding-bottom:8px}
+h3{margin:22px 0 8px;font-size:16px}
+h3 .m{color:var(--ok);font-family:ui-monospace,Consolas,monospace}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14px}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+th{background:var(--code);font-weight:600;white-space:nowrap}
+td code{white-space:nowrap}
+.note{border-left:4px solid var(--accent);background:var(--soft);padding:8px 14px;border-radius:0 6px 6px 0;margin:10px 0;font-size:14px}
+.warn{border-left:4px solid var(--warn);background:#fff8c5;padding:8px 14px;border-radius:0 6px 6px 0;margin:10px 0;font-size:14px}
+.req{color:var(--err);font-weight:600}
+.opt{color:var(--muted);font-size:12px}
+footer{max-width:1000px;margin:0 auto;padding:0 20px 30px;color:var(--muted);font-size:13px}
+.field{margin:10px 0}
+.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:3px}
+.field input,.field select{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:6px;font-size:14px;font-family:inherit;background:#fff}
+.field input:focus,.field select:focus{outline:2px solid var(--accent);border-color:var(--accent)}
+.btn{display:inline-block;background:var(--accent);color:#fff;border:none;border-radius:6px;padding:8px 18px;font-size:14px;cursor:pointer;margin:4px 6px 4px 0}
+.btn:hover{filter:brightness(1.1)}
+.btn.ghost{background:#fff;color:var(--accent);border:1px solid var(--accent)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+#status{font-family:ui-monospace,Consolas,monospace;font-size:13px;margin:8px 0}
+.st-ok{color:var(--ok);font-weight:600}.st-err{color:var(--err);font-weight:600}
+#out{max-height:480px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+@media(max-width:720px){.grid2{grid-template-columns:1fr}}
+.pill{display:inline-block;background:var(--code);border-radius:4px;padding:0 6px;font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>dld 本地 API<span class="badge" id="verbadge">v0.4.0</span></h1>
+<p>查人 · 活跃度 · 材料 · 记录 · 武林 · 回放 · 日志 —— <strong>查询</strong>；任务执行 · 代玩 job · 账号登记/注销 · 配置同步 —— <strong>执行</strong>。本页由 <code>dld 接口</code> 自带，与服务同源，可直接在线调试。</p>
+</div></header>
+<nav><div class="wrap">
+<a href="#start">快速开始</a><a href="#conv">通用约定</a><a href="#list">接口一览</a><a href="#detail">接口详解</a><a href="#errors">错误码</a><a href="#play">在线调试</a><a href="#exec">任务执行</a>
+</div></nav>
+<main>
+<section id="start">
+<h2>快速开始</h2>
+<h3>① 登记账号</h3>
+<p>API 只使用本机已登记账号的 Cookie，先确认命令行可用：</p>
+<pre><code>dld 登记 "openId=xxx; accessToken=yyy; newuin=123456789"
+dld 列表</code></pre>
+<p>Cookie 存放位置见 <code>dld 标准目录</code>。<strong>接口永远不会返回 Cookie 本身。</strong></p>
+<h3>② 启动服务</h3>
+<pre><code>dld 接口</code></pre>
+<table>
+<tr><th>选项</th><th>默认值</th><th>说明</th></tr>
+<tr><td><code>--listen &lt;地址&gt;</code></td><td><code>127.0.0.1:8765</code></td><td>监听地址。非回环地址会打印安全警告，请确认已设置强令牌并限制防火墙</td></tr>
+<tr><td><code>--token &lt;令牌&gt;</code></td><td>见下方解析顺序</td><td>访问令牌</td></tr>
+<tr><td><code>--rate-limit &lt;次数&gt;</code></td><td><code>60</code></td><td>每分钟每令牌最多请求数，<code>0</code> 不限流</td></tr>
+<tr><td><code>--cache-ttl &lt;秒&gt;</code></td><td><code>15</code></td><td>成功响应缓存秒数，<code>0</code> 不缓存</td></tr>
+</table>
+<p>令牌解析顺序（先命中先用）：</p>
+<ol>
+<li>命令行参数 <code>--token</code></li>
+<li>环境变量 <code>DLD_API_TOKEN</code></li>
+<li>数据目录下的 <code>api_token.txt</code></li>
+<li>都没有时自动生成 32 位十六进制令牌并写入 <code>api_token.txt</code></li>
+</ol>
+<div class="warn">启动日志会原样打印令牌。请勿把启动日志、<code>api_token.txt</code> 或含令牌的截图提交到 Issue / 群聊。</div>
+<h3>③ 第一个请求</h3>
+<pre><code>curl -s http://127.0.0.1:8765/api/v1/health
+
+curl -s -H "Authorization: Bearer $DLD_API_TOKEN" \
+  "http://127.0.0.1:8765/api/v1/activity"</code></pre>
+</section>
+
+<section id="conv">
+<h2>通用约定</h2>
+<h3>鉴权</h3>
+<ul>
+<li>除 <code>/api/v1/health</code> 外，所有接口都需要令牌。</li>
+<li>推荐请求头 <code>Authorization: Bearer &lt;令牌&gt;</code>；也支持 <code>X-API-Token: &lt;令牌&gt;</code>。</li>
+<li><strong>禁止把令牌放在 URL 查询参数里</strong>：出现 <code>token</code> / <code>api_token</code> 查询参数直接返回 <code>400</code>。</li>
+<li>缺失或错误令牌返回 <code>401</code>，带 <code>WWW-Authenticate: Bearer</code>。</li>
+</ul>
+<h3>方法与请求限制</h3>
+<ul>
+<li>支持 <code>GET</code> / <code>POST</code> / <code>DELETE</code>；其他方法返回 <code>405</code> 并带 <code>Allow: GET, POST, DELETE</code>。</li>
+<li>POST 请求体为 JSON（<code>Content-Type: application/json</code>），空 body 按 <code>{}</code> 处理（接口是否要求 body 见各接口说明）。</li>
+<li>单个请求最大 16 KB，请求体最大 64 KB，超限返回 <code>413 request_too_large</code>。</li>
+<li>未知查询参数返回 <code>400 invalid_param</code>；重复查询键返回 <code>400 bad_request</code>。</li>
+<li>响应头带 <code>Cache-Control: no-store</code>、<code>X-Content-Type-Options: nosniff</code>，响应后关闭连接。</li>
+</ul>
+<h3>任务执行（写操作）</h3>
+<ul>
+<li>执行类接口（任务执行、账号登记/注销、配置同步）会真实操作游戏账号并写本机文件，<strong>全部串行执行</strong>：同一时刻只允许一个，冲突时返回 <code>409 busy</code>。</li>
+<li>执行类接口超时放宽到 <strong>180 秒</strong>（查询类仍为 45 秒），且不占用查询接口的并发配额。</li>
+<li>单任务同步执行（<code>POST /api/v1/tasks/run</code>，<code>wait=true</code>）直接等结果；代玩或 <code>wait=false</code> 提交 job 后台跑，凭 <code>job_id</code> 轮询 <code>GET /api/v1/jobs/{id}</code>。</li>
+<li><code>qq</code> 参数语义与命令行一致：缺省 = 全部已登记账号；指定则必须是已登记账号。</li>
+</ul>
+<h3>响应结构</h3>
+<p>成功（HTTP 200）：</p>
+<pre><code>{
+  "ok": true,
+  "data": { "...": "各接口字段见下文" },
+  "meta": { "cached": false, "time": "2026-12-21 12:00:00" }
+}</code></pre>
+<p>失败（HTTP 4xx / 5xx）：</p>
+<pre><code>{
+  "ok": false,
+  "error": { "code": "no_account", "message": "尚未登记任何账号，请先执行 dld 登记" },
+  "meta": { "cached": false, "time": "2026-12-21 12:00:00" }
+}</code></pre>
+<ul>
+<li><code>meta.cached</code>：是否命中服务端短时缓存（仅 <code>profile</code>、<code>activity</code>、<code>materials</code>、<code>records</code>、<code>wulin</code>、<code>replay</code> 六个查询接口会缓存；其余接口一律不缓存，POST/DELETE 永不缓存）。</li>
+<li>大部分接口的 <code>data.text</code> 是排好版的<strong>群聊纯文本</strong>，机器人可直接发送；结构化字段方便二次处理。</li>
+</ul>
+<h3>账号解析</h3>
+<ul>
+<li>传 <code>account=&lt;QQ&gt;</code>：必须是 5–12 位数字；未登记返回 <code>409 no_account</code>；格式非法返回 <code>400 invalid_param</code>。</li>
+<li>未传 <code>account</code>：恰好 1 个已登记账号时自动使用；0 个返回 <code>409 no_account</code>；多于 1 个返回 <code>400 account_required</code>。</li>
+<li><code>profile</code> 查询的是<strong>任意玩家</strong>的公开资料：<code>uin</code> 必填，<code>account</code> 只决定用哪个本地账号的登录态发起查询。</li>
+</ul>
+<h3>限流与超时</h3>
+<ul>
+<li>限流按令牌计数，所有鉴权请求共享每分钟配额；<code>health</code> 与本页文档不鉴权也不计数。</li>
+<li>超限返回 <code>429 rate_limited</code>，带 <code>Retry-After: &lt;秒&gt;</code>。</li>
+<li>查询类请求整体超时 45 秒 → <code>504 upstream_timeout</code>；访问上游并发上限 4，多出的排队。</li>
+<li>执行类请求超时 180 秒；执行失败返回 <code>502</code>（任务执行 <code>exec_failed</code> / 账号登记 <code>register_failed</code>）。</li>
+</ul>
+</section>
+<section id="list">
+<h2>接口一览</h2>
+<h3>查询类</h3>
+<table>
+<tr><th>接口</th><th>说明</th><th>主要参数</th></tr>
+<tr><td><a href="#ep-health"><code>GET /api/v1/health</code></a></td><td>健康检查（无需令牌）</td><td>—</td></tr>
+<tr><td><a href="#ep-accounts"><code>GET /api/v1/accounts</code></a></td><td>已登记账号 QQ 列表（不含 Cookie）</td><td>—</td></tr>
+<tr><td><a href="#ep-profile"><code>GET /api/v1/profile</code></a></td><td>查询任意玩家资料</td><td><code>uin</code>（必填）、<code>account</code></td></tr>
+<tr><td><a href="#ep-activity"><code>GET /api/v1/activity</code></a></td><td>今日活跃度与计数</td><td><code>account</code></td></tr>
+<tr><td><a href="#ep-materials"><code>GET /api/v1/materials</code></a></td><td>背包材料库存</td><td><code>account</code>、<code>filter</code></td></tr>
+<tr><td><a href="#ep-records"><code>GET /api/v1/records</code></a></td><td>乐斗记录 / 赛事 / 各活动动态 / 已保存录像</td><td><code>type</code>、<code>limit</code>、<code>offset</code>、<code>account</code></td></tr>
+<tr><td><a href="#ep-wulin"><code>GET /api/v1/wulin</code></a></td><td>武林大会分组与八强赛况</td><td><code>op</code>、<code>level</code>、<code>id</code>、<code>account</code></td></tr>
+<tr><td><a href="#ep-replay"><code>GET /api/v1/replay</code></a></td><td>读取战斗回放数据</td><td><code>id</code>（必填）、<code>type</code>、<code>account</code></td></tr>
+<tr><td><a href="#ep-logs"><code>GET /api/v1/logs</code></a></td><td>读取本地任务日志</td><td><code>date</code>、<code>limit</code>、<code>account</code></td></tr>
+<tr><td><a href="#ep-config"><code>GET /api/v1/config</code></a></td><td>全局 + 各账号玩法配置（不含凭据）</td><td>—</td></tr>
+<tr><td><a href="#ep-dirs"><code>GET /api/v1/dirs</code></a></td><td>数据 / 配置 / 日志目录路径</td><td>—</td></tr>
+</table>
+<h3>任务执行类</h3>
+<table>
+<tr><th>接口</th><th>说明</th><th>主要参数</th></tr>
+<tr><td><a href="#ep-tasks"><code>GET /api/v1/tasks</code></a></td><td>全部任务列表（含代玩，127 项）</td><td>—</td></tr>
+<tr><td><a href="#ep-tasks-run"><code>POST /api/v1/tasks/run</code></a></td><td>执行任务：单任务同步返回；代玩或 wait=false 转 job</td><td><code>task</code>、<code>qq</code>、<code>wait</code>（body）</td></tr>
+<tr><td><a href="#ep-jobs"><code>POST /api/v1/jobs</code></a></td><td>显式提交 job（task 缺省 = 代玩）</td><td><code>task</code>、<code>qq</code>（body）</td></tr>
+<tr><td><a href="#ep-jobs"><code>GET /api/v1/jobs</code></a></td><td>最近 job 列表（最新在前，最多 100 条）</td><td>—</td></tr>
+<tr><td><a href="#ep-jobs"><code>GET /api/v1/jobs/{id}</code></a></td><td>job 详情：状态 + 报告摘要</td><td>路径参数 <code>id</code></td></tr>
+</table>
+<h3>账号与配置</h3>
+<table>
+<tr><th>接口</th><th>说明</th><th>主要参数</th></tr>
+<tr><td><a href="#ep-account-write"><code>POST /api/v1/accounts</code></a></td><td>登记账号（联网校验 Cookie；响应不含 Cookie）</td><td><code>cookie</code>（body）</td></tr>
+<tr><td><a href="#ep-account-write"><code>DELETE /api/v1/accounts/{qq}</code></a></td><td>注销账号（幂等）</td><td>路径参数 <code>qq</code></td></tr>
+<tr><td><a href="#ep-config-sync"><code>POST /api/v1/config/sync</code></a></td><td>同步全部账号配置（对应 CLI「同步配置」）</td><td>—</td></tr>
+</table>
+</section>
+
+<section id="detail">
+<h2>接口详解</h2>
+
+<h3 id="ep-health"><span class="m">GET</span> /api/v1/health</h3>
+<p>无需令牌、不占限流配额，用于探活。</p>
+<pre><code>{ "ok": true, "data": { "status": "ok", "version": "0.4.0", "uptime_seconds": 42, "time": "..." } }</code></pre>
+
+<h3 id="ep-accounts"><span class="m">GET</span> /api/v1/accounts</h3>
+<p>列出本机已登记的 QQ 号（升序），<strong>不包含 Cookie 或任何登录凭据</strong>。无参数。</p>
+<pre><code>{ "ok": true, "data": { "count": 1, "list": [{ "qq": "123456789" }] } }</code></pre>
+
+<h3 id="ep-profile"><span class="m">GET</span> /api/v1/profile</h3>
+<p>查询任意玩家的公开资料。</p>
+<table>
+<tr><th>参数</th><th>必填</th><th>说明</th></tr>
+<tr><td><code>uin</code></td><td class="req">是</td><td>要查询的 QQ 号（5–12 位数字）</td></tr>
+<tr><td><code>account</code></td><td class="opt">否</td><td>用哪个本地账号的登录态发起查询</td></tr>
+</table>
+<p><code>data</code> 字段：<code>uin</code>、<code>summary</code>（整理后的关键字段：<code>name</code>、<code>lilian</code>、<code>sex_text</code>、<code>sect</code>、<code>server</code>、<code>hp</code>、<code>strong</code>、<code>speed</code>、<code>energy</code>、<code>exp</code>/<code>maxexp</code>、<code>title</code>、<code>partner</code>、<code>shifu_name</code>、<code>tudi_count</code>、<code>badge_count</code> 等，缺失字段不出现）、<code>profile</code>（上游原始响应）、<code>text</code>（群聊文本）。</p>
+<pre><code>【大乐斗资料】不搭（QQ 123456789）
+称号：斗皇 ｜ 性别：女 ｜ 历练：77
+生命：2406 ｜ 力量：173 ｜ 敏捷：161 ｜ 速度：280
+夫妻：馒头。 QQ 100000001（金婚）</code></pre>
+<div class="note">玩家不存在时返回 <code>404 player_not_found</code>。</div>
+
+<h3 id="ep-activity"><span class="m">GET</span> /api/v1/activity</h3>
+<p>今日活跃度（查询当前登录账号）。参数仅 <code>account</code>（可选）。</p>
+<p><code>data</code> 字段：<code>account</code>、<code>date</code>、<code>score</code>（从上游 <code>liveness</code>（如 <code>70/65</code>）解析出的整数，无法解析为 <code>null</code>）、<code>score_text</code>、<code>liveness_raw</code>、<code>counters</code>（其他标量计数，如 <code>fights</code>、<code>fights_20</code>）、<code>raw</code>、<code>text</code>。</p>
+<pre><code>【今日活跃度】QQ 123456789
+活跃度：70（原始：70/65）
+乐斗次数：10</code></pre>
+
+<h3 id="ep-materials"><span class="m">GET</span> /api/v1/materials</h3>
+<p>查询当前账号背包材料库存。</p>
+<table>
+<tr><th>参数</th><th>必填</th><th>说明</th></tr>
+<tr><td><code>account</code></td><td class="opt">否</td><td>指定已登记账号</td></tr>
+<tr><td><code>filter</code></td><td class="opt">否</td><td>按<strong>材料名称</strong>筛选：不区分大小写子串匹配，最长 32 字符。不匹配描述</td></tr>
+</table>
+<p><code>data</code> 字段：<code>account</code>、<code>filter</code>、<code>count</code>（匹配条目数）、<code>items[]</code>（逐格明细：<code>name</code>、<code>num</code>、<code>id</code>、<code>desc</code>、<code>storage</code>）、<code>counts</code>（按名称合并的数量对象）、<code>text</code>（最多列 15 种）。</p>
+<pre><code>【材料库存】QQ 123456789（筛选：魂）
+共 28 种：
+- 魂珠 × 12
+- 战魂符 × 3</code></pre>
+<div class="note"><code>filter</code> 只匹配名称是刻意设计：背包描述常包含其他材料名，按描述匹配会带出不相关条目。</div>
+<h3 id="ep-records"><span class="m">GET</span> /api/v1/records</h3>
+<p>查询乐斗记录、赛事/夫妻记录、各活动动态或已保存录像，支持分页。</p>
+<table>
+<tr><th>参数</th><th>默认</th><th>说明</th></tr>
+<tr><td><code>type</code></td><td><code>ledou</code></td><td>记录类型（见下表）</td></tr>
+<tr><td><code>limit</code></td><td><code>20</code></td><td>每页条数，1–100</td></tr>
+<tr><td><code>offset</code></td><td><code>0</code></td><td>起始偏移，0–100000</td></tr>
+<tr><td><code>account</code></td><td>—</td><td>指定已登记账号</td></tr>
+</table>
+<table>
+<tr><th><code>type</code></th><th>标题</th><th>上游来源</th></tr>
+<tr><td><code>ledou</code></td><td>乐斗记录</td><td>动态记录（乐斗）</td></tr>
+<tr><td><code>match</code></td><td>赛事记录</td><td>动态记录（赛事/夫妻等）</td></tr>
+<tr><td><code>wulin</code></td><td>武林大会动态</td><td><code>showwulinmsg</code></td></tr>
+<tr><td><code>ascend</code></td><td>飞升动态</td><td><code>ascendheaven&amp;op=showfeeds</code></td></tr>
+<tr><td><code>dream</code></td><td>江湖长梦动态</td><td><code>jianghudream&amp;op=view_feeds</code></td></tr>
+<tr><td><code>abyss</code></td><td>深渊之潮动态</td><td><code>abyss_tide&amp;op=showfeeds</code></td></tr>
+<tr><td><code>saved</code></td><td>已保存录像</td><td><code>viewlist</code></td></tr>
+</table>
+<p><code>data</code> 字段：<code>account</code>、<code>type</code>、<code>total</code>、<code>offset</code>/<code>limit</code>（实际生效值）、<code>count</code>、<code>items[]</code>、<code>text</code>（标题 + 总数 + 最多 10 条摘要）。</p>
+<p>动态类记录（<code>ledou</code>/<code>match</code>/<code>wulin</code>/<code>ascend</code>/<code>dream</code>/<code>abyss</code>）的 <code>items[]</code>：<code>id</code>（记录 ID，<strong>不是</strong>回放 ID）、<code>replay_id</code>（传给 <code>/replay?id=</code> 的值，不可回放为 <code>null</code>）、<code>uin</code>、<code>name</code>、<code>faceid</code>、<code>desc</code>、<code>time</code>、<code>url</code>、<code>ta</code>、<code>winflag</code>（1 胜 / 2 负 / 0 无胜负）、<code>playable</code>、<code>msg</code>。</p>
+<div class="warn"><strong>重要</strong>：动态类记录的回放 ID 是 <code>replay_id</code>（上游 <code>url</code> 字段，形如 <code>&lt;uin&gt;_&lt;ta&gt;_&lt;rep&gt;</code>），<code>id</code> 只是记录 ID，直接拿去请求回放会失败。</div>
+<p>已保存录像（<code>saved</code>）的 <code>items[]</code>：<code>pos</code>（槽位）、<code>id</code>（即 <code>replay_id</code>）、<code>replay_id</code>、<code>time</code>、<code>src_uin</code>/<code>src_name</code>（发起方）、<code>dst_uin</code>/<code>dst_name</code>（对手）、<code>win</code>（胜者 QQ）、<code>src_win</code>、<code>playable</code>。</p>
+<pre><code>【乐斗记录】QQ 123456789
+共 12 条（显示第 1–3 条）
+- 12-20 10:00 Queenie. 胜 你赢了...</code></pre>
+
+<h3 id="ep-wulin"><span class="m">GET</span> /api/v1/wulin</h3>
+<p>武林大会查询。</p>
+<table>
+<tr><th>参数</th><th>默认</th><th>说明</th></tr>
+<tr><td><code>op</code></td><td><code>groups</code></td><td><code>groups</code>（分组/赛区状态）或 <code>bracket</code>（八强赛况）</td></tr>
+<tr><td><code>level</code></td><td><code>0</code></td><td>仅 <code>groups</code> 有效：<code>0</code> 当前等级、<code>1</code>、<code>5</code></td></tr>
+<tr><td><code>id</code></td><td>—</td><td>仅 <code>bracket</code> 必填：赛场/分组 ID（1–32 位字母数字、下划线或连字符）</td></tr>
+<tr><td><code>account</code></td><td>—</td><td>指定已登记账号</td></tr>
+</table>
+<p><code>op=groups</code> 的 <code>data</code>：<code>op</code>、<code>period</code>（期数）、<code>title</code>、<code>score</code>、<code>joinground</code>、<code>apply</code>、<code>join</code>、<code>groups[]</code>（<code>index</code>、<code>label</code>、<code>id</code>、<code>now</code>/<code>max</code>、<code>champion</code>）、<code>text</code>。</p>
+<p><code>op=bracket</code> 的 <code>data</code>：<code>op</code>、<code>id</code>、<code>groundname</code>、<code>stages[]</code>（<code>stage</code> 1–4、<code>round</code>（8强/4强/半决赛/决赛）、<code>players[]</code>（<code>rep</code> 回放 ID、<code>name</code>、<code>uin</code>））、<code>replays[]</code>（可回放对局：<code>rep</code>、<code>name</code>、<code>uin</code>、<code>round</code>，把 <code>rep</code> 传给 <code>/replay?id=</code>）、<code>text</code>。</p>
+<pre><code>【武林大会】第 5710 期 ｜ 斗皇2级
+已报名：已报80级以下华西赛区
+赛区 1：0/2048（冠军：未产生）</code></pre>
+
+<h3 id="ep-replay"><span class="m">GET</span> /api/v1/replay</h3>
+<p>读取战斗回放的原始数据。<strong>只读</strong>。</p>
+<table>
+<tr><th>参数</th><th>默认</th><th>说明</th></tr>
+<tr><td><code>id</code></td><td>—</td><td><span class="req">必填</span>，回放 ID：3–160 位，仅字母、数字、下划线、连字符</td></tr>
+<tr><td><code>type</code></td><td><code>auto</code></td><td>回放来源（见下表）</td></tr>
+<tr><td><code>account</code></td><td>—</td><td>指定已登记账号</td></tr>
+</table>
+<p><code>type</code> 取值：<code>auto</code>（按 ID 的 <code>ta</code> 段选来源，失败再兜底）、<code>viewother</code>（普通回放）、<code>wulinrep</code>（武林大会）、<code>toprep</code>（八强赛）、<code>ascend</code>（飞升）、<code>dream</code>（江湖长梦）、<code>abyss</code>（深渊之潮）、<code>couple</code>（夫妻/侠侣）、<code>knight</code>（笑傲群侠）、<code>throne</code>（问鼎天下）。除 <code>viewother</code> 外，单一 <code>type</code> 失败后会自动用 <code>viewother</code> 兜底一次。</p>
+<p><code>data</code> 字段：<code>id</code>、<code>source</code>（实际命中来源）、<code>repid</code>、<code>battles</code>（战斗场次）、<code>string</code>（回放原始数据串，<strong>体积可能较大，群机器人通常不要发送</strong>）、<code>text</code>（摘要）。</p>
+<pre><code>【战斗回放】123456789_3_7714891020404298805
+来源：viewother
+战斗场次：5 ｜ 数据长度：7861</code></pre>
+<div class="note">所有来源都失败返回 <code>502 replay_unavailable</code>（老录像可能已被上游回收）；Cookie 失效 / 维护分别返回 <code>502 cookie_invalid</code> / <code>503 maintenance</code>，不再试其他来源。</div>
+
+<h3 id="ep-logs"><span class="m">GET</span> /api/v1/logs</h3>
+<p>读取本地任务日志（<code>&lt;数据目录&gt;/logs/&lt;QQ&gt;/&lt;日期&gt;.log</code>），不访问游戏上游。文件不存在时返回空列表。</p>
+<table>
+<tr><th>参数</th><th>默认</th><th>说明</th></tr>
+<tr><td><code>date</code></td><td>服务器当天</td><td><code>YYYY-MM-DD</code>，必须是有效日期</td></tr>
+<tr><td><code>limit</code></td><td><code>50</code></td><td>返回最近多少行，1–500</td></tr>
+<tr><td><code>account</code></td><td>—</td><td>指定已登记账号</td></tr>
+</table>
+<p><code>data</code> 字段：<code>account</code>、<code>date</code>、<code>total</code>（当天总行数）、<code>count</code>、<code>lines</code>（末尾 count 行，按时间顺序）、<code>text</code>。</p>
+
+<h3 id="ep-tasks"><span class="m">GET</span> /api/v1/tasks</h3>
+<p>列出全部可执行任务，供 <code>POST /api/v1/tasks/run</code> 与 <code>POST /api/v1/jobs</code> 的 <code>task</code> 参数选用。无参数。</p>
+<p><code>data</code> 字段：<code>count</code>、<code>list[]</code>（<code>id</code> 稳定拼音标识、<code>name</code> 中文任务名）。首项为合成的 <code>{"id": "daiwan", "name": "代玩"}</code>（执行全部已登记账号的全部任务），其后按宏注册顺序列出全部任务（乐斗、竞技场、十二宫等共 127 项）。</p>
+<pre><code>{ "ok": true, "data": { "count": 127, "list": [
+  { "id": "daiwan", "name": "代玩" },
+  { "id": "le_dou", "name": "乐斗" },
+  { "id": "jing_ji_chang", "name": "竞技场" },
+  ...
+] } }</code></pre>
+<div class="note"><code>task</code> 参数传中文 <code>name</code> 或拼音 <code>id</code> 均可（<code>daiwan</code> / <code>代玩</code> 表示执行全部任务）。</div>
+
+<h3 id="ep-tasks-run"><span class="m">POST</span> /api/v1/tasks/run</h3>
+<p>执行单个任务或提交代玩 job。<strong>写操作</strong>：会真实操作游戏账号并写本机文件，与所有执行类接口互斥（冲突返回 <code>409 busy</code>），执行超时 180 秒。</p>
+<table>
+<tr><th>body 字段</th><th>必填</th><th>说明</th></tr>
+<tr><td><code>task</code></td><td class="req">是</td><td>任务中文名或拼音 id（见 <code>GET /api/v1/tasks</code>）；<code>代玩</code>/<code>daiwan</code> = 执行全部任务</td></tr>
+<tr><td><code>qq</code></td><td class="opt">否</td><td>指定已登记账号；缺省 = 全部已登记账号</td></tr>
+<tr><td><code>wait</code></td><td class="opt">否</td><td>默认 <code>true</code>。单任务同步等结果；<code>代玩</code> 或 <code>wait=false</code> 时转 job</td></tr>
+</table>
+<p>同步执行成功（<code>data</code>）：</p>
+<pre><code>{
+  "mode": "sync",
+  "task": "乐斗",
+  "qq": null,
+  "report": {
+    "total": 2,
+    "succeeded": 2,
+    "failed": 0,
+    "elapsed_seconds": 12.3,
+    "summary": "……排好版的执行摘要（最多 200 行 / 8000 字符）……",
+    "failures": [ [ "123456789", "失败原因" ] ]
+  }
+}</code></pre>
+<p>转 job（代玩或 <code>wait=false</code>，<code>data</code>）：</p>
+<pre><code>{ "job_id": "job_1734800000000_1", "status": "queued", "task": "代玩", "qq": null }</code></pre>
+<div class="warn">执行失败返回 <code>502 exec_failed</code>（<code>message</code> 含原因，如「没有已登记的账号」）；同步执行期间再发执行请求返回 <code>409 busy</code>。</div>
+
+<h3 id="ep-jobs"><span class="m">POST</span> /api/v1/jobs · <span class="m">GET</span> /api/v1/jobs</h3>
+<p><strong>POST</strong>：显式提交 job。<code>task</code> 缺省 = 代玩（全部任务）；空 body 视为 <code>{}</code>。响应同上「转 job」结构。</p>
+<p><strong>GET</strong>：最近 job 列表（最新在前，内存最多保留 100 条，进程重启清空）。<code>data</code> 字段：<code>count</code>、<code>list[]</code>（<code>job_id</code>、<code>task</code>、<code>qq</code>、<code>status</code>、<code>elapsed_seconds</code>）。</p>
+<pre><code>{ "ok": true, "data": { "count": 2, "list": [
+  { "job_id": "job_1734800000000_1", "task": "代玩", "qq": null, "status": "running", "elapsed_seconds": 35.2 },
+  { "job_id": "job_1734799000000_0", "task": "乐斗", "qq": "123456789", "status": "done", "elapsed_seconds": 12.3 }
+] } }</code></pre>
+
+<h3 id="ep-jobs-detail"><span class="m">GET</span> /api/v1/jobs/{id}</h3>
+<p>job 详情：状态 + 报告。状态流转 <code>queued → running → done / failed</code>。不存在返回 <code>404 not_found</code>。</p>
+<p><code>data</code> 字段：<code>job_id</code>、<code>task</code>、<code>qq</code>、<code>status</code>、<code>elapsed_seconds</code>、<code>report</code>（成功时同 <code>tasks/run</code> 的 report，未完成为 <code>null</code>）、<code>error</code>（失败原因字符串，否则 <code>null</code>）。</p>
+<pre><code>{ "ok": true, "data": {
+  "job_id": "job_1734800000000_1",
+  "task": "代玩",
+  "qq": null,
+  "status": "done",
+  "elapsed_seconds": 210.5,
+  "report": { "total": 2, "succeeded": 1, "failed": 1, "elapsed_seconds": 210.5,
+              "summary": "……", "failures": [ [ "123456789", "……" ] ] },
+  "error": null
+} }</code></pre>
+<div class="note">job 仅存内存：不支持取消，重启即失。轮询建议间隔 ≥2 秒（每次轮询也计入限流配额）。</div>
+
+<h3 id="ep-account-write"><span class="m">POST</span> /api/v1/accounts · <span class="m">DELETE</span> /api/v1/accounts/{qq}</h3>
+<p><strong>POST</strong>：登记账号。body <code>{"cookie": "登录 Cookie"}</code>。服务端先本地校验格式（必须包含 <code>openId</code>、<code>accessToken</code>、<code>newuin</code>），再联网校验并写入 <code>cookies.json</code>。与任务执行互斥（<code>409 busy</code>）。</p>
+<pre><code>curl -s -X POST -H "Authorization: Bearer $DLD_API_TOKEN" -H "Content-Type: application/json" \
+  -d '{"cookie":"openId=xxx; accessToken=yyy; newuin=123456789"}' \
+  http://127.0.0.1:8765/api/v1/accounts
+
+{ "ok": true, "data": { "registered": true, "qq": "123456789" } }</code></pre>
+<p>格式错误返回 <code>400 invalid_param</code>（错误信息<strong>不回显 Cookie 内容</strong>）；联网校验失败返回 <code>502 register_failed</code>。<strong>响应与日志绝不包含 Cookie。</strong></p>
+<p><strong>DELETE</strong>：注销账号。幂等——账号不存在也返回成功，<code>removed</code> 标记是否真的移除了。同样与任务执行互斥。</p>
+<pre><code>curl -s -X DELETE -H "Authorization: Bearer $DLD_API_TOKEN" \
+  http://127.0.0.1:8765/api/v1/accounts/123456789
+
+{ "ok": true, "data": { "removed": true, "qq": "123456789" } }</code></pre>
+
+<h3 id="ep-config"><span class="m">GET</span> /api/v1/config</h3>
+<p>全局配置 + 各账号玩法配置（矿洞、掠夺、历练、门派等 33 项开关）。均为玩法配置，<strong>不含任何 Cookie / 令牌字段</strong>。无参数。</p>
+<pre><code>{ "ok": true, "data": {
+  "global": { "...": "全局配置字段" },
+  "accounts": [
+    { "qq": "123456789", "config": { "矿洞": true, "掠夺": true, "...": "..." } }
+  ]
+} }</code></pre>
+
+<h3 id="ep-config-sync"><span class="m">POST</span> /api/v1/config/sync</h3>
+<p>同步全部账号配置（对应命令行「同步配置」）：拉取上游最新配置并与本地比对、落盘，返回变更列表。无 body 字段。与任务执行互斥（<code>409 busy</code>）。</p>
+<pre><code>curl -s -X POST -H "Authorization: Bearer $DLD_API_TOKEN" \
+  http://127.0.0.1:8765/api/v1/config/sync
+
+{ "ok": true, "data": { "changes": [ "QQ 123456789：新增「竞技场」开关" ], "count": 1 } }</code></pre>
+
+<h3 id="ep-dirs"><span class="m">GET</span> /api/v1/dirs</h3>
+<p>标准目录路径（对应命令行「标准目录」）。无参数。返回的均为展示用字符串。</p>
+<pre><code>{ "ok": true, "data": {
+  "data_dir": "C:\\Users\\xxx\\.dld",
+  "config_dir": "...",
+  "logs_dir": "...",
+  "cookies_file": "...",
+  "global_config_file": "...",
+  "api_token_file": "...\\api_token.txt"
+} }</code></pre>
+</section>
+<section id="errors">
+<h2>错误码</h2>
+<table>
+<tr><th>HTTP</th><th><code>error.code</code></th><th>含义 / 处理建议</th></tr>
+<tr><td>400</td><td><code>invalid_param</code></td><td>参数缺失、格式错误、超出范围、未知参数或把令牌放进了 URL。按 <code>message</code> 修正</td></tr>
+<tr><td>400</td><td><code>account_required</code></td><td>本机登记了多个账号且未传 <code>account</code>。带 QQ 号重试</td></tr>
+<tr><td>400</td><td><code>bad_request</code></td><td>HTTP 请求本身不合法（请求行/请求头/查询串格式错误或请求不完整）</td></tr>
+<tr><td>401</td><td><code>unauthorized</code></td><td>缺少或错误的访问令牌。检查 <code>Authorization: Bearer &lt;令牌&gt;</code></td></tr>
+<tr><td>404</td><td><code>not_found</code></td><td>接口路径或 job / 账号不存在</td></tr>
+<tr><td>404</td><td><code>player_not_found</code></td><td>查人时未找到该玩家</td></tr>
+<tr><td>405</td><td><code>method_not_allowed</code></td><td>使用了不支持的方法（响应头 <code>Allow: GET, POST, DELETE</code>；部分接口仅支持其中一两种）</td></tr>
+<tr><td>409</td><td><code>no_account</code></td><td>尚未登记账号，或指定的 <code>account</code> 未登记。先执行 <code>dld 登记</code></td></tr>
+<tr><td>409</td><td><code>busy</code></td><td>另一个执行类操作（任务 / 登记 / 注销 / 配置同步）正在进行。等待后重试；job 模式不受影响（排队执行）</td></tr>
+<tr><td>413</td><td><code>request_too_large</code></td><td>请求超过 16 KB</td></tr>
+<tr><td>429</td><td><code>rate_limited</code></td><td>超过每分钟限额，按响应头 <code>Retry-After</code> 秒数重试</td></tr>
+<tr><td>500</td><td><code>internal_error</code></td><td>服务端内部错误（如读取账号/日志文件失败、注销失败）</td></tr>
+<tr><td>502</td><td><code>upstream_error</code></td><td>游戏上游返回错误或请求失败，可按 <code>message</code> 提示稍后重试</td></tr>
+<tr><td>502</td><td><code>cookie_invalid</code></td><td>账号 Cookie 失效，需要重新 <code>dld 登记</code></td></tr>
+<tr><td>502</td><td><code>replay_unavailable</code></td><td>回放不存在、已过期或已回收</td></tr>
+<tr><td>502</td><td><code>exec_failed</code></td><td>任务执行失败（如没有已登记账号、上游异常），<code>message</code> 含原因</td></tr>
+<tr><td>502</td><td><code>register_failed</code></td><td>账号登记失败（联网校验未通过等）</td></tr>
+<tr><td>503</td><td><code>maintenance</code></td><td>大乐斗维护中</td></tr>
+<tr><td>504</td><td><code>upstream_timeout</code></td><td>访问上游整体超时（45 秒）</td></tr>
+</table>
+<p>所有错误响应都是统一结构，机器人可直接取 <code>error.message</code> 作为用户提示。</p>
+</section>
+
+<section id="play">
+<h2>在线调试</h2>
+<p>请求由你的浏览器直接发往下方地址（与本页同源部署，无跨域问题）。令牌只保存在本页内存里，刷新即清空，不会写入任何文件。</p>
+<div class="grid2">
+<div class="field"><label>服务地址（Base URL）</label><input id="base" spellcheck="false"></div>
+<div class="field"><label>访问令牌（<code>health</code> 不需要）</label><input id="token" type="password" spellcheck="false" placeholder="Bearer 令牌，见启动日志或数据目录 api_token.txt"></div>
+</div>
+<div class="field"><label>接口</label><select id="ep"></select></div>
+<div id="params"></div>
+<div>
+<button class="btn" id="send">发送请求</button>
+<button class="btn ghost" id="curlbtn">生成 curl 命令</button>
+</div>
+<div id="status"></div>
+<pre id="curlout" style="display:none"></pre>
+<pre id="out" style="display:none"></pre>
+<div id="textprev" style="display:none;white-space:pre-wrap;background:#f6f8fa;border:1px solid var(--line);border-radius:8px;padding:10px 14px;font-size:14px"></div>
+</section>
+
+<section id="exec">
+<h2>任务执行</h2>
+<p>执行类接口（POST / DELETE）的调试面板，覆盖任务执行、账号登记/注销、配置同步。服务地址与令牌复用上方「在线调试」的输入，令牌只保存在本页内存里。执行类操作在服务器端串行：重复提交会返回 <code>409 busy</code>（job 模式不受影响，会排队执行）。</p>
+<h3>任务执行</h3>
+<div class="grid2">
+<div class="field"><label>任务（列表来自 <code>GET /api/v1/tasks</code>）</label>
+<div style="display:flex;gap:8px;align-items:center">
+<select id="tasksel" style="flex:1"></select>
+<button class="btn ghost" id="loadtasks" style="margin:0;flex:none">加载任务列表</button>
+</div></div>
+<div class="field"><label>qq（可选，留空 = 所有已登记账号）</label><input id="taskqq" spellcheck="false" placeholder="QQ 号，可留空"></div>
+</div>
+<div>
+<button class="btn" id="runsync">同步执行（wait=true）</button>
+<button class="btn" id="runjob">提交 job（代玩 / wait=false）</button>
+<button class="btn ghost" id="refreshjobs">刷新 job 列表</button>
+</div>
+<div id="execstatus"></div>
+<pre id="execout" style="display:none"></pre>
+<h3>最近 job</h3>
+<pre id="jobslist" style="display:none"></pre>
+<h3>账号管理</h3>
+<div class="field"><label>Cookie（登记用，仅发送到本机 API，本页不保存、不回显）</label><input id="regcookie" type="password" spellcheck="false" placeholder="openId=…; accessToken=…; newuin=…"></div>
+<div class="field"><label>注销的 QQ 号</label><input id="delqq" spellcheck="false" placeholder="5-12 位数字"></div>
+<div>
+<button class="btn" id="regbtn">登记账号</button>
+<button class="btn ghost" id="delbtn">注销账号</button>
+<button class="btn ghost" id="syncbtn">同步配置</button>
+</div>
+<div id="acctstatus"></div>
+<pre id="acctout" style="display:none"></pre>
+</section>
+</main>
+<footer>查询 + 任务执行 · 默认仅监听本机 · 令牌等同密码，请勿提交到 Git 或发到群里；执行类接口会真实操作游戏账号，请谨慎使用。完整文档见仓库 <code>docs/API.md</code>，使用边界见 <code>docs/API_POLICY.md</code>。</footer>
+<script>
+"use strict";
+var ENDPOINTS=[
+{path:"/api/v1/health",label:"GET /api/v1/health — 健康检查（免令牌）",auth:false,params:[]},
+{path:"/api/v1/accounts",label:"GET /api/v1/accounts — 已登记账号列表",auth:true,params:[]},
+{path:"/api/v1/profile",label:"GET /api/v1/profile — 查任意玩家资料",auth:true,params:[
+ {k:"uin",label:"uin（要查询的 QQ 号）",req:true,ph:"5-12 位数字"},
+ {k:"account",label:"account（可选，发起查询的本地账号）",ph:"QQ 号，可留空"}]},
+{path:"/api/v1/activity",label:"GET /api/v1/activity — 今日活跃度",auth:true,params:[
+ {k:"account",label:"account（可选）",ph:"QQ 号，可留空"}]},
+{path:"/api/v1/materials",label:"GET /api/v1/materials — 材料库存",auth:true,params:[
+ {k:"filter",label:"filter（可选，按名称筛选，≤32 字符）",ph:"如：魂"},
+ {k:"account",label:"account（可选）",ph:"QQ 号，可留空"}]},
+{path:"/api/v1/records",label:"GET /api/v1/records — 乐斗/赛事/活动记录",auth:true,params:[
+ {k:"type",label:"type",type:"select",opts:["ledou","match","wulin","ascend","dream","abyss","saved"],def:"ledou"},
+ {k:"limit",label:"limit（1-100，默认 20）",ph:"20"},
+ {k:"offset",label:"offset（0-100000，默认 0）",ph:"0"},
+ {k:"account",label:"account（可选）",ph:"QQ 号，可留空"}]},
+{path:"/api/v1/wulin",label:"GET /api/v1/wulin — 武林大会",auth:true,params:[
+ {k:"op",label:"op",type:"select",opts:["groups","bracket"],def:"groups"},
+ {k:"level",label:"level（仅 groups：0/1/5）",ph:"0"},
+ {k:"id",label:"id（仅 bracket 必填，赛场/分组 ID）",ph:"1-32 位字母数字_-"},
+ {k:"account",label:"account（可选）",ph:"QQ 号，可留空"}]},
+{path:"/api/v1/replay",label:"GET /api/v1/replay — 战斗回放",auth:true,params:[
+ {k:"id",label:"id（回放 ID，必填；用 records 返回的 replay_id）",req:true,ph:"如 123456789_3_7714891020404298805"},
+ {k:"type",label:"type",type:"select",opts:["auto","viewother","wulinrep","toprep","ascend","dream","abyss","couple","knight","throne"],def:"auto"},
+ {k:"account",label:"account（可选）",ph:"QQ 号，可留空"}]},
+{path:"/api/v1/logs",label:"GET /api/v1/logs — 本地任务日志",auth:true,params:[
+ {k:"date",label:"date（YYYY-MM-DD，默认当天）",ph:"2026-12-21"},
+ {k:"limit",label:"limit（1-500，默认 50）",ph:"50"},
+ {k:"account",label:"account（可选）",ph:"QQ 号，可留空"}]}
+];
+function $(id){return document.getElementById(id)}
+var baseEl=$("base"),tokenEl=$("token"),epEl=$("ep"),paramsEl=$("params"),statusEl=$("status"),outEl=$("out"),curlEl=$("curlout"),textEl=$("textprev");
+baseEl.value=(location.protocol==="http:"||location.protocol==="https:")?location.origin:"http://127.0.0.1:8765";
+ENDPOINTS.forEach(function(e,i){var o=document.createElement("option");o.value=String(i);o.textContent=e.label;epEl.appendChild(o)});
+function cur(){return ENDPOINTS[Number(epEl.value)||0]}
+function renderParams(){
+ var ep=cur();paramsEl.innerHTML="";
+ ep.params.forEach(function(p){
+  var d=document.createElement("div");d.className="field";
+  var lb=document.createElement("label");lb.textContent=p.label+(p.req?" ":"")+(p.req?"（必填）":"");d.appendChild(lb);
+  var inp;
+  if(p.type==="select"){inp=document.createElement("select");p.opts.forEach(function(v){var o=document.createElement("option");o.value=v;o.textContent=v;if(v===p.def)o.selected=true;inp.appendChild(o)})}
+  else{inp=document.createElement("input");inp.spellcheck=false;if(p.ph)inp.placeholder=p.ph}
+  inp.id="p_"+p.k;inp.dataset.k=p.k;d.appendChild(inp);paramsEl.appendChild(d);
+ });
+}
+epEl.addEventListener("change",function(){renderParams();outEl.style.display="none";curlEl.style.display="none";textEl.style.display="none";statusEl.textContent=""});
+function collect(){
+ var ep=cur(),qs=[];
+ ep.params.forEach(function(p){
+  var el=$("p_"+p.k);if(!el)return;
+  var v=(el.value||"").trim();
+  if(p.req&&!v){el.focus();return {err:"请填写必填参数："+p.k}}
+  if(v)qs.push(encodeURIComponent(p.k)+"="+encodeURIComponent(v));
+ });
+ return {qs:qs};
+}
+function buildUrl(ep,c){
+ var b=baseEl.value.trim().replace(/\/+$/,"");
+ return b+ep.path+(c.qs.length?"?"+c.qs.join("&"):"");
+}
+function setCurl(ep,c,url){
+ var t=tokenEl.value.trim();
+ var cmd="curl -s";
+ if(ep.auth&&t)cmd+=' -H "Authorization: Bearer '+t+'"';
+ cmd+=' "'+url+'"';
+ curlEl.textContent=cmd;curlEl.style.display="block";
+}
+$("curlbtn").addEventListener("click",function(){
+ var ep=cur(),c=collect();if(c.err){statusEl.innerHTML='<span class="st-err">'+c.err+"</span>";return}
+ setCurl(ep,c,buildUrl(ep,c));statusEl.textContent="";outEl.style.display="none";textEl.style.display="none";
+});
+$("send").addEventListener("click",async function(){
+ var ep=cur(),c=collect();
+ statusEl.textContent="";outEl.style.display="none";textEl.style.display="none";curlEl.style.display="none";
+ if(c.err){statusEl.innerHTML='<span class="st-err">'+c.err+"</span>";return}
+ var t=tokenEl.value.trim();
+ if(ep.auth&&!t){statusEl.innerHTML='<span class="st-err">该接口需要令牌，请在上方填写</span>';return}
+ var url=buildUrl(ep,c);
+ var headers={};if(t)headers["Authorization"]="Bearer "+t;
+ var btn=$("send");btn.disabled=true;statusEl.textContent="请求中…";
+ var t0=performance.now();
+ try{
+  var resp=await fetch(url,{headers:headers});
+  var ms=Math.round(performance.now()-t0);
+  var body=await resp.text();
+  var cls=resp.ok?"st-ok":"st-err";
+  statusEl.innerHTML='<span class="'+cls+'">HTTP '+resp.status+"</span> <span class='pill'>"+ms+" ms</span> <span class='pill'>"+url+"</span>";
+  var pretty=body;
+  try{pretty=JSON.stringify(JSON.parse(body),null,2)}catch(e){}
+  if(pretty.length>150000)pretty=pretty.slice(0,150000)+"\n…（响应过长，已截断显示；完整内容请复制 curl 命令自行请求）";
+  outEl.textContent=pretty;outEl.style.display="block";
+  try{var j=JSON.parse(body);if(j&&j.data&&typeof j.data.text==="string"){textEl.textContent=j.data.text;textEl.style.display="block"}}catch(e){}
+ }catch(e){
+  statusEl.innerHTML='<span class="st-err">请求失败：'+String(e)+"</span>";
+ }finally{btn.disabled=false}
+});
+renderParams();
+fetch(baseEl.value+"/api/v1/health").then(function(r){return r.json()}).then(function(j){
+ if(j&&j.ok&&j.data){$("verbadge").textContent="v"+(j.data.version||"?");}
+}).catch(function(){});
+
+// ── 任务执行面板 ──
+var taskSel=$("tasksel"),execStatusEl=$("execstatus"),execOutEl=$("execout"),jobsListEl=$("jobslist"),acctStatusEl=$("acctstatus"),acctOutEl=$("acctout");
+function execUrl(path){return baseEl.value.trim().replace(/\/+$/,"")+path}
+function execHeaders(withBody){
+ var h={};if(withBody)h["Content-Type"]="application/json";
+ var t=tokenEl.value.trim();if(t)h["Authorization"]="Bearer "+t;return h;
+}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+function requireToken(el){
+ if(!tokenEl.value.trim()){el.innerHTML='<span class="st-err">该操作需要令牌，请先在上方「在线调试」填写</span>';return false}
+ return true;
+}
+async function execCall(method,path,body){
+ var resp=await fetch(execUrl(path),{method:method,headers:execHeaders(body!==undefined),body:body===undefined?undefined:JSON.stringify(body)});
+ var text=await resp.text();
+ var j=null;try{j=JSON.parse(text)}catch(e){}
+ if(!resp.ok||(j&&j.ok===false)){
+  var msg=(j&&j.error&&j.error.message)||text||("HTTP "+resp.status);
+  throw new Error("HTTP "+resp.status+"："+msg);
+ }
+ return (j&&j.data!==undefined)?j.data:j;
+}
+function taskBody(wait){
+ var b={task:taskSel.value||"代玩",wait:wait};
+ var q=$("taskqq").value.trim();if(q)b.qq=q;
+ return b;
+}
+var pollTimer=null;
+function stopPoll(){if(pollTimer){clearInterval(pollTimer);pollTimer=null}}
+function renderJob(d){
+ var qq=d.qq||"全部账号";
+ var line="<b>"+esc(d.job_id)+"</b> · "+esc(d.task||"?")+" · "+esc(qq)+" · <span class='pill'>"+esc(d.status)+"</span>"+(d.elapsed_seconds!=null?" · "+d.elapsed_seconds+" s":"");
+ if(d.status==="done"&&d.report){
+  var r=d.report;
+  line+="<br>成功 "+(r.succeeded!=null?r.succeeded:"?")+" / "+(r.total!=null?r.total:"?")+"，失败 "+(r.failed!=null?r.failed:"?");
+  if(r.failures&&r.failures.length)line+="<br>失败明细："+r.failures.map(function(f){return esc(f[0])+"："+esc(f[1])}).join("；");
+  if(r.summary)line+="<br><span style='color:var(--muted)'>摘要：</span><br>"+esc(r.summary);
+ }
+ if(d.status==="failed"&&d.error)line+="<br><span class='st-err'>"+esc(d.error)+"</span>";
+ execStatusEl.innerHTML=line;
+}
+function pollJob(id){
+ stopPoll();
+ var tick=async function(){
+  try{
+   var d=await execCall("GET","/api/v1/jobs/"+encodeURIComponent(id));
+   renderJob(d);
+   if(d.status==="done"||d.status==="failed")stopPoll();
+  }catch(e){execStatusEl.innerHTML='<span class="st-err">轮询失败：'+esc(e.message||e)+"</span>";stopPoll()}
+ };
+ tick();
+ pollTimer=setInterval(tick,2000);
+}
+$("loadtasks").addEventListener("click",async function(){
+ if(!requireToken(execStatusEl))return;
+ execStatusEl.textContent="加载任务列表…";
+ try{
+  var d=await execCall("GET","/api/v1/tasks");
+  var list=d.list||[];
+  taskSel.innerHTML="";
+  var dft=document.createElement("option");dft.value="代玩";dft.textContent="代玩（全部任务）";taskSel.appendChild(dft);
+  list.forEach(function(t){var o=document.createElement("option");o.value=t.id;o.textContent=t.name+"（"+t.id+"）";taskSel.appendChild(o)});
+  execStatusEl.innerHTML='<span class="st-ok">已加载 '+list.length+" 个任务</span>";
+ }catch(e){execStatusEl.innerHTML='<span class="st-err">加载失败：'+esc(e.message||e)+"</span>"}
+});
+$("runsync").addEventListener("click",async function(){
+ if(!requireToken(execStatusEl))return;
+ stopPoll();execOutEl.style.display="none";
+ execStatusEl.textContent="执行中（服务器最长执行 180 秒）…";
+ try{
+  var d=await execCall("POST","/api/v1/tasks/run",taskBody(true));
+  if(d.job_id){execStatusEl.innerHTML='<span class="pill">代玩走 job 模式，已提交 '+esc(d.job_id)+"</span>";pollJob(d.job_id);return}
+  var r=d.report||{};
+  execStatusEl.innerHTML='<span class="st-ok">执行完成</span> <span class="pill">'+esc(d.task||"")+"</span> <span class='pill'>成功 "+(r.succeeded!=null?r.succeeded:"?")+" / "+(r.total!=null?r.total:"?")+"</span> <span class='pill'>失败 "+(r.failed!=null?r.failed:"?")+"</span> <span class='pill'>"+(r.elapsed_seconds!=null?r.elapsed_seconds:"?")+" s</span>";
+  execOutEl.textContent=JSON.stringify(r,null,2);execOutEl.style.display="block";
+ }catch(e){execStatusEl.innerHTML='<span class="st-err">'+esc(e.message||e)+"</span>"}
+});
+$("runjob").addEventListener("click",async function(){
+ if(!requireToken(execStatusEl))return;
+ stopPoll();execOutEl.style.display="none";
+ execStatusEl.textContent="提交 job…";
+ try{
+  var d=await execCall("POST","/api/v1/tasks/run",taskBody(false));
+  execStatusEl.innerHTML='<span class="pill">已提交 job '+esc(d.job_id)+"（"+esc(d.task||"代玩")+"），每 2 秒自动刷新状态</span>";
+  pollJob(d.job_id);
+ }catch(e){execStatusEl.innerHTML='<span class="st-err">'+esc(e.message||e)+"</span>"}
+});
+$("refreshjobs").addEventListener("click",async function(){
+ if(!requireToken(execStatusEl))return;
+ try{
+  var d=await execCall("GET","/api/v1/jobs");
+  var list=d.list||[];
+  if(!list.length){jobsListEl.textContent="（暂无 job）";jobsListEl.style.display="block";return}
+  jobsListEl.textContent=list.map(function(j){
+   return j.job_id+"  "+(j.task||"?")+"  "+(j.qq||"全部账号")+"  "+j.status+(j.elapsed_seconds!=null?"  "+j.elapsed_seconds+"s":"");
+  }).join("\n");
+  jobsListEl.style.display="block";
+ }catch(e){execStatusEl.innerHTML='<span class="st-err">'+esc(e.message||e)+"</span>"}
+});
+$("regbtn").addEventListener("click",async function(){
+ if(!requireToken(acctStatusEl))return;
+ var cookie=$("regcookie").value.trim();
+ if(!cookie){acctStatusEl.innerHTML='<span class="st-err">请填写 Cookie</span>';return}
+ acctStatusEl.textContent="登记中（联网校验 Cookie）…";acctOutEl.style.display="none";
+ try{
+  var d=await execCall("POST","/api/v1/accounts",{cookie:cookie});
+  $("regcookie").value="";
+  acctStatusEl.innerHTML='<span class="st-ok">已登记 '+esc(d.qq)+"</span>";
+ }catch(e){acctStatusEl.innerHTML='<span class="st-err">'+esc(e.message||e)+"</span>"}
+});
+$("delbtn").addEventListener("click",async function(){
+ if(!requireToken(acctStatusEl))return;
+ var qq=$("delqq").value.trim();
+ if(!qq){acctStatusEl.innerHTML='<span class="st-err">请填写要注销的 QQ 号</span>';return}
+ try{
+  var d=await execCall("DELETE","/api/v1/accounts/"+encodeURIComponent(qq));
+  acctStatusEl.innerHTML=d.removed?'<span class="st-ok">已注销 '+esc(d.qq)+"</span>":'<span class="pill">'+esc(d.qq)+" 本来就不在账号列表（幂等）</span>";
+ }catch(e){acctStatusEl.innerHTML='<span class="st-err">'+esc(e.message||e)+"</span>"}
+});
+$("syncbtn").addEventListener("click",async function(){
+ if(!requireToken(acctStatusEl))return;
+ acctStatusEl.textContent="同步配置中…";acctOutEl.style.display="none";
+ try{
+  var d=await execCall("POST","/api/v1/config/sync",{});
+  var changes=d.changes||[];
+  acctStatusEl.innerHTML='<span class="st-ok">同步完成，变更 '+changes.length+" 项</span>";
+  acctOutEl.textContent=changes.length?changes.join("\n"):"（无变更）";acctOutEl.style.display="block";
+ }catch(e){acctStatusEl.innerHTML='<span class="st-err">'+esc(e.message||e)+"</span>"}
+});
+</script>
+</body>
+</html>

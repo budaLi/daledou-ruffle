@@ -1,5 +1,9 @@
 //! 经脉传功
 //!
+//! 活跃度任务「传功12次」的自动化入口：单次运行最多传功 12 次
+//! （`DAILY_CHUAN_GONG`），做满即停，避免多耗传功符。本任务是
+//! 「只堆材料」`MATERIALS_ONLY` 的例外——传功是活跃度刚需，故不受其停用。
+//!
 //! 传功得到的内力先进入「待拾取」列表（文字版 `sub=1` 页面里
 //! `sub=4&intf_id=&cult=&idx=` 的链接）。拾取后进入丹田，丹田凑满
 //! 4 个再合成时，合成只保留其中等级/修为最高的那一个，所以不能像
@@ -23,12 +27,15 @@ use serde_json::Value;
 
 use crate::dw::daledou::DaLeDou;
 use crate::dw::html::{between, number_after, numbers_between};
-use crate::dw::tasks::common::{MATERIALS_ONLY, NO_CONTENT, first_line, get};
+use crate::dw::tasks::common::{NO_CONTENT, first_line, get};
 
 const TASK: &str = "经脉";
 
 /// 单次传功至少需要的传功符数量
 const CHUAN_GONG_COST: u32 = 200;
+
+/// 单次运行最多传功次数：对应活跃度任务「传功12次」，做满即停
+const DAILY_CHUAN_GONG: u32 = 12;
 
 /// 单次运行最多处理轮数，防止服务端异常时无限循环
 const MAX_ROUNDS: u32 = 40;
@@ -43,11 +50,6 @@ const MAX_LEVEL: u32 = 5;
 const MERGE_SIZE: usize = 4;
 
 pub async fn run(d: &DaLeDou) {
-    if MATERIALS_ONLY {
-        d.log(TASK, "已按「只堆材料」停用：不传功、不拾取、不融合");
-        return;
-    }
-
     if let Some(state) = fetch_state(d).await {
         d.log(TASK, &format!("当前：{}", summarize(&state)));
         if all_level_five(&state) {
@@ -220,6 +222,12 @@ async fn level_up(d: &DaLeDou) {
         let result = result_text(&html).to_string();
         d.log(TASK, &format!("传功（{master}）-> {result}"));
         chuan_gong += 1;
+
+        // 活跃度任务「传功12次」做满即停，避免多耗传功符
+        if chuan_gong >= DAILY_CHUAN_GONG {
+            d.log(TASK, &format!("今日传功已达 {DAILY_CHUAN_GONG} 次，停止"));
+            break;
+        }
 
         if html.contains("传功符不足！") {
             d.log(TASK, "传功符不足，停止传功");

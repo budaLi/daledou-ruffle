@@ -1,0 +1,10 @@
+{
+  "name": "qq-login-spike",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "可行性验证：无头浏览器打开 QQ 登录页，扫码后抓取乐斗 cookie",
+  "dependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}

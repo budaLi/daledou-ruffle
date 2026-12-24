@@ -51,6 +51,7 @@ pub async fn run(d: &DaLeDou) {
 
     // 战斗期
     if data.is_sea_fighting == "1" || data.is_top_fighting == "1" {
+        d.log(TASK, "结拜战斗进行中，暂无可操作");
         return;
     }
 
@@ -59,6 +60,9 @@ pub async fn run(d: &DaLeDou) {
         // 未报名
         if data.has_sign_flag == "0" {
             报名无限制区(d, &data.ground_id).await;
+        } else {
+            // 已报名：明确记一条，避免任务静默、回复里没有日志
+            d.log(TASK, "报名期内已报名，等待开赛");
         }
     } else if data.sign_time == "0" {
         // 非报名期
@@ -84,6 +88,8 @@ async fn 战况(d: &DaLeDou) {
     #[derive(Deserialize)]
     struct ZhanKuang {
         result: String,
+        #[serde(default)]
+        msg: String, // 错误信息（该接口失败时不一定返回此字段）
         #[serde(rename = "cheerTime")]
         cheer_time: String, // 是否助威时间
         #[serde(rename = "hasCheer")]
@@ -100,6 +106,14 @@ async fn 战况(d: &DaLeDou) {
     };
 
     if data.result != "0" {
+        d.log(
+            TASK,
+            if data.msg.is_empty() {
+                "结拜战况查询失败"
+            } else {
+                data.msg.as_str()
+            },
+        );
         return;
     }
 
@@ -110,6 +124,12 @@ async fn 战况(d: &DaLeDou) {
         // 非助威时间已助威
         领奖(d).await;
         领斗币(d).await;
+    } else if data.cheer_time == "1" {
+        // 助威期内已助威过，等待决赛后领奖
+        d.log(TASK, "助威期内已助威，等待开奖后领奖");
+    } else {
+        // 不在助威/领奖时间（如报名期结束后、开奖前）
+        d.log(TASK, "当前不在助威或领奖时间，无需操作");
     }
 }
 

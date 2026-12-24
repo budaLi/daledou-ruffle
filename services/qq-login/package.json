@@ -1,0 +1,13 @@
+{
+  "name": "qq-login",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Q宠大乐斗 QQ 扫码登录服务：公网登录页 + 无头浏览器抓 cookie + openid 绑定",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js"
+  },
+  "dependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}

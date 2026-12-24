@@ -1,0 +1,16 @@
+{
+  "name": "dld-qq-direct",
+  "version": "0.1.0",
+  "private": true,
+  "description": "独立 QQ 机器人：直接监听消息并调用 dld API，不依赖 dsh 或 DeepSeek",
+  "type": "module",
+  "main": "bot.js",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env bot.js",
+    "test": "node test-commands.js"
+  },
+  "dependencies": {
+    "@tencent-connect/qqbot-nodejs": "^1.1.0",
+    "https-proxy-agent": "^9.1.0"
+  }
+}

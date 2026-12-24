@@ -1,8 +1,9 @@
-//! 账号级别日志记录器：任务发消息到有界通道，单一 [`LogWriter`] 统一落盘
+//! 账号级别日志记录器：任务发消息到有界通道，由消费方统一落盘
 //!
 //! 每个 [`Logger`] 实例对应一个 QQ 账号，只负责向日志通道发送消息；
-//! [`LogWriter`] 消费通道消息，写入 `<qq>/YYYY-MM-DD.log` 文件，
-//! 是否同步输出到控制台由开关控制；
+//! 消费方（桌面端为日志收集任务，Android 端为 JNI 调用）通过
+//! [`append_message`] 写入 `<qq>/YYYY-MM-DD.log` 文件，
+//! 是否同步输出到控制台由消费方决定；
 //! 同时提供 [`cleanup_old_logs`] 按保留天数自动清理过期日志
 //!
 //! 文件写入为每次打开→追加→关闭
@@ -15,7 +16,7 @@ use anyhow::{Result, bail};
 use jiff::civil::{Date, DateTime};
 use jiff::{Span, ZonedDateTime};
 use tokio::sync::mpsc::error::TrySendError;
-use tokio::sync::mpsc::{Receiver, Sender};
+use tokio::sync::mpsc::Sender;
 
 /// 日志通道容量：足以容纳所有任务的日志突发，超出时丢弃新日志
 pub(crate) const LOG_CHANNEL_CAPACITY: usize = 1024;
@@ -38,8 +39,8 @@ pub struct Logger {
 impl Logger {
     /// 创建日志记录器
     ///
-    /// 创建前校验日志目录可写，消息由 [`LogWriter`] 统一落盘，
-    /// 是否同步输出到控制台由 [`LogWriter::new`] 的开关控制
+    /// 创建前校验日志目录可写；日志由消费方统一落盘，
+    /// 是否同步输出到控制台由消费方决定
     pub(crate) fn new(logs_dir: &Path, qq: &str, tx: Sender<LogMessage>) -> Result<Self> {
         let log_dir = logs_dir.join(qq);
 
@@ -79,50 +80,9 @@ impl Logger {
     }
 }
 
-/// 日志写入器：消费日志通道，控制台输出并落盘
-pub(crate) struct LogWriter {
-    rx: Receiver<LogMessage>,
-    logs_dir: PathBuf,
-    console: bool,
-}
-
-impl LogWriter {
-    /// 创建日志写入器（`console` 控制是否同步输出到控制台）
-    pub(crate) fn new(rx: Receiver<LogMessage>, logs_dir: &Path, console: bool) -> Self {
-        Self {
-            rx,
-            logs_dir: logs_dir.to_path_buf(),
-            console,
-        }
-    }
-
-    /// 消费日志消息直到通道关闭，随后正常退出
-    pub(crate) async fn run(mut self) {
-        while let Some(msg) = self.rx.recv().await {
-            if self.console {
-                println!(
-                    "{}",
-                    format_console_line(
-                        &msg.now.strftime("%Y-%m-%d %H:%M:%S").to_string(),
-                        &msg.qq,
-                        &msg.task_name,
-                        &msg.result,
-                    )
-                );
-            }
-            self.write(&msg);
-        }
-    }
-
-    /// 写入日志行到文件（每次打开→追加→关闭）
-    fn write(&self, msg: &LogMessage) {
-        append_message(&self.logs_dir, msg);
-    }
-}
-
 /// 将一条日志追加到 `<logs_dir>/<qq>/YYYY-MM-DD.log`（每次打开→追加→关闭）
 ///
-/// JNI 入口没有常驻的 [`LogWriter`] 任务，直接调用这里把日志落盘，
+/// JNI 入口没有常驻的日志消费任务，直接调用这里把日志落盘，
 /// 保证 Android 端的每日收益日报能读到任务日志。
 pub(crate) fn append_message(logs_dir: &Path, msg: &LogMessage) {
     let line = format_file_line(
@@ -148,11 +108,6 @@ pub(crate) fn append_message(logs_dir: &Path, msg: &LogMessage) {
 /// 生成日志行（文件格式）：`14:36:00 | 任务名称：结果`
 fn format_file_line(time: &str, task_name: &str, result: &str) -> String {
     format!("{time} | {task_name}：{result}")
-}
-
-/// 生成日志行（控制台格式）：`2026-06-15 14:36:00 | QQ | 任务名称：结果`
-fn format_console_line(time: &str, qq: &str, task_name: &str, result: &str) -> String {
-    format!("{time} | {qq} | {task_name}：{result}")
 }
 
 /// 根据日期生成日志文件路径：`<logs_dir>/<qq>/YYYY-MM-DD.log`
@@ -253,13 +208,6 @@ mod tests {
         );
     }
 
-    // 控制台行格式
-    #[test]
-    fn test_format_console_line() {
-        let line = format_console_line("2026-06-15 14:30:00", "123456", "开始乐斗", "完成");
-        assert_eq!(line, "2026-06-15 14:30:00 | 123456 | 开始乐斗：完成");
-    }
-
     // 日志文件路径拼接
     #[test]
     fn test_log_file_path() {
@@ -269,22 +217,23 @@ mod tests {
         assert_eq!(path, PathBuf::from("/tmp/dld/123456/2026-06-15.log"));
     }
 
-    // 多条日志经通道落盘，顺序与发送顺序一致
+    // 多条日志经通道按发送顺序落盘
     #[tokio::test]
-    async fn test_writer_persists_logs_in_order() {
+    async fn test_channel_persists_logs_in_order() {
         let dir = tempfile::tempdir().unwrap();
-        let (tx, rx) = tokio::sync::mpsc::channel(LOG_CHANNEL_CAPACITY);
-        let writer = LogWriter::new(rx, dir.path(), false);
+        let (tx, mut rx) = tokio::sync::mpsc::channel(LOG_CHANNEL_CAPACITY);
 
         let logger = Logger::new(dir.path(), "123456", tx.clone()).unwrap();
         let now = ZonedDateTime::now().datetime();
         logger.log(now, "开始乐斗", "完成");
         logger.log(now, "帮派任务", "领取成功");
 
-        // 关闭通道，writer 消费完所有消息后退出
+        // 关闭通道，消费完所有消息后退出
         drop(logger);
         drop(tx);
-        writer.run().await;
+        while let Some(msg) = rx.recv().await {
+            append_message(dir.path(), &msg);
+        }
 
         let content = fs::read_to_string(log_file_path(dir.path(), "123456", now.date())).unwrap();
         let lines: Vec<&str> = content.lines().collect();
@@ -297,8 +246,7 @@ mod tests {
     #[tokio::test]
     async fn test_channel_full_drops_new_logs() {
         let dir = tempfile::tempdir().unwrap();
-        let (tx, rx) = tokio::sync::mpsc::channel(2);
-        let writer = LogWriter::new(rx, dir.path(), false);
+        let (tx, mut rx) = tokio::sync::mpsc::channel(2);
 
         let logger = Logger::new(dir.path(), "123456", tx.clone()).unwrap();
         let now = ZonedDateTime::now().datetime();
@@ -308,13 +256,11 @@ mod tests {
 
         drop(logger);
         drop(tx);
-        writer.run().await;
-
-        let content = fs::read_to_string(log_file_path(dir.path(), "123456", now.date())).unwrap();
-        let lines: Vec<&str> = content.lines().collect();
-        assert_eq!(lines.len(), 2);
-        assert!(lines[0].contains("一：1"));
-        assert!(lines[1].contains("二：2"));
+        let mut names = Vec::new();
+        while let Some(msg) = rx.recv().await {
+            names.push(msg.task_name);
+        }
+        assert_eq!(names, vec!["一", "二"]);
     }
 
     // 通道积压被消费后恢复，后续日志正常发送
@@ -342,10 +288,9 @@ mod tests {
 
     // 不同账号的日志写入各自文件
     #[tokio::test]
-    async fn test_writer_routes_logs_by_qq() {
+    async fn test_channel_routes_logs_by_qq() {
         let dir = tempfile::tempdir().unwrap();
-        let (tx, rx) = tokio::sync::mpsc::channel(LOG_CHANNEL_CAPACITY);
-        let writer = LogWriter::new(rx, dir.path(), false);
+        let (tx, mut rx) = tokio::sync::mpsc::channel(LOG_CHANNEL_CAPACITY);
 
         let logger_a = Logger::new(dir.path(), "111", tx.clone()).unwrap();
         let logger_b = Logger::new(dir.path(), "222", tx.clone()).unwrap();
@@ -356,7 +301,9 @@ mod tests {
         drop(logger_a);
         drop(logger_b);
         drop(tx);
-        writer.run().await;
+        while let Some(msg) = rx.recv().await {
+            append_message(dir.path(), &msg);
+        }
 
         let file_a = log_file_path(dir.path(), "111", now.date());
         let file_b = log_file_path(dir.path(), "222", now.date());

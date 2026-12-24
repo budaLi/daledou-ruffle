@@ -1,0 +1,8 @@
+{
+  "name": "dld-bridge",
+  "version": "0.1.0",
+  "private": true,
+  "description": "dsh cordis 插件：把 dld 原生 HTTP API（dld 接口）桥接为机器人工具",
+  "type": "module",
+  "main": "index.js"
+}

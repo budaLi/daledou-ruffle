@@ -1,0 +1,24 @@
+{
+  "listen": "127.0.0.1",
+  "port": 8765,
+  "token": "",
+  "dld_binary": "build/dld-head/native/dld-core/target/release/dld.exe",
+  "dld_data_dir": "",
+  "task_timeout_sec": 900,
+  "task_whitelist": [
+    "代玩",
+    "乐斗",
+    "武林",
+    "竞技场",
+    "今日活跃度",
+    "帮派商会"
+  ],
+  "onebot": {
+    "enabled": false,
+    "http_base": "http://127.0.0.1:3000",
+    "token": "",
+    "allowed_groups": [],
+    "command_prefix": "#",
+    "reply_truncate": 1200
+  }
+}

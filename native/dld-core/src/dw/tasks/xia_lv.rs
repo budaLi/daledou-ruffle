@@ -30,6 +30,9 @@ pub async fn run(d: &DaLeDou) {
     // 未报名
     if data.apply == "0" {
         报名(d).await;
+    } else {
+        // 已报名：明确记一条，避免任务静默、回复里没有日志
+        d.log(TASK, "已报名侠侣争霸，等待开赛");
     }
 }
 

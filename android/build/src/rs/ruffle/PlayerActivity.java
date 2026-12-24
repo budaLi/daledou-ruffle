@@ -1142,13 +1142,20 @@ public class PlayerActivity extends GameActivity {
         if ("saved".equals(category)) {
             return new String[]{"viewother"};
         }
+        if ("ledou".equals(category)) {
+            // 乐斗记录的【观看】走 petproview -> cmd=viewfight&id=。
+            return new String[]{"viewfight"};
+        }
+        if ("match".equals(category)) {
+            // 赛事/夫妻走 couplefight&subtype=6&id=。
+            return new String[]{"couple", "viewother"};
+        }
         if ("toprep".equals(category) || "bracket".equals(category)) {
             return new String[]{"toprep", "viewother"};
         }
         if ("wulin".equals(category)) {
-            return "1".equals(t) || "2".equals(t)
-                    ? new String[]{"viewother", "wulinrep"}
-                    : new String[]{"wulinrep", "viewother"};
+            // 武林大会动态的录像官方一律走 showwulinrep&id=。
+            return new String[]{"wulinrep", "viewother"};
         }
         if ("couple".equals(category)) {
             return new String[]{"couple", "wulinrep", "viewother"};
@@ -1202,6 +1209,8 @@ public class PlayerActivity extends GameActivity {
                 return "/cgi-bin/petpk?cmd=thronesbattle&op=showreplay&repid=" + id;
             case "couple":
                 return "/cgi-bin/petpk?cmd=couplefight&subtype=6&id=" + id;
+            case "viewfight":
+                return "/cgi-bin/petpk?cmd=viewfight&id=" + id;
             case "viewother":
             default:
                 return "/cgi-bin/petpk?cmd=viewother&id=" + id;

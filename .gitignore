@@ -26,3 +26,18 @@ Thumbs.db
 # 本地日志、账号截图、个人文档 —— 公开仓库绝不提交
 /logs/
 *.docx
+# QQ bot API 服务本地配置（含 token）
+services/qqbot/config.json
+
+# 独立 QQ 机器人（services/qq-direct）：本地密钥与依赖绝不入库
+services/qq-direct/.env
+services/qq-direct/node_modules/
+
+# QQ 扫码登录服务（services/qq-login）：密钥、依赖、绑定数据绝不入库
+services/qq-login/.env
+services/qq-login/node_modules/
+services/qq-login/data/
+services/qq-login-spike/node_modules/
+
+# OneBot 实现的大体积自包含压缩包（本地备用，不入库）
+Lagrange.OneBot_win-x64_net9.0_SelfContained.zip

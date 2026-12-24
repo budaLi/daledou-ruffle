@@ -91,37 +91,56 @@ async fn 免费(d: &DaLeDou) -> bool {
     item.time.len() != 5
 }
 
+#[derive(Deserialize)]
+struct Manors {
+    id: String,
+    #[serde(default)]
+    ownername: String,
+    /// 领主等级——地盘列表里唯一的"强弱"信号（无战力字段）
+    #[serde(default)]
+    ownerlevel: String,
+}
+
+/// 按领主等级从低到高排序，解析失败的排最后；最弱目标排最前。
+fn 排序候选(mut manors: Vec<Manors>) -> Vec<Manors> {
+    manors.sort_by(|a, b| {
+        let av = a.ownerlevel.trim().parse::<u32>().unwrap_or(u32::MAX);
+        let bv = b.ownerlevel.trim().parse::<u32>().unwrap_or(u32::MAX);
+        av.cmp(&bv)
+    });
+    manors
+}
+
 async fn 攻占(d: &DaLeDou) {
     #[derive(Deserialize)]
     struct Query {
+        #[serde(default)]
         result: String,
-        msg: String,
+        #[serde(default)]
         manors: Vec<Manors>,
     }
 
-    #[derive(Deserialize)]
-    struct Manors {
-        id: String,
-    }
-
-    // 无限制区
-    let data: Query = match d.get("cmd=recommendmanor&type=11").await {
-        Ok(v) => v,
-        Err(e) => {
-            d.log(TASK, &format!("{e}"));
-            return;
+    // 遍历各区域收集候选。不再只打无限制区(type=11)——那里的领主 124+ 级，
+    // 远低于己方等级，必输；低级区域领主更弱，才有机会赢。
+    let mut candidates: Vec<Manors> = Vec::new();
+    for zone in 1..=11 {
+        let data: Query =
+            match d.get(&format!("cmd=recommendmanor&type={zone}")).await {
+                Ok(v) => v,
+                Err(_) => continue,
+            };
+        if data.result != "0" {
+            continue;
         }
-    };
+        candidates.extend(data.manors);
+    }
 
-    if data.result != "0" {
-        d.log(TASK, &data.msg);
+    if candidates.is_empty() {
+        d.log(TASK, "未找到可攻占的地盘");
         return;
     }
 
-    // 第一个地盘
-    let Some(item) = data.manors.first() else {
-        return;
-    };
+    let candidates = 排序候选(candidates);
 
     #[derive(Deserialize)]
     struct Response {
@@ -131,23 +150,40 @@ async fn 攻占(d: &DaLeDou) {
         repid: String,
     }
 
-    // 攻占
-    let cmd = format!("cmd=manorfight&type=1&manorid={}", item.id);
-    let data: Response = match d.get(&cmd).await {
-        Ok(v) => v,
-        Err(e) => {
-            d.log(TASK, &format!("{e}"));
-            return;
+    // 依次尝试最弱的至多 3 个目标，被拒则顺延下一个。
+    // manorfight 的 type=1 是攻击方式而非区域（原代码对 type=11 的地盘也用 type=1），
+    // 区域由 manorid 决定，故此处保持 type=1。
+    for item in candidates.iter().take(3) {
+        let data: Response = match d
+            .get(&format!("cmd=manorfight&type=1&manorid={}", item.id))
+            .await
+        {
+            Ok(v) => v,
+            Err(e) => {
+                d.log(TASK, &format!("{e}"));
+                continue;
+            }
+        };
+
+        if data.result != "0" {
+            d.log(
+                TASK,
+                &format!(
+                    "跳过 {}（等级{}）：{}",
+                    item.ownername, item.ownerlevel, data.msg
+                ),
+            );
+            continue;
         }
-    };
 
-    if data.result != "0" {
-        d.log(TASK, &data.msg);
+        d.log(
+            TASK,
+            &format!("攻占 {}（等级{}）", item.ownername, item.ownerlevel),
+        );
+        if !data.repid.is_empty() {
+            抢地盘记录(d, &data.repid).await;
+        }
         return;
-    }
-
-    if !data.repid.is_empty() {
-        抢地盘记录(d, &data.repid).await;
     }
 }
 
@@ -206,4 +242,32 @@ async fn 每日奖励(d: &DaLeDou) {
     };
 
     d.log(TASK, &data.msg);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn manor(ownerlevel: &str) -> Manors {
+        Manors {
+            id: ownerlevel.to_string(),
+            ownername: String::new(),
+            ownerlevel: ownerlevel.to_string(),
+        }
+    }
+
+    #[test]
+    fn test_排序候选_等级升序() {
+        let v = 排序候选(vec![manor("124"), manor("23"), manor("77")]);
+        let levels: Vec<&str> = v.iter().map(|m| m.ownerlevel.as_str()).collect();
+        assert_eq!(levels, vec!["23", "77", "124"]);
+    }
+
+    #[test]
+    fn test_排序候选_非法等级排最后() {
+        let v = 排序候选(vec![manor("x"), manor("50"), manor("")]);
+        assert_eq!(v[0].ownerlevel, "50");
+        assert_ne!(v[1].ownerlevel, "50");
+        assert_ne!(v[2].ownerlevel, "50");
+    }
 }

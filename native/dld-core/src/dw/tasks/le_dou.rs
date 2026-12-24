@@ -19,17 +19,24 @@ const TASK: &str = "乐斗";
 const 好友乐斗上限: usize = 10;
 
 pub async fn run(d: &DaLeDou) {
-    好友_乐斗(d).await;
+    // 先取自己等级：好友_乐斗 据此优先打等级差≤20 的好友
+    //（日常任务「好友切磋」只统计等级差≤20 的乐斗）
+    let visit_data = self_visit(d).await;
+    let lilian: Option<u32> = visit_data
+        .as_ref()
+        .and_then(|v| v.baseinfo.lilian.parse().ok());
+
+    好友_乐斗(d, lilian).await;
 
     let Some(view_data) = view(d).await else {
         return;
     };
 
-    let Some(visit_data) = self_visit(d).await else {
+    let Some(visit_data) = visit_data else {
         return;
     };
 
-    let lilian: u32 = visit_data.baseinfo.lilian.parse().unwrap_or(0);
+    let lilian = lilian.unwrap_or(0);
     好友_npc(d, &view_data, lilian).await;
 
     if visit_data.baseinfo.factionid != "0" {
@@ -62,64 +69,122 @@ pub async fn run(d: &DaLeDou) {
     结拜(d, &visit_data).await;
 }
 
-/// 好友乐斗：补足活跃度「乐斗20次」
+/// 好友乐斗：补足活跃度「乐斗20次」与日常任务「好友切磋」
 ///
-/// 只有好友列表里的 `cmd=fight&B_UID=` 才计入该项，每次固定消耗 10 体力
+/// 只有好友列表里的 `cmd=fight&B_UID=` 才计入「乐斗20次」，每次固定消耗 10 体力
 /// （体力不足时服务端按账号设置自动使用体力药水）。列表里已乐斗的好友
 /// 会变成「已乐斗」纯文本、不再带 fight 链接，天然幂等。
 ///
+/// 日常任务「好友切磋」要求与 7 个等级差≤20 的好友乐斗，因此先打等级
+/// 达标的（两项都计入），等级未知的次之，超出的最后（只计入乐斗20次）。
+///
 /// 每打一场就查一次 `cmd=liveness` 的 `fights_20` 标记，达成即停，
 /// 避免每天多打、白耗体力
-async fn 好友_乐斗(d: &DaLeDou) {
+///
+/// 注意：限流/临时繁忙时服务端会以 HTTP 200 返回通用拒绝
+/// `{"result":"-2","msg":"很抱歉，系统繁忙，请稍后再试!"}`——那不是乐斗
+/// 结果，不能计入次数；遇到即中止，并如实区分「请求数」与「确认数」
+async fn 好友_乐斗(d: &DaLeDou, own_level: Option<u32>) {
     if 乐斗20次已达成(d).await {
         d.log(TASK, "乐斗20次已达成，跳过好友乐斗");
         return;
     }
 
-    let mut done = 0usize;
-    let mut seen = HashSet::new();
-
+    let mut candidates: Vec<(String, u32, Option<u32>)> = Vec::new();
+    let mut busy_pages = 0usize;
     for page in 1..=5u32 {
         let html = match d.get_text(&format!("cmd=friendlist&page={page}&type=1")).await {
             Ok(v) => v,
             Err(e) => {
                 d.log(TASK, &format!("{e}"));
-                return;
-            }
-        };
-
-        for (uin, link_page) in 可战好友(&html, page) {
-            if done >= 好友乐斗上限 || !seen.insert(uin.to_string()) {
                 continue;
             }
-
-            let cmd = format!("cmd=fight&B_UID={uin}&page={link_page}&type=1");
-            let html = match d.get_text(&cmd).await {
-                Ok(v) => v,
-                Err(e) => {
-                    d.log(TASK, &format!("{e}"));
-                    return;
-                }
-            };
-            done += 1;
-
-            if let Some(text) = between(&html, "你主动与", "。") {
-                d.log(TASK, &format!("你主动与{text}。"));
-            }
-
-            if html.contains("体力不足") || html.contains("体力值不足") || html.contains("太累") {
-                d.log(TASK, &format!("体力不足，好友乐斗完成 {done} 次"));
-                return;
-            }
-
-            if 乐斗20次已达成(d).await {
-                d.log(TASK, &format!("乐斗20次已达成（好友乐斗 {done} 次）"));
-                return;
-            }
+        };
+        if 服务器繁忙(&html) {
+            busy_pages += 1;
+            continue;
+        }
+        for (uin, link_page, level) in 可战好友(&html, page) {
+            candidates.push((uin.to_string(), link_page, level));
         }
     }
 
-    d.log(TASK, &format!("好友乐斗 {done} 次"));
+    if candidates.is_empty() {
+        if busy_pages > 0 {
+            d.log(TASK, &format!("好友列表 {busy_pages}/5 页返回「系统繁忙」，本次跳过好友乐斗"));
+        } else {
+            d.log(TASK, "没有可乐斗的好友");
+        }
+        return;
+    }
+
+    // 稳定排序：同权重内保持列表页原有顺序
+    candidates.sort_by_key(|c| 候选排序(own_level, &c.2));
+
+    let mut done = 0usize;
+    let mut confirmed = 0usize;
+    let mut in_range = 0usize;
+    let mut unmatched_logged = false;
+    let mut seen = HashSet::new();
+
+    for (uin, link_page, level) in candidates {
+        if done >= 好友乐斗上限 {
+            break;
+        }
+        if !seen.insert(uin.clone()) {
+            continue;
+        }
+
+        let cmd = format!("cmd=fight&B_UID={uin}&page={link_page}&type=1");
+        let html = match d.get_text(&cmd).await {
+            Ok(v) => v,
+            Err(e) => {
+                d.log(TASK, &format!("{e}"));
+                break;
+            }
+        };
+
+        // 服务端通用拒绝（限流/繁忙）：不是乐斗结果，不计数，直接中止
+        if 服务器繁忙(&html) {
+            d.log(
+                TASK,
+                &format!("服务器返回「系统繁忙」，好友乐斗中止（已请求 {done} 次，确认 {confirmed} 次，请稍后重试）"),
+            );
+            return;
+        }
+        done += 1;
+
+        if let Some(text) = between(&html, "你主动与", "。") {
+            d.log(TASK, &format!("你主动与{text}。"));
+            confirmed += 1;
+            if 候选排序(own_level, &level) == 0 {
+                in_range += 1;
+            }
+        } else if !unmatched_logged {
+            // 第一次遇到「既非确认乐斗、也非繁忙/体力」的响应：留个样本便于排查
+            unmatched_logged = true;
+            let snippet: String = html.chars().take(120).collect();
+            d.log(TASK, &format!("乐斗响应未含「你主动与」标记，前120字：{snippet}"));
+        }
+
+        if html.contains("体力不足") || html.contains("体力值不足") || html.contains("太累") {
+            d.log(TASK, &format!("体力不足，好友乐斗请求 {done} 次（确认 {confirmed} 次）"));
+            return;
+        }
+
+        if 乐斗20次已达成(d).await {
+            d.log(
+                TASK,
+                &format!("乐斗20次已达成（好友乐斗请求 {done} 次，确认 {confirmed} 次，等级差达标 {in_range} 次）"),
+            );
+            return;
+        }
+    }
+
+    d.log(
+        TASK,
+        &format!("好友乐斗请求 {done} 次（确认 {confirmed} 次，等级差达标 {in_range} 次）"),
+    );
 }
 
 /// 今日活跃度「乐斗20次」是否已达成
@@ -132,30 +197,103 @@ async fn 乐斗20次已达成(d: &DaLeDou) -> bool {
     data.get("fights_20").and_then(|v| v.as_str()) == Some("1")
 }
 
+/// 响应是否为服务端通用拒绝（限流/临时繁忙）
+///
+/// 这类响应 HTTP 200、非空、也不是登录页，但内容是
+/// `{"result":"-2","msg":"很抱歉，系统繁忙，请稍后再试!"}`，
+/// 不是页面/乐斗结果。`get_text` 会把它当成功返回，调用方必须
+/// 自行识别，不能当作请求成功计数
+fn 服务器繁忙(html: &str) -> bool {
+    html.contains("系统繁忙")
+        || html.contains("请稍后再试")
+        || html.contains("\"result\":\"-2\"")
+        || html.contains("\"result\":-2")
+}
+
+#[cfg(test)]
+mod 服务器繁忙测试 {
+    use super::服务器繁忙;
+
+    #[test]
+    fn 识别繁忙拒绝() {
+        assert!(服务器繁忙("{\"result\":\"-2\",\"msg\":\"很抱歉，系统繁忙，请稍后再试!\"}"));
+        assert!(服务器繁忙("系统繁忙，稍后再试"));
+    }
+
+    #[test]
+    fn 正常页面不误判() {
+        assert!(!服务器繁忙("你主动与小明乐斗了一场。"));
+        assert!(!服务器繁忙("您已经太累了，今天不能再乐斗了"));
+        assert!(!服务器繁忙("<html>好友列表……67级……</html>"));
+    }
+}
+
 /// 解析好友列表里「还能乐斗」的好友：返回 `(uin, 链接里的 page)`
 ///
 /// 已乐斗的好友不带 `cmd=fight` 链接，因此不会被解析出来；
 /// `cmd=sfight`（收徒）以 `s` 开头，不会误命中
-fn 可战好友<'a>(html: &'a str, page: u32) -> Vec<(&'a str, u32)> {
+fn 可战好友(html: &str, page: u32) -> Vec<(&str, u32, Option<u32>)> {
+    const PAT: &str = "cmd=fight&amp;B_UID=";
+
+    // 全部「数字级」文本的位置：fight 链接前最近的一个即该好友的等级
+    let levels: Vec<(usize, u32)> = html
+        .match_indices('级')
+        .filter_map(|(pos, _)| {
+            let digits: String = html[..pos]
+                .chars()
+                .rev()
+                .take_while(|c| c.is_ascii_digit())
+                .collect::<Vec<_>>()
+                .into_iter()
+                .rev()
+                .collect();
+            digits.parse::<u32>().ok().map(|lvl| (pos, lvl))
+        })
+        .collect();
+
     let mut out = Vec::new();
+    let mut offset = 0usize;
     let mut rest = html;
 
-    while let Some((_, tail)) = rest.split_once("cmd=fight&amp;B_UID=") {
+    while let Some((before, tail)) = rest.split_once(PAT) {
+        // fight 链接（cmd=fight 处）在完整 html 中的位置
+        let link_pos = offset + before.len();
+        offset += before.len() + PAT.len();
+
         let digits = leading_number(tail);
         if digits.is_empty() {
             rest = tail;
             continue;
         }
 
+        // levels 按位置升序，反向找第一个在链接前的即最近等级
+        let level = levels
+            .iter()
+            .rev()
+            .find(|(pos, _)| *pos < link_pos)
+            .map(|(_, lvl)| *lvl);
+
         let after = &tail[digits.len()..];
         let link_page = number_after(after, "page=")
             .and_then(|v| v.parse().ok())
             .unwrap_or(page);
-        out.push((digits, link_page));
+        out.push((digits, link_page, level));
         rest = after;
     }
 
     out
+}
+
+/// 好友乐斗候选的排序权重：
+/// 0 = 等级差≤20（「好友切磋」与「乐斗20次」都计入），
+/// 1 = 等级未知，
+/// 2 = 等级差>20（只计入「乐斗20次」）
+fn 候选排序(own_level: Option<u32>, level: &Option<u32>) -> u8 {
+    match (own_level, level) {
+        (Some(own), Some(lv)) if own.abs_diff(*lv) <= 20 => 0,
+        (Some(_), Some(_)) => 2,
+        _ => 1,
+    }
 }
 
 #[derive(Deserialize)]
@@ -421,8 +559,9 @@ async fn 师傅(d: &DaLeDou, visit_data: &Visit) {
 
 async fn 徒弟(d: &DaLeDou, visit_data: &Visit) {
     for item in &visit_data.tudi {
+        // 单人访问失败跳过即可：日常任务「师徒切磋」要求打*所有*徒弟
         let Some(data) = uin_visit(d, &item.uin).await else {
-            return;
+            continue;
         };
 
         // 未乐斗
@@ -527,9 +666,10 @@ async fn 乐斗记录(d: &DaLeDou, repid: &str) {
 
 #[cfg(test)]
 mod tests {
-    use super::可战好友;
+    use super::{候选排序, 可战好友};
 
-    // 只取带 fight 链接的好友：已乐斗的没有该链接，收徒链接（sfight）不误命中
+    // 只取带 fight 链接的好友：已乐斗的没有该链接，收徒链接（sfight）不误命中；
+    // 等级取 fight 链接前最近的「N级」
     #[test]
     fn test_可战好友() {
         let html = concat!(
@@ -540,14 +680,32 @@ mod tests {
             r#"5：乙126级 峨眉已乐斗<a href="x&amp;cmd=sfight&amp;B_UID=1205704482&amp;page=2">收徒</a><br />"#,
             r#"6：丙116级 峨眉<a href="x&amp;cmd=fight&amp;B_UID=571120620&amp;page=3&amp;type=1">乐斗</a>"#,
         );
-        assert_eq!(可战好友(html, 1), vec![("605203924", 2), ("571120620", 3)]);
+        assert_eq!(
+            可战好友(html, 1),
+            vec![("605203924", 2, Some(135)), ("571120620", 3, Some(116))]
+        );
     }
 
-    // 链接里没有 page 参数时沿用当前列表页
+    // 链接里没有 page 参数时沿用当前列表页；链接前没有「N级」文本时等级为 None
     #[test]
     fn test_可战好友_缺page时回退() {
         let html = r#"<a href="x&amp;cmd=fight&amp;B_UID=1">乐斗</a>"#;
-        assert_eq!(可战好友(html, 4), vec![("1", 4)]);
+        assert_eq!(可战好友(html, 4), vec![("1", 4, None)]);
+    }
+
+    // 等级差≤20 达标排最前；等级未知居中；超出排最后
+    #[test]
+    fn test_候选排序() {
+        let own = Some(100);
+        assert_eq!(候选排序(own, &Some(80)), 0);
+        assert_eq!(候选排序(own, &Some(120)), 0);
+        assert_eq!(候选排序(own, &Some(100)), 0);
+        assert_eq!(候选排序(own, &Some(79)), 2);
+        assert_eq!(候选排序(own, &Some(121)), 2);
+        assert_eq!(候选排序(own, &None), 1);
+        // 自己等级未知时一律按未知处理
+        assert_eq!(候选排序(None, &Some(1)), 1);
+        assert_eq!(候选排序(None, &None), 1);
     }
 
     // 非好友列表页面不产生目标

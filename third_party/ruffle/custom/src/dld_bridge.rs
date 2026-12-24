@@ -16,9 +16,12 @@ struct PendingReplay {
 }
 
 struct ReplayState {
-    /// True while the root movie is loaded with the `a=replay` flashvar.
+    /// True while a replay session is active: the player was (re)built for
+    /// replays and dispatches them via `goToFight(record, id, true)`. The
+    /// movie itself is an ordinary one — the old `a=replay` flashvar was
+    /// removed because it disabled the SWF's result-screen close flow.
     mode: bool,
-    /// True once the current replay-mode movie reported `FightReady`.
+    /// True once the current replay movie reported `FightReady`.
     ready: bool,
     token: u64,
     pending: Option<PendingReplay>,
@@ -36,9 +39,9 @@ pub(crate) struct ReplayDispatch {
     pub token: u64,
     pub record: JsonValue,
     pub replay_id: String,
-    /// The root movie has to be (re)loaded in replay mode before `goToFight`.
+    /// The player has to be rebuilt fresh before the first replay dispatch.
     pub reload: bool,
-    /// The replay-mode movie is already ready, call `goToFight` right away.
+    /// The current replay movie is already ready; call `goToFight` right away.
     pub send_now: bool,
 }
 
@@ -96,7 +99,8 @@ pub(crate) fn take_pending_replay(token: u64) -> Option<(JsonValue, String)> {
     }
 }
 
-/// Leave replay mode; returns true when the movie should be reloaded in normal mode.
+/// Leave replay mode; returns true when the player should be rebuilt outside
+/// of a replay session.
 pub(crate) fn exit_replay() -> bool {
     let mut state = REPLAY_STATE.lock().unwrap_or_else(|error| error.into_inner());
     let was_replaying = state.mode;
@@ -319,7 +323,13 @@ impl ExternalInterfaceProvider for DldExternalInterface {
                 if let Some((record, replay_id)) = replay_movie_ready() {
                     self.sender.send(RuffleEvent::HostCallback {
                         name: "goToFight".to_string(),
-                        args: vec![json_to_external(record), Value::String(replay_id)],
+                        args: vec![
+                            json_to_external(record),
+                            Value::String(replay_id),
+                            // Third arg flags a replay so the SWF uses replay UI and
+                            // keeps its own result-screen close flow.
+                            Value::Bool(true),
+                        ],
                     });
                 }
                 Value::Null
