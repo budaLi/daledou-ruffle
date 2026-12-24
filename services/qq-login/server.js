@@ -113,7 +113,12 @@ async function dldRegister(cookie) {
   } catch {
     /* 非 JSON 响应 */
   }
-  return { ok: res.ok && parsed?.ok !== false, code: parsed?.error?.code || null };
+  return {
+    ok: res.ok && parsed?.ok !== false,
+    code: parsed?.error?.code || null,
+    // 游戏服/校验的具体原因（API 保证错误信息不含 cookie），只进 journal 便于排障
+    message: parsed?.error?.message || null,
+  };
 }
 
 // ─── cookie 三件套提取（与验证脚本/Android 桥接同逻辑） ────────────────
@@ -413,7 +418,10 @@ async function onCaptured(session, captured) {
   const qq = captured.meta?.qq;
   try {
     const reg = await dldRegister(captured.cookie); // cookie 只在这里出现一次
-    if (!reg.ok) throw new Error(`dld 登记失败 code=${reg.code || "unknown"}`);
+    if (!reg.ok)
+      throw new Error(
+        `dld 登记失败 code=${reg.code || "unknown"}` + (reg.message ? `：${reg.message}` : "")
+      );
     if (!qq) throw new Error("newuin 解析不到 QQ 号");
     const bindings = readBindings();
     bindings[session.openid] = { qq, boundAt: new Date().toISOString() };
